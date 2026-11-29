@@ -21,12 +21,11 @@ namespace Profiler {
 using namespace NWNXLib;
 using namespace NWNXLib::API;
 
-// CNWSObject::ACTION_* return values of the planner.
+// CNWSObject::ACTION_* values returned by the planner.
 static constexpr uint32_t ACTION_COMPLETE = 2;
 static constexpr uint32_t ACTION_FAILED   = 3;
 
-// A complete path whose last waypoint is further than this beyond the requested range
-// is the engine's partial straight-line fallback (or a grid path that stopped short).
+// A complete path ending further than this beyond the requested range is really partial.
 static constexpr float PARTIAL_SLACK = 1.0f;
 
 enum Outcome : uint8_t { OUTCOME_COMPLETE, OUTCOME_PARTIAL, OUTCOME_FAILED };
@@ -36,24 +35,23 @@ static Services::MetricsProxy* g_metrics;
 static std::chrono::seconds g_interval;
 static std::chrono::steady_clock::time_point g_nextFlush;
 
-// The request inside PlotPathInArea right now, so tile route failures can be pinned on it.
+// Requests may be left unfinished when their creature is destroyed; past this we drop the bookkeeping.
+static constexpr size_t MAX_TRACKED_REQUESTS = 4096;
+
 static CPathfindInformation* g_currentRequest;
-// Requests whose tile route search found no route at least once.
 static std::unordered_set<CPathfindInformation*> g_noRoute;
 
-// Finished requests since the last flush, keyed by area and outcome bits (see MakeKey).
 static std::unordered_map<uint64_t, uint32_t> g_counts;
 
-// Time spent in PlotPathInArea per request (a request is time sliced over several calls).
+// A request is time sliced over several planner calls; only tracked when failed requests are logged.
 struct RequestTime { int64_t totalNs = 0; int64_t maxNs = 0; };
 static std::unordered_map<CPathfindInformation*, RequestTime> g_times;
 
-// Inside the current CNWSModule::PlotPath call: time in ComputeInterAreaPath and in PlotPathInArea.
+// Time spent in the current CNWSModule::PlotPath call, only tracked when slow calls are logged.
 static int64_t g_callInterAreaNs;
 static int64_t g_callInAreaNs;
 
 static PathingOutcomes::LogSettings g_log;
-// When each creature may be logged again, for failed requests and for slow calls.
 using LogTimes = std::unordered_map<ObjectID, std::chrono::steady_clock::time_point>;
 static LogTimes g_nextLog;
 static LogTimes g_nextSlowLog;
@@ -80,7 +78,6 @@ static int64_t ElapsedNs(std::chrono::steady_clock::time_point since)
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - since).count();
 }
 
-// True (and starts the pause) if this creature may be logged now.
 static bool MayLog(LogTimes& times, ObjectID oid)
 {
     const auto now = std::chrono::steady_clock::now();
@@ -146,8 +143,7 @@ static const char* ResultName(uint32_t ret)
     return ret == ACTION_COMPLETE ? "complete" : ret == ACTION_FAILED ? "failed" : "in progress";
 }
 
-// The request as CNWSCreature::AIActionMoveToPoint left it, before PlotPath works on it. PlotInterAreaPath
-// flips the start and goal and overwrites the areas, so the fields read after the call are not the order.
+// The planner rewrites the start, goal and areas while it works, so the slow-call line keeps them as they entered.
 struct EntrySnapshot
 {
     ObjectID oidStartArea, oidGoalArea, oidTempGoalArea, oidMovingTo;
@@ -166,7 +162,6 @@ static EntrySnapshot Snapshot(const CPathfindInformation* pf)
     };
 }
 
-// "'tag' (area)" of the object the creature is moving to, or "-" if it moves to a point.
 static std::string MovingToName(ObjectID oid)
 {
     if (oid == Constants::OBJECT_INVALID || oid == 0)
@@ -212,21 +207,21 @@ static void LogSlowCall(const CPathfindInformation* pf, const EntrySnapshot& in,
              g_callInterAreaNs / 1e6, g_callInAreaNs / 1e6, otherNs / 1e6);
 }
 
-// The whole of a planner call: ComputeInterAreaPath, SetIntraAreaGoal and PlotPathInArea. This is what
-// the PlotPath timing measures, and a slow call here can be slow outside PlotPathInArea.
+// Only hooked when slow calls are logged; times the whole call, which can be slow outside PlotPathInArea.
 static uint32_t PlotPathHook(CNWSModule* pThis, CPathfindInformation* pf, uint32_t nTimeSlice)
 {
+    if (!pf)
+        return s_PlotPathHook->CallOriginal<uint32_t>(pThis, pf, nTimeSlice);
+
     g_callInterAreaNs = 0;
     g_callInAreaNs = 0;
-
-    const bool bLog = pf && g_log.slowMs > 0;
-    const EntrySnapshot entry = bLog ? Snapshot(pf) : EntrySnapshot{};
+    const EntrySnapshot entry = Snapshot(pf);
 
     const auto start = std::chrono::steady_clock::now();
     const uint32_t ret = s_PlotPathHook->CallOriginal<uint32_t>(pThis, pf, nTimeSlice);
     const int64_t ns = ElapsedNs(start);
 
-    if (bLog && ns >= int64_t(g_log.slowMs) * 1000000)
+    if (ns >= int64_t(g_log.slowMs) * 1000000)
         LogSlowCall(pf, entry, ret, ns);
 
     return ret;
@@ -242,23 +237,31 @@ static int32_t ComputeInterAreaPathHook(CNWSModule* pThis, CPathfindInformation*
 
 static uint32_t PlotPathInAreaHook(CNWSModule* pThis, CPathfindInformation* pf, uint32_t nTimeSlice)
 {
-    // The engine counts calls per request from zero, so this is a fresh request.
+    // The engine counts calls per request from zero, so this is a fresh request (the pointer may be reused).
     if (pf->m_nCallsToPlotPath == 0)
     {
         g_noRoute.erase(pf);
-        g_times.erase(pf);
+        if (g_log.failed)
+            g_times.erase(pf);
     }
 
+    const bool bTime = g_log.failed || g_log.slowMs > 0;
+    const auto start = bTime ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+
     g_currentRequest = pf;
-    const auto start = std::chrono::steady_clock::now();
     const uint32_t ret = s_PlotPathInAreaHook->CallOriginal<uint32_t>(pThis, pf, nTimeSlice);
-    const int64_t ns = ElapsedNs(start);
     g_currentRequest = nullptr;
+
+    const int64_t ns = bTime ? ElapsedNs(start) : 0;
     g_callInAreaNs += ns;
 
-    auto& t = g_times[pf];
-    t.totalNs += ns;
-    t.maxNs = std::max(t.maxNs, ns);
+    RequestTime* t = nullptr;
+    if (g_log.failed)
+    {
+        t = &g_times[pf];
+        t->totalNs += ns;
+        t->maxNs = std::max(t->maxNs, ns);
+    }
 
     if (ret != ACTION_COMPLETE && ret != ACTION_FAILED)
         return ret;
@@ -271,11 +274,14 @@ static uint32_t PlotPathInAreaHook(CNWSModule* pThis, CPathfindInformation* pf, 
 
     g_counts[MakeKey(pf->m_oidNewPointStartArea, AILevelBits(aiLevel), outcome, bPC, pf->m_bUsePlotGridPath, bNoRoute)]++;
 
-    const RequestTime time = t;
-    g_times.erase(pf);
+    if (t)
+    {
+        const RequestTime time = *t;
+        g_times.erase(pf);
 
-    if (g_log.failed && outcome == OUTCOME_FAILED && aiLevel >= g_log.failedMinAILevel)
-        LogRequest(pf, self, "failed", bPC, bNoRoute, time);
+        if (outcome == OUTCOME_FAILED && aiLevel >= g_log.failedMinAILevel)
+            LogRequest(pf, self, "failed", bPC, bNoRoute, time);
+    }
 
     return ret;
 }
@@ -319,14 +325,14 @@ static void Flush()
 
     g_counts.clear();
 
-    // Forget creatures whose log pause is over, and requests left unfinished
-    // (their creature was destroyed mid-request) once there are many.
     const auto now = std::chrono::steady_clock::now();
     for (LogTimes* times : { &g_nextLog, &g_nextSlowLog })
         for (auto it = times->begin(); it != times->end();)
             it = it->second <= now ? times->erase(it) : std::next(it);
-    if (g_times.size() > 4096)
+    if (g_times.size() > MAX_TRACKED_REQUESTS)
         g_times.clear();
+    if (g_noRoute.size() > MAX_TRACKED_REQUESTS)
+        g_noRoute.clear();
 }
 
 static int32_t MainLoopHook(CServerExoAppInternal* pThis)
@@ -350,8 +356,11 @@ PathingOutcomes::PathingOutcomes(Services::MetricsProxy* metrics, std::chrono::s
     g_nextFlush = std::chrono::steady_clock::now() + interval;
 
     // Earliest, so this sees the final result even if another plugin replaces the planner.
-    s_PlotPathHook = Hooks::HookFunction(&CNWSModule::PlotPath, &PlotPathHook, Hooks::Order::Earliest);
-    s_ComputeInterAreaPathHook = Hooks::HookFunction(&CNWSModule::ComputeInterAreaPath, &ComputeInterAreaPathHook, Hooks::Order::Earliest);
+    if (g_log.slowMs > 0)
+    {
+        s_PlotPathHook = Hooks::HookFunction(&CNWSModule::PlotPath, &PlotPathHook, Hooks::Order::Earliest);
+        s_ComputeInterAreaPathHook = Hooks::HookFunction(&CNWSModule::ComputeInterAreaPath, &ComputeInterAreaPathHook, Hooks::Order::Earliest);
+    }
     s_PlotPathInAreaHook = Hooks::HookFunction(&CNWSModule::PlotPathInArea, &PlotPathInAreaHook, Hooks::Order::Earliest);
     s_GenerateInterTilePathHook = Hooks::HookFunction(&CNWSArea::GenerateInterTilePath, &GenerateInterTilePathHook, Hooks::Order::Earliest);
     s_MainLoopHook = Hooks::HookFunction(&CServerExoAppInternal::MainLoop, &MainLoopHook, Hooks::Order::Late);

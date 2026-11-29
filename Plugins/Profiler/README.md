@@ -53,6 +53,6 @@ These settings need `NWNX_PROFILER_ENABLE_PATHING_OUTCOMES`. They write lines to
 - `NWNX_PROFILER_PATHING_LOG_INTERVAL`: log a creature at most once in this many seconds, separately for each kind of line.
 
 ```
-Pathing slow call: NPC 'ZptChaser' (nw_deer, 311), AI level 2, in area towerofnature001, at entry: from (46.83, 52.74) in towerofnature001 to (90.00, 100.00) in greatlibrary, temp goal area -, moving to 'ZptTarget' (greatlibrary), range 1.90, route areas 0 (resolved 0, in progress 0, new points 1, temp points 0), after: area towerofnature001, leg goal area greatlibrary, final goal area -, route areas 10 (resolved 0, in progress 0), call 0, failed, 0.02 ms: inter-area search 0.02, in-area planner 0.00, other 0.00
-Pathing failed: area towerofnature001, NPC 'NW_DEER' (nw_deer, 2e0), AI level 2, from (46.83, 52.14) to (41.34, 45.45), range 1.00, 101 calls, 134.1 ms (slowest call 3.3 ms), grid search 0, no tile route 0
+Pathing slow call: NPC 'DEER_WANDER' (nw_deer, 311), AI level 2, in area forest001, at entry: from (46.83, 52.74) in forest001 to (90.00, 100.00) in library001, temp goal area -, moving to 'WP_LIBRARY' (library001), range 1.90, route areas 0 (resolved 0, in progress 0, new points 1, temp points 0), after: area forest001, leg goal area library001, final goal area -, route areas 10 (resolved 0, in progress 0), call 0, failed, 48.20 ms: inter-area search 47.95, in-area planner 0.21, other 0.04
+Pathing failed: area forest001, NPC 'NW_DEER' (nw_deer, 2e0), AI level 2, from (46.83, 52.14) to (41.34, 45.45), range 1.00, 101 calls, 134.1 ms (slowest call 3.3 ms), grid search 0, no tile route 0
 ```
