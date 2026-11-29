@@ -38,6 +38,7 @@ var modules =
     [ "Race", "group__race.html", "group__race" ],
     [ "Redis", "group__redis.html", "group__redis" ],
     [ "Rename", "group__rename.html", "group__rename" ],
+    [ "ResPush", "group__respush.html", "group__respush" ],
     [ "Reveal", "group__reveal.html", "group__reveal" ],
     [ "Ruby", "group__ruby.html", "group__ruby" ],
     [ "ServerLogRedirector", "group__serverlogredirector.html", "group__serverlogredirector" ],
