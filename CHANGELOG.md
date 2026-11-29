@@ -48,12 +48,14 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Core: added the C functions `NWNX_Log_Emit` and `NWNX_Log_IsEnabled` (`Core/NWNXLog.h`) so DotNET, SWIG and Ruby can write records, with fields, into NWNX's log.
 
 ##### New Plugins
+- ResPush: send files to one player's client while they play (the client's Resman 0x34/5 message), as bytes or by NWSync SHA1, one push in flight per player.
 - ItemAppearance: Lists the appearances an item can take, with blacklist and sync rules, and gets the next, previous or a random one for simple items and weapons.
 - Chess: Chess games in plugin memory (rules from the vendored header-only chess-library: legal moves, check, mate, stalemate, repetition, fifty-move and insufficient-material draws, FEN, PGN) and engine moves from Stockfish over UCI on a worker thread, delivered by polling or the `NWNX_ON_CHESS_BESTMOVE` event.
 - Watchcat: Improved hang detection. When the main loop stalls, Watchcat repeatedly samples the main thread’s callstack, aggregates the most frequent stacks, and logs them to pinpoint the cause. Stalls that never recover force a fatal shutdown. Do not run alongside the Watchdog: They really don't get along.
 - Log: structured logging from NWScript into the NWNX log, with fields, per-script-run bindings, loggers and their own levels (`NWNX_LOG_LOGGER_LEVELS`).
 
 ##### New NWScript Functions
+- ResPush: PushFile(), PushStored(), RemoveFile(), GetReply(), GetLastReply()
 - Chess: NewGame(), EndGame(), MakeMove(), GetLegalMoves(), GetMoves(), GetFEN(), GetPGN(), GetStatus(), GetSideToMove(), GetPieceAt(), RequestBestMove(), GetBestMoveResult(), GetBestMoveState()
 - Player: GetOpenStore()
 - Player: ReloadResources()
