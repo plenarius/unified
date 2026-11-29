@@ -1,5 +1,13 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Damage__DamageEventData.html#a4aa92aff650d2562d96f38a25a1a25fe":[0,11,2,18],
+"structNWNX__Damage__DamageEventData.html#a4abb22e26f7ab484c221d33550f3aefd":[0,11,2,6],
+"structNWNX__Damage__DamageEventData.html#a4c91e86c8a6ca9a054169846c67e6ce3":[0,11,2,2],
+"structNWNX__Damage__DamageEventData.html#a4fcc2588b676de7e4546406dce7ee3e8":[0,11,2,31],
+"structNWNX__Damage__DamageEventData.html#a55066a4a9660420aad0830e0c083a42c":[0,11,2,19],
+"structNWNX__Damage__DamageEventData.html#a601b7c06196f6ada8869d941706df008":[0,11,2,10],
+"structNWNX__Damage__DamageEventData.html#a61920760a3d7bab2416256b355af19bc":[0,11,2,20],
+"structNWNX__Damage__DamageEventData.html#a65a5a8c26c08cd945914f05335170a6f":[0,11,2,33],
 "structNWNX__Damage__DamageEventData.html#a660030db73bd468d6534e369c902025b":[0,11,2,5],
 "structNWNX__Damage__DamageEventData.html#a7234f58475c72ce40b352261cedfe2fd":[0,11,2,29],
 "structNWNX__Damage__DamageEventData.html#a77eaede57af8ca3102bce42bd1659406":[0,11,2,8],
@@ -241,7 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__WebHook__Message.html#afba59b7a86a2f2956dde237c882bb4a8":[0,53,3,38],
 "structNWNX__WebHook__Message.html#afd77404e0c5eca11bf383c50896d276e":[0,53,3,30],
 "structNWNX__WebHook__Message.html#afd8b5c47c7de32c4c3b29e4111340736":[0,53,3,41],
-"structSQLite__MillisecondTimeStamp.html":[0,2,2],
-"structSQLite__MillisecondTimeStamp.html#a6438b40dad993553d39397575332ada2":[0,2,2,1],
-"structSQLite__MillisecondTimeStamp.html#a6e1ec061a2b6a0522dc8e7b2430370dc":[0,2,2,0]
+"structSQLite__MillisecondTimeStamp.html":[0,2,2]
 };

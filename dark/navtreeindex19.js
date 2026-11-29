@@ -1,5 +1,13 @@
 var NAVTREEINDEX19 =
 {
+"nwnx__redis__short_8nss.html#a8ea8548fbfe0f2f327ec9f224f1b1520":[4,0,3,33,1,3,190],
+"nwnx__redis__short_8nss.html#a8f16bec7bd796e3490a8abbd9feb0f0f":[4,0,3,33,1,3,53],
+"nwnx__redis__short_8nss.html#a9395e8513b2154971bd49097ffd169b2":[4,0,3,33,1,3,112],
+"nwnx__redis__short_8nss.html#a940992c62e3c3f882372cf18a6c1c2ec":[4,0,3,33,1,3,217],
+"nwnx__redis__short_8nss.html#a941c378174461fc7c838922c172b6650":[4,0,3,33,1,3,102],
+"nwnx__redis__short_8nss.html#a98da7d5716f13127cb481d86d06fb42c":[4,0,3,33,1,3,48],
+"nwnx__redis__short_8nss.html#a995f39f4ef381e638ca531afe9ee0b94":[4,0,3,33,1,3,81],
+"nwnx__redis__short_8nss.html#a9b56e5eecfc569eb527d3bafcdddc96c":[4,0,3,33,1,3,116],
 "nwnx__redis__short_8nss.html#a9b811303e0835cdacf528183a73a790f":[4,0,3,33,1,3,69],
 "nwnx__redis__short_8nss.html#a9bb9950bcae0fe831be1850e9cc8ce0b":[4,0,3,33,1,3,209],
 "nwnx__redis__short_8nss.html#a9c5d692d4663f557fa84c71b0fe76732":[4,0,3,33,1,3,115],
@@ -241,13 +249,5 @@ var NAVTREEINDEX19 =
 "structNWNX__Damage__DamageEventData.html#a3c2787db985cc740e70bd3b3b5af8c5a":[0,11,2,4],
 "structNWNX__Damage__DamageEventData.html#a4066eded1261a8eba565bb97fe7a9f0c":[0,11,2,17],
 "structNWNX__Damage__DamageEventData.html#a48864853216c141aca745c0f858f66f3":[0,11,2,22],
-"structNWNX__Damage__DamageEventData.html#a4a32a9c0538c69d040fb6c346032736c":[0,11,2,32],
-"structNWNX__Damage__DamageEventData.html#a4aa92aff650d2562d96f38a25a1a25fe":[0,11,2,18],
-"structNWNX__Damage__DamageEventData.html#a4abb22e26f7ab484c221d33550f3aefd":[0,11,2,6],
-"structNWNX__Damage__DamageEventData.html#a4c91e86c8a6ca9a054169846c67e6ce3":[0,11,2,2],
-"structNWNX__Damage__DamageEventData.html#a4fcc2588b676de7e4546406dce7ee3e8":[0,11,2,31],
-"structNWNX__Damage__DamageEventData.html#a55066a4a9660420aad0830e0c083a42c":[0,11,2,19],
-"structNWNX__Damage__DamageEventData.html#a601b7c06196f6ada8869d941706df008":[0,11,2,10],
-"structNWNX__Damage__DamageEventData.html#a61920760a3d7bab2416256b355af19bc":[0,11,2,20],
-"structNWNX__Damage__DamageEventData.html#a65a5a8c26c08cd945914f05335170a6f":[0,11,2,33]
+"structNWNX__Damage__DamageEventData.html#a4a32a9c0538c69d040fb6c346032736c":[0,11,2,32]
 };
