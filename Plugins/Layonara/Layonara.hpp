@@ -19,9 +19,6 @@ private:
     static void RemoveEffectByTag(CNWSCreature *pCreature, std::string sCustomTag);
     static CNWSItem *GetItemInSlotHook(CNWSInventory*, uint32_t);
 
-    ArgumentStack GetNWSyncAdvertHash             (ArgumentStack&& args);
-    ArgumentStack GetNWSyncAdvertUrl              (ArgumentStack&& args);
-    ArgumentStack SetNWSyncAdvert                 (ArgumentStack&& args);
     ArgumentStack DropTileSet                     (ArgumentStack&& args);
 };
 
