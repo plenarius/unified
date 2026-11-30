@@ -5,7 +5,7 @@
 
 const string NWNX_WalkLayers = "NWNX_WalkLayers"; ///< @private
 
-/// @brief Sets the stacked tiles of an area, overriding its setup file (<resref>.jui in the hak, see the README).
+/// @brief Sets the stacked tiles of an area, overriding its setup file (the area resref plus .jui, in the hak; see the README).
 ///
 /// The area places, on each stacked tile, a tile whose walkmesh holds every layer (what clients see).
 /// Each layer is another tile of the same tileset whose walkmesh holds only that layer. Creatures use the
