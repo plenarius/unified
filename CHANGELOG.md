@@ -48,6 +48,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Core: added the C functions `NWNX_Log_Emit` and `NWNX_Log_IsEnabled` (`Core/NWNXLog.h`) so DotNET, SWIG and Ruby can write records, with fields, into NWNX's log.
 
 ##### New Plugins
+- WalkLayers: stacked walkable layers on one tile (a bridge you walk over while others walk under it): each creature paths, walks, collides and is placed on the layer its z is on, using one tile variant per layer.
 - ResPush: send files to one player's client while they play (the client's Resman 0x34/5 message), as bytes or by NWSync SHA1, one push in flight per player.
 - ItemAppearance: Lists the appearances an item can take, with blacklist and sync rules, and gets the next, previous or a random one for simple items and weapons.
 - Chess: Chess games in plugin memory (rules from the vendored header-only chess-library: legal moves, check, mate, stalemate, repetition, fifty-move and insufficient-material draws, FEN, PGN) and engine moves from Stockfish over UCI on a worker thread, delivered by polling or the `NWNX_ON_CHESS_BESTMOVE` event.
