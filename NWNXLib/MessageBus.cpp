@@ -10,12 +10,18 @@ using MessageMap = std::unordered_map<std::string, HandlerList>;
 static MessageMap s_messageMap;
 static std::mutex s_subscribedMutex;
 
-static std::atomic<bool>& SubscribedFlag(const std::string& tag)
+using SubscribedMap = std::unordered_map<std::string, std::atomic<bool>>;
+static SubscribedMap& Subscribed()
 {
     // Never freed, so the references handed out stay valid during static destruction.
-    static auto* s_subscribed = new std::unordered_map<std::string, std::atomic<bool>>();
+    static auto* s_subscribed = new SubscribedMap();
+    return *s_subscribed;
+}
+
+static std::atomic<bool>& SubscribedFlag(const std::string& tag)
+{
     std::lock_guard<std::mutex> lock(s_subscribedMutex);
-    return s_subscribed->try_emplace(tag, false).first->second;
+    return Subscribed().try_emplace(tag, false).first->second;
 }
 
 uint32_t Subscribe(const std::string& tag, const Handler& handler)
@@ -65,7 +71,10 @@ void Broadcast(const std::string& tag, const Message& message)
 
 bool HasSubscribers(const std::string& tag)
 {
-    return SubscribedFlag(tag).load(std::memory_order_relaxed);
+    // A lookup only: asking about a tag must not add it.
+    std::lock_guard<std::mutex> lock(s_subscribedMutex);
+    const auto flag = Subscribed().find(tag);
+    return flag != Subscribed().end() && flag->second.load(std::memory_order_relaxed);
 }
 
 const std::atomic<bool>& GetSubscribedFlag(const std::string& tag)

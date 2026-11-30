@@ -210,7 +210,8 @@ std::optional<std::string> Rotate(File file)
 
     const std::string path = tracked.path;
     const std::time_t now = std::time(nullptr);
-    const std::string archive = Log::Rotation::ArchiveName(path, now);
+    std::vector<std::string> prune;
+    const std::string archive = Log::Rotation::ArchiveName(path, now, Keep(), prune);
     const char* failed = nullptr;
     int error = 0;
 
@@ -254,7 +255,7 @@ std::optional<std::string> Rotate(File file)
         return std::nullopt;
     }
 
-    Log::Rotation::Prune(path, Keep());
+    Log::Rotation::Remove(prune);
     LOG_NOTICE("Rotated '%s' to '%s'", path, archive);
     return archive;
 }

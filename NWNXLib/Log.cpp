@@ -98,10 +98,11 @@ static std::vector<Json::Member>& JsonStatic()
     return s_members;
 }
 
-static Format s_Format = Format::Text;
-static bool s_TextFields;
+// Atomic: the logformat command changes them while other threads log.
+static std::atomic<Format> s_Format{Format::Text};
+static std::atomic<bool> s_TextFields;
 static std::atomic<ContextSource> s_ContextSource;
-static Format s_FileFormat = Format::Text;
+static std::atomic<Format> s_FileFormat{Format::Text};
 static Json::Options s_JsonOptions;
 static std::mutex s_SinkMutex;
 
@@ -112,19 +113,19 @@ const std::string& GetLogFile()
 
 void SetFormat(Format format)
 {
-    s_Format = format;
+    s_Format.store(format, std::memory_order_relaxed);
 }
 Format GetFormat()
 {
-    return s_Format;
+    return s_Format.load(std::memory_order_relaxed);
 }
 void SetTextFields(bool value)
 {
-    s_TextFields = value;
+    s_TextFields.store(value, std::memory_order_relaxed);
 }
 bool GetTextFields()
 {
-    return s_TextFields;
+    return s_TextFields.load(std::memory_order_relaxed);
 }
 void SetContextSource(ContextSource source)
 {
@@ -133,11 +134,11 @@ void SetContextSource(ContextSource source)
 
 void SetFileFormat(Format format)
 {
-    s_FileFormat = format;
+    s_FileFormat.store(format, std::memory_order_relaxed);
 }
 Format GetFileFormat()
 {
-    return s_FileFormat;
+    return s_FileFormat.load(std::memory_order_relaxed);
 }
 void SetJsonOptions(const Json::Options& options)
 {
@@ -171,9 +172,9 @@ enum Sink : uint8_t
 
 uint8_t ActiveSinks()
 {
-    uint8_t sinks = s_Format == Format::Json ? StdoutJson : StdoutText;
+    uint8_t sinks = s_Format.load(std::memory_order_relaxed) == Format::Json ? StdoutJson : StdoutText;
     if (!LogFilePath().empty())
-        sinks |= s_FileFormat == Format::Json ? FileJson : FileText;
+        sinks |= s_FileFormat.load(std::memory_order_relaxed) == Format::Json ? FileJson : FileText;
     return sinks;
 }
 
@@ -378,7 +379,7 @@ bool OpenLogFile(const char* rotatedFrom = nullptr)
     s_FileChunked = IsPipe(s_FileFd);
     s_FileWritten.store(0, std::memory_order_relaxed);
 
-    if (s_FileFormat == Format::Json)
+    if (s_FileFormat.load(std::memory_order_relaxed) == Format::Json)
     {
         std::string fields, banner;
         if (rotatedFrom)
@@ -640,10 +641,17 @@ void Drain(std::unique_lock<std::mutex>& lock, bool bounded, bool release = true
             w.progress.wait(lock, [&w] { return !w.busy; });
         w.draining = false;
     }
+    size_t written = 0;
     for (auto& block : w.out)
+    {
         WriteLines(w.outFd, w.outChunked, block);
+        written += block.size();
+    }
     for (auto& block : w.file)
+    {
         WriteFile(block);
+        written += block.size();
+    }
     // The crash handler's flush frees nothing: free() can wait on an allocator lock the crash holds.
     if (!release)
     {
@@ -656,7 +664,8 @@ void Drain(std::unique_lock<std::mutex>& lock, bool bounded, bool release = true
             Recycle(std::move(block));
         blocks->clear();
     }
-    w.bytes = 0;
+    // A block the writer still holds after a timed-out wait stays counted: it subtracts that one itself.
+    w.bytes -= written;
 }
 
 // Writes the lines on the calling thread through the writer's fds, after what is queued if the lock is held.
@@ -734,13 +743,16 @@ void Deliver(Channel::Enum channel, uint8_t sinks, std::string_view text, std::s
             return WriteDirect(lock, lines);
     }
 
+    // The idle writer sleeps until the first line arrives.
+    const bool idle = w.out.empty() && w.file.empty();
     if (outSize)
         lines.AppendOut(Tail(w.out, outSize));
     if (fileSize)
         lines.AppendFile(Tail(w.file, fileSize));
     w.bytes += size;
-    const bool wake = !w.urgent && (important || w.bytes > s_BlockBytes);
-    w.urgent |= wake;
+    const bool urgent = !w.urgent && (important || w.bytes > s_BlockBytes);
+    w.urgent |= urgent;
+    const bool wake = urgent || idle;
     lock.unlock();
     if (wake)
         w.wake.notify_one();
@@ -759,6 +771,11 @@ void WriterThread()
     bool fileFirst = false;
     for (;;)
     {
+        // No timer while there is nothing to write; then up to one interval for a batch to gather.
+        w.wake.wait(lock, [&w]
+        {
+            return w.urgent || w.stop || ((!w.out.empty() || !w.file.empty() || w.dropped) && !w.draining && !w.abandoned);
+        });
         w.wake.wait_for(lock, interval, [&w] { return w.urgent || w.stop; });
         w.urgent = false;
         while ((!w.out.empty() || !w.file.empty() || w.dropped) && !w.draining && !w.abandoned)
@@ -952,7 +969,8 @@ std::optional<std::string> RotateFile()
     }
 
     // Logged first, so it is the archive's last line and the new file is empty of records until others log.
-    const std::string archive = Rotation::ArchiveName(path, std::time(nullptr));
+    std::vector<std::string> prune;
+    const std::string archive = Rotation::ArchiveName(path, std::time(nullptr), s_FileRotation.keep, prune);
     LOG_NOTICE("Rotating '%s' to '%s'", path, archive);
 
     std::unique_lock<std::mutex> lock(s_SinkMutex);
@@ -981,7 +999,7 @@ std::optional<std::string> RotateFile()
         LOG_ERROR("Cannot rotate '%s': %s failed: %s", path, failed, std::strerror(error));
         return std::nullopt;
     }
-    Rotation::Prune(path, s_FileRotation.keep);
+    Rotation::Remove(prune);
     return archive;
 }
 
@@ -1061,6 +1079,8 @@ void InternalTrace(Channel::Enum channel, Channel::Enum allowedChannel, const ch
     if (channel == Channel::SEV_FATAL)
     {
         ASSERT_FAIL();
+        // The assertion's record is queued: out before the abort.
+        Flush();
         std::abort();
     }
 }
@@ -1167,7 +1187,7 @@ Record::Record(Channel::Enum channel, const char* plugin, const char* file, int 
 
     const uint8_t sinks = ActiveSinks();
     m_json = sinks & JsonSinks;
-    m_textRaw = s_TextFields && (sinks & TextSinks);
+    m_textRaw = s_TextFields.load(std::memory_order_relaxed) && (sinks & TextSinks);
     m_fields = m_json || m_textRaw;
     if (m_fields)
         AddContext();
@@ -1263,7 +1283,14 @@ Record& Record::AddString(std::string_view key, std::string_view value, StringKi
     {
         // Text lines are in game-locale bytes, so the value is kept as given, colours and all.
         if (kind == StringKind::Utf8)
-            SetRaw(String::FromUTF8(std::string(value), String::GetDefaultLocale()));
+        {
+            // Straight into the raw buffer: no temporary strings.
+            const size_t start = m_buffers->raw.size();
+            String::AppendFromUTF8(m_buffers->raw, value, String::GetDefaultLocale());
+            FieldIndex& field = m_buffers->index.back();
+            field.rawStart = static_cast<uint32_t>(start);
+            field.rawLength = static_cast<uint32_t>(m_buffers->raw.size() - start);
+        }
         else
             SetRaw(value);
     }
@@ -1438,7 +1465,7 @@ Record& Record::TextOnly()
 {
     m_textOnly = true;
     m_json = false;
-    m_fields = m_fields && (s_TextFields || m_buffers->textFields);
+    m_fields = m_fields && (s_TextFields.load(std::memory_order_relaxed) || m_buffers->textFields);
     return *this;
 }
 
@@ -1448,7 +1475,17 @@ Record& Record::TextFields()
     if (!m_textRaw && (ActiveSinks() & TextSinks))
     {
         m_textRaw = true;
-        // (Re)adds the context so its strings keep their text form too; nothing else is set yet.
+        // The context again, so its strings keep their text form too. Nothing else is set yet, so start
+        // over rather than replace each field in place.
+        if (m_fields)
+        {
+            Buffers& b = *m_buffers;
+            b.fields.clear();
+            b.keys.clear();
+            b.raw.clear();
+            b.index.clear();
+            b.fieldsTruncated = false;
+        }
         m_fields = true;
         AddContext();
     }
@@ -1518,7 +1555,7 @@ static void WriteRecord(Record::Buffers& buffers, Channel::Enum channel, const c
         buffers.text.clear();
         AppendPrefix(buffers.text, channel, plugin, file, line);
         buffers.text += buffers.message;
-        if (s_TextFields || buffers.textFields)
+        if (s_TextFields.load(std::memory_order_relaxed) || buffers.textFields)
         {
             buffers.text += buffers.originText;
             AppendLogfmt(buffers.text, buffers);
@@ -1531,7 +1568,8 @@ static void WriteRecord(Record::Buffers& buffers, Channel::Enum channel, const c
                                    buffers.fieldsTruncated, src, buffers.origin, buffers.hasJsonMsg && buffers.jsonMsgUtf8 });
         buffers.json += '\n';
     }
-    Deliver(channel, sinks, buffers.text.c_str(), buffers.json);
+    // Text stops at an embedded NUL; with no text sink the buffer is stale, so don't scan it.
+    Deliver(channel, sinks, sinks & TextSinks ? std::string_view(buffers.text.c_str()) : std::string_view(), buffers.json);
 }
 
 void Record::Format()
@@ -1566,6 +1604,8 @@ void Record::Write()
     if (m_channel == Channel::SEV_FATAL)
     {
         ASSERT_FAIL();
+        // The assertion's record is queued: out before the abort.
+        Flush();
         std::abort();
     }
 }

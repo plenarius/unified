@@ -170,6 +170,8 @@ namespace String
     std::string ToUTF8(const std::string& str, Locale locale = Default);
     std::string FromUTF8(const char *str, Locale locale = Default);
     std::string FromUTF8(const std::string& str, Locale locale = Default);
+    // Appends to out, so a caller can reuse one buffer.
+    void AppendFromUTF8(std::string& out, std::string_view str, Locale locale = Default);
 
     struct UTF8Char
     {

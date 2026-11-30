@@ -96,14 +96,19 @@ Log::Channel::Enum ChannelOf(LogSeverity severity)
     }
 }
 
-void WriteRecord(LogSeverity severity, uint32_t category, const char* func, const char* file, int line, std::string_view message)
+Log::Channel::Enum RecordChannel(LogSeverity severity)
 {
-    if (t_scriptError)
-        severity = LogSeverity_Error;
-    const auto channel = ChannelOf(severity);
-    if (static_cast<uint32_t>(channel) > Log::PluginLogLevel().load(std::memory_order_relaxed))
-        return;
+    return ChannelOf(t_scriptError ? LogSeverity_Error : severity);
+}
 
+bool Dropped(Log::Channel::Enum channel, uint32_t category)
+{
+    return (s_dropCategories & (1u << category)) ||
+           static_cast<uint32_t>(channel) > Log::PluginLogLevel().load(std::memory_order_relaxed);
+}
+
+void WriteRecord(Log::Channel::Enum channel, uint32_t category, const char* func, const char* file, int line, std::string_view message)
+{
     // The VM passes "text\n"; a stack dump keeps its inner newlines in one record.
     while (!message.empty() && message.back() == '\n')
         message.remove_suffix(1);
@@ -140,6 +145,12 @@ void WriteRecord(LogSeverity severity, uint32_t category, const char* func, cons
 
 void EmitHook(LogSeverity severity, LogCategory category, const char* func, const char* file, int line, const char* format, ...)
 {
+    const uint32_t cat = std::min<uint32_t>(static_cast<uint32_t>(category), s_otherCategory);
+    const auto channel = RecordChannel(severity);
+    // Without the engine's files a dropped record needs no formatting at all.
+    if (!s_engineFiles && (t_inEmit || Dropped(channel, cat)))
+        return;
+
     va_list args;
     va_start(args, format);
     // A nested call (from a log subscriber, say) only reaches the engine, as the engine itself does.
@@ -158,9 +169,8 @@ void EmitHook(LogSeverity severity, LogCategory category, const char* func, cons
     va_end(args);
 
     t_inEmit = true;
-    const uint32_t cat = std::min<uint32_t>(static_cast<uint32_t>(category), s_otherCategory);
-    if (!(s_dropCategories & (1u << cat)))
-        WriteRecord(severity, cat, func, file, line, t_message);
+    if (!Dropped(channel, cat))
+        WriteRecord(channel, cat, func, file, line, t_message);
     if (s_engineFiles)
         s_EmitHook->CallOriginal<void>(severity, category, func, file, line, "%s", t_message.c_str());
     t_inEmit = false;

@@ -404,11 +404,16 @@ static std::string ToUTF8(const char *str, size_t len, Locale locale)
     return utf8;
 }
 
-static std::string FromUTF8(const char *str, size_t len, Locale locale)
+void AppendFromUTF8(std::string& result, std::string_view view, Locale locale)
 {
+    const char* str = view.data();
+    const size_t len = view.size();
     const size_t ascii = ASCIILength(str, len);
     if (ascii == len)
-        return std::string(str, len);
+    {
+        result.append(str, len);
+        return;
+    }
 
     if (locale == Default)
         locale = GetDefaultLocale();
@@ -417,11 +422,13 @@ static std::string FromUTF8(const char *str, size_t len, Locale locale)
     if (!codepage)
     {
         ASSERT_FAIL_MSG("Unknown locale");
-        return std::string(len, '?');
+        result.append(len, '?');
+        return;
     }
 
-    std::string result(len, '\0');
-    char* out = result.data();
+    const size_t start = result.size();
+    result.resize(start + len);
+    char* out = result.data() + start;
     memcpy(out, str, ascii);
     out += ascii;
     const uint8_t* bytes = reinterpret_cast<const uint8_t*>(str);
@@ -484,7 +491,13 @@ static std::string FromUTF8(const char *str, size_t len, Locale locale)
     }
     result.resize(out - result.data());
 
-    LOG_DEBUG("FromUTF8: \"%s\" -> \"%s\"", str, result);
+    LOG_DEBUG("FromUTF8: \"%s\" -> \"%s\"", view, std::string_view(result).substr(start));
+}
+
+static std::string FromUTF8(const char *str, size_t len, Locale locale)
+{
+    std::string result;
+    AppendFromUTF8(result, std::string_view(str, len), locale);
     return result;
 }
 
