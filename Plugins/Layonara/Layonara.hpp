@@ -20,6 +20,7 @@ private:
     static CNWSItem *GetItemInSlotHook(CNWSInventory*, uint32_t);
 
     ArgumentStack DropTileSet                     (ArgumentStack&& args);
+    ArgumentStack SetHiddenFromPlayerList         (ArgumentStack&& args);
 };
 
 }
