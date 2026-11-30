@@ -56,8 +56,11 @@ using AreaConfig = std::vector<TileConfig>;
 struct LiveLayer { CNWTileData *data; float minZ, maxZ; };
 // A spot both layers' walkmeshes share at the same height (a ramp between them): where a path changes layer.
 struct Portal { int32_t a, b; Vector pos; };
-struct LiveTile { int32_t index; CNWSTile *tile; std::vector<LiveLayer> layers; std::vector<Portal> portals; };
-struct LiveArea { std::vector<LiveTile> tiles; std::unordered_map<int32_t, int32_t> byIndex; };
+// flat: every layer walks the same (an export stacks tiles a deck only touches); it changes no route.
+struct LiveTile { int32_t index; CNWSTile *tile; std::vector<LiveLayer> layers; std::vector<Portal> portals; bool flat = false; };
+// spots: walkable points on ordinary tiles beside stacked ones. A route there is the same on any layers, so a
+// path can change every stacked tile's layer at once at one of them (layers joined only by a ramp elsewhere).
+struct LiveArea { std::vector<LiveTile> tiles; std::unordered_map<int32_t, int32_t> byIndex; std::vector<Vector> spots; };
 
 // A path plan made on one set of layers must be walked on the same set, so the layers are pinned per creature
 // from the plan's first slice until it walks off them. A path through a portal has two legs; the first is
@@ -201,6 +204,8 @@ void FindPortals(CNWSArea *pArea, LiveArea &la)
                 h = s_ComputeHeight->CallOriginal<float>(pArea, v);
             return ok;
         };
+        std::vector<Portal> portals;
+        bool differ = false;
         for (int32_t a = 0; a < (int32_t)t.layers.size(); a++)
             for (int32_t b = a + 1; b < (int32_t)t.layers.size(); b++)
             {
@@ -208,8 +213,11 @@ void FindPortals(CNWSArea *pArea, LiveArea &la)
                 for (float x = x0 + 0.25f; x < x0 + TILE_SIZE; x += 0.5f)
                     for (float y = y0 + 0.25f; y < y0 + TILE_SIZE; y += 0.5f)
                     {
-                        float ha, hb;
-                        if (!sample(a, x, y, ha) || !sample(b, x, y, hb) || std::abs(ha - hb) > 0.05f)
+                        float ha = 0, hb = 0;
+                        bool wa = sample(a, x, y, ha), wb = sample(b, x, y, hb);
+                        if (wa != wb || (wa && std::abs(ha - hb) > 0.05f))
+                            differ = true;
+                        if (!wa || !wb || std::abs(ha - hb) > 0.05f)
                             continue;
                         Vector p{x, y, ha};
                         auto g = std::find_if(groups.begin(), groups.end(), [&](auto &grp)
@@ -225,14 +233,73 @@ void FindPortals(CNWSArea *pArea, LiveArea &la)
                     for (auto &p : g) { m.x += p.x / g.size(); m.y += p.y / g.size(); }
                     auto best = *std::min_element(g.begin(), g.end(), [&](auto &p, auto &q)
                         { return std::hypot(p.x - m.x, p.y - m.y) < std::hypot(q.x - m.x, q.y - m.y); });
-                    t.portals.push_back({a, b, best});
-                    LOG_INFO("%s: tile %d layers %d/%d meet at (%.2f, %.2f, %.2f)", pArea->m_cResRef.GetResRefStr(),
-                             t.index, a, b, best.x, best.y, best.z);
+                    portals.push_back({a, b, best});
                 }
             }
         t.tile->m_pTileData = orig;
         s_probing = false;
+        t.flat = !differ;
+        if (t.flat)
+        {
+            LOG_INFO("%s: tile %d: its layers walk the same", pArea->m_cResRef.GetResRefStr(), t.index);
+            continue;
+        }
+        t.portals = std::move(portals);
+        for (auto &p : t.portals)
+            LOG_INFO("%s: tile %d layers %d/%d meet at (%.2f, %.2f, %.2f)", pArea->m_cResRef.GetResRefStr(),
+                     t.index, p.a, p.b, p.pos.x, p.pos.y, p.pos.z);
     }
+
+    // Spots 1 m inside each ordinary (or flat) tile along its edge with a stacked one, one per stretch of even
+    // ground, so each separate surface there (floor, ramp top, rim) gets one.
+    auto ordinary = [&](int32_t tx, int32_t ty)
+    {
+        if (tx < 0 || ty < 0 || tx >= pArea->m_nWidth || ty >= pArea->m_nHeight)
+            return false;
+        auto it = la.byIndex.find(tx + ty * pArea->m_nWidth);
+        return it == la.byIndex.end() || la.tiles[it->second].flat;
+    };
+    s_probing = true;
+    for (auto &t : la.tiles)
+    {
+        if (t.flat)
+            continue;
+        int32_t tx = t.index % pArea->m_nWidth, ty = t.index / pArea->m_nWidth;
+        const int32_t dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto &d : dirs)
+        {
+            if (!ordinary(tx + d[0], ty + d[1]))
+                continue;
+            std::vector<Vector> run;
+            auto flush = [&]
+            {
+                if (run.size() >= 3)
+                {
+                    la.spots.push_back(run[run.size() / 2]);
+                    LOG_INFO("%s: layer change spot (%.2f, %.2f, %.2f) beside tile %d", pArea->m_cResRef.GetResRefStr(),
+                             run[run.size() / 2].x, run[run.size() / 2].y, run[run.size() / 2].z, t.index);
+                }
+                run.clear();
+            };
+            for (float s = 0.5f; s < TILE_SIZE; s += 0.5f)
+            {
+                float x = d[0] ? (d[0] > 0 ? (tx + 1) * TILE_SIZE + 1.0f : tx * TILE_SIZE - 1.0f) : tx * TILE_SIZE + s;
+                float y = d[1] ? (d[1] > 0 ? (ty + 1) * TILE_SIZE + 1.0f : ty * TILE_SIZE - 1.0f) : ty * TILE_SIZE + s;
+                Vector v{x, y, 0.0f};
+                if (!s_PositionWalkable->CallOriginal<int32_t>(pArea, v))
+                {
+                    flush();
+                    continue;
+                }
+                v.z = s_ComputeHeight->CallOriginal<float>(pArea, v);
+                if (!run.empty() && std::abs(run.back().z - v.z) > 0.3f)
+                    flush();
+                run.push_back(v);
+            }
+            flush();
+        }
+    }
+    s_probing = false;
 }
 
 struct Swap
@@ -451,10 +518,53 @@ R AtZ(Hooks::Hook &hook, Kind kind, CNWSArea *pArea, float z, Args... args)
 }
 
 
+bool OnStackedTile(CNWSArea *pArea, LiveArea *la, float x, float y)
+{
+    auto *t = StackedTileAt(pArea, la, x, y);
+    return t && !t->flat;
+}
+
 float HeightOn(CNWSArea *pArea, LiveArea *la, const std::vector<int32_t> &layers, float x, float y)
 {
     Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
     return s_ComputeHeight->CallOriginal<float>(pArea, Vector{x, y, 0.0f});
+}
+
+// The engine's line test takes the first walkable face along a line and skips the gap before it, so on a
+// layer variant a line from the floor can "reach" a deck above it. Walk the plan on its layers: every step
+// must stand on walkable ground no higher or lower than the last by more than a steep slope allows.
+bool Sound(CNWSArea *pArea, LiveArea *la, const std::vector<int32_t> &layers, const float *w, int32_t n)
+{
+    Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
+    constexpr float STEP = 0.25f;
+    float last = NAN;
+    int32_t off = 0;
+    for (int32_t i = 2; i + 1 < n; i += 2)
+    {
+        float x0 = w[i - 2], y0 = w[i - 1], dx = w[i] - x0, dy = w[i + 1] - y0, len = std::hypot(dx, dy);
+        int32_t steps = std::max(1, (int32_t)(len / STEP));
+        for (int32_t k = i == 2 ? 0 : 1; k <= steps; k++)
+        {
+            Vector v{x0 + dx * k / steps, y0 + dy * k / steps, 0.0f};
+            if (!OnStackedTile(pArea, la, v.x, v.y) && !std::isnan(last) && off == 0)
+            {
+                last = s_ComputeHeight->CallOriginal<float>(pArea, v);
+                continue; // ordinary tiles are the engine's own business
+            }
+            if (!s_PositionWalkable->CallOriginal<int32_t>(pArea, v))
+            {
+                if (++off * STEP > 0.75f)
+                    return false;
+                continue;
+            }
+            float h = s_ComputeHeight->CallOriginal<float>(pArea, v);
+            if (!std::isnan(last) && std::abs(h - last) > 1.0f + off * STEP)
+                return false;
+            last = h;
+            off = 0;
+        }
+    }
+    return true;
 }
 
 // The plan ends at the goal: in x/y, and on a stacked tile also on the goal's layer.
@@ -467,9 +577,9 @@ bool Reached(CPathfindInformation *pfi, CNWSArea *pArea, LiveArea *la, const std
     float x = pfi->m_pfWayPoints[n - 2], y = pfi->m_pfWayPoints[n - 1];
     if (std::hypot(x - goal.x, y - goal.y) > tolerance + 1.0f)
         return false;
-    if (!StackedTileAt(pArea, la, goal.x, goal.y))
-        return true;
-    return std::abs(HeightOn(pArea, la, layers, x, y) - goal.z) < 1.5f;
+    if (StackedTileAt(pArea, la, goal.x, goal.y) && std::abs(HeightOn(pArea, la, layers, x, y) - goal.z) >= 1.5f)
+        return false;
+    return Sound(pArea, la, layers, pfi->m_pfWayPoints, n);
 }
 
 // One whole plan on fixed layers, run to the end now instead of over several updates.
@@ -484,6 +594,11 @@ bool PlanLeg(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, Li
     pfi->m_bReversePoints = false;
     pfi->m_bFullComplete = false;
     pfi->m_bNewPoints = true;
+    // A new plan on an object keeps its inter-tile data (denied exits from the last failed try); start clean.
+    pfi->ResetInterTileSearchData();
+    pfi->ResetGridSearchData();
+    pfi->m_nCallsToPlotPath = 0;
+    pfi->m_bUsePlotGridPath = false;
     uint32_t r;
     {
         Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
@@ -531,8 +646,11 @@ float PathLength(const std::vector<float> &w)
     return d;
 }
 
-// The plan on one set of layers does not reach the goal: try each portal between a layer the plan used and
-// another layer of that tile, as two legs, and keep the shortest that arrives.
+
+// The plan on one set of layers does not reach the goal. Tried, shortest guess first, keeping the shortest that
+// arrives: one plan with every stacked tile on the goal's layer (or the start's) when the start (or the goal) is
+// on an ordinary tile; two legs through a portal on a stacked tile, changing that tile's layer; two legs through
+// a spot beside the stacked tiles, all of them on the start's layer before it and on the goal's after it.
 bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreature, CNWSArea *pArea,
             LiveArea *la, Pin &pin)
 {
@@ -544,41 +662,77 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
         pfi->m_fNewPointEndZ, pfi->m_oidNewPointStartArea, pfi->m_oidNewPointEndArea, pfi->m_bReversePoints,
         pfi->m_bFullComplete};
     const std::vector<float> original(pfi->m_pfWayPoints, pfi->m_pfWayPoints + std::max(0, pfi->m_nWayPoints));
+    const auto t0 = std::chrono::steady_clock::now();
+    auto ms = [&] { return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
 
-    // Where a path can change layer on tile i: its portals.
-    struct Via { int32_t tile, to; Vector pos; };
+    std::vector<int32_t> atStart, atGoal;
+    for (auto &t : la->tiles)
+    {
+        atStart.push_back(Pick(t, start.z));
+        atGoal.push_back(Pick(t, pin.goal.z));
+    }
+    // A leg 1 of none (split at the start) or a leg 2 of none (split at the goal) is a one-leg plan.
+    struct Via { std::vector<int32_t> l1, l2; Vector pos; float guess; bool atStart, atGoal; };
     std::vector<Via> vias;
+    auto guess = [&](const Vector &p)
+        { return std::hypot(p.x - start.x, p.y - start.y) + std::hypot(pin.goal.x - p.x, pin.goal.y - p.y); };
+    if (atStart != atGoal)
+    {
+        if (!OnStackedTile(pArea, la, start.x, start.y))
+            vias.push_back({{}, atGoal, start, guess(start), true, false});
+        if (!OnStackedTile(pArea, la, pin.goal.x, pin.goal.y))
+            vias.push_back({atStart, {}, pin.goal, guess(pin.goal), false, true});
+        for (auto &p : la->spots)
+            vias.push_back({atStart, atGoal, p, guess(p), false, false});
+    }
     for (int32_t i = 0; i < (int32_t)la->tiles.size(); i++)
         for (auto &p : la->tiles[i].portals)
             if (p.a == base[i] || p.b == base[i])
-                vias.push_back({i, p.a == base[i] ? p.b : p.a, p.pos});
+            {
+                auto l2 = base;
+                l2[i] = p.a == base[i] ? p.b : p.a;
+                vias.push_back({base, std::move(l2), p.pos, guess(p.pos), false, false});
+            }
     if (vias.empty())
         return false;
+    std::stable_sort(vias.begin(), vias.end(), [](auto &a, auto &b) { return a.guess < b.guess; });
     std::vector<float> best;
     std::vector<int32_t> bestL1, bestL2;
     int32_t bestSplit = 0, tries = 0;
+    // Each try is up to four whole plans; a route this many guesses long is not worth the wait.
+    constexpr int32_t MAX_TRIES = 32;
     for (auto &via : vias)
+    {
+        if (!best.empty() && via.guess >= PathLength(best))
+            break;
+        if (tries++ >= MAX_TRIES)
+            break;
+        std::vector<float> w1, w2;
+        bool ok1 = via.atStart || PlanLegEither(pModule, pfi, pArea, la, via.l1, start, via.pos, via.atGoal ? tolerance : 0.0f, w1);
+        bool ok2 = ok1 && (via.atGoal || PlanLegEither(pModule, pfi, pArea, la, via.l2, via.pos, pin.goal, tolerance, w2));
+        LOG_DEBUG("%x via (%.2f, %.2f, %.2f)%s: leg 1 %s, leg 2 %s", pCreature->m_idSelf, via.pos.x, via.pos.y, via.pos.z,
+                  via.atStart ? " (start)" : via.atGoal ? " (goal)" : "", ok1 ? "ok" : "no", ok2 ? "ok" : "no");
+        if (!ok2)
+            continue;
+        std::vector<float> w;
+        int32_t split;
+        std::vector<int32_t> l1 = via.l1, l2 = via.l2;
+        if (via.atStart) { w = std::move(w2); split = INT_MAX; l1 = l2; }
+        else if (via.atGoal) { w = std::move(w1); split = INT_MAX; l2 = l1; }
+        else
         {
-            if (tries++ >= 12)
-                break;
-            auto l1 = base, l2 = base;
-            l2[via.tile] = via.to;
-            std::vector<float> w1, w2;
-            bool ok1 = PlanLegEither(pModule, pfi, pArea, la, l1, start, via.pos, 0.0f, w1);
-            bool ok2 = ok1 && PlanLegEither(pModule, pfi, pArea, la, l2, via.pos, pin.goal, tolerance, w2);
-            LOG_DEBUG("%x via (%.2f, %.2f, %.2f) tile %d -> layer %d: leg 1 %s, leg 2 %s", pCreature->m_idSelf, via.pos.x,
-                      via.pos.y, via.pos.z, la->tiles[via.tile].index, via.to, ok1 ? "ok" : "no", ok2 ? "ok" : "no");
-            if (!ok2)
-                continue;
-            w1.insert(w1.end(), w2.begin() + 2, w2.end());
-            if (best.empty() || PathLength(w1) < PathLength(best))
-            {
-                bestSplit = (int32_t)(w1.size() - w2.size());
-                best = std::move(w1);
-                bestL1 = std::move(l1);
-                bestL2 = std::move(l2);
-            }
+            w = std::move(w1);
+            w.insert(w.end(), w2.begin() + 2, w2.end());
+            split = (int32_t)(w.size() - w2.size());
         }
+        if (best.empty() || PathLength(w) < PathLength(best))
+        {
+            bestSplit = split;
+            best = std::move(w);
+            bestL1 = std::move(l1);
+            bestL2 = std::move(l2);
+        }
+    }
 
     auto &w = best.empty() ? original : best;
     delete[] pfi->m_pfWayPoints;
@@ -595,13 +749,21 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
         pfi->m_oidNewPointStartArea = saved.sa; pfi->m_oidNewPointEndArea = saved.ea;
         pfi->m_bReversePoints = saved.rev;
         pfi->m_bFullComplete = saved.full;
+        LOG_DEBUG("%x: no way found, %d tries, %.1f ms", pCreature->m_idSelf, tries, ms());
         return false;
     }
     pfi->m_fNewPointStartX = start.x; pfi->m_fNewPointStartY = start.y; pfi->m_fNewPointStartZ = start.z;
     pfi->m_fNewPointEndX = pin.goal.x; pfi->m_fNewPointEndY = pin.goal.y; pfi->m_fNewPointEndZ = pin.goal.z;
     pfi->m_bFullComplete = true;
-    LOG_DEBUG("%x: two-leg path to (%.2f, %.2f, %.2f), layer change at waypoint %d of %d", pCreature->m_idSelf,
-              pin.goal.x, pin.goal.y, pin.goal.z, bestSplit / 2, (int32_t)best.size() / 2);
+    if (bestSplit == INT_MAX)
+    {
+        LOG_DEBUG("%x: path to (%.2f, %.2f, %.2f) on other layers, %d waypoints, %d tries, %.1f ms", pCreature->m_idSelf,
+                  pin.goal.x, pin.goal.y, pin.goal.z, (int32_t)best.size() / 2, tries, ms());
+        pin.legs = {Leg{bestL1}};
+        return true;
+    }
+    LOG_DEBUG("%x: two-leg path to (%.2f, %.2f, %.2f), layer change at waypoint %d of %d, %d tries, %.1f ms",
+              pCreature->m_idSelf, pin.goal.x, pin.goal.y, pin.goal.z, bestSplit / 2, (int32_t)best.size() / 2, tries, ms());
     pin.legs = {Leg{bestL1, bestSplit}, Leg{bestL2}};
     return true;
 }
@@ -811,8 +973,11 @@ void InitHooks()
         if (!pTarget || pTarget->GetArea() != pArea || pThis->GetRangeWeaponEquipped() ||
             !OnDifferentLayers(pArea, la, pThis, pTarget))
         {
-            Approaches().erase(pThis->m_idSelf);
-            return s_AttackObject->CallOriginal<uint32_t>(pThis, pNode);
+            bool approached = Approaches().erase(pThis->m_idSelf);
+            auto r = s_AttackObject->CallOriginal<uint32_t>(pThis, pNode);
+            if (approached)
+                LOG_DEBUG("%x attacks on its target's layer: %u", pThis->m_idSelf, r);
+            return r;
         }
         auto &a = pTarget->m_vPosition, &b = pThis->m_vPosition;
         // A body height apart is out of reach even inside the 3D range: such blows never land.
@@ -841,7 +1006,14 @@ void InitHooks()
         // measured in x/y, so the attacker below would count as there already.
         if (pThis->m_pcCombatRound)
             pThis->m_pcCombatRound->EndCombatRound();
-        pThis->AddAttackActions(pTarget->m_idSelf, false, false, true);
+        // The same attack again, in the same group as the move: the engine drops a group's other actions when
+        // one of them ends, so an attack in a group of its own would not outlive the walk.
+        auto *n = pNode;
+        auto prm = [n](int32_t k) { return k < n->m_nParameters ? (void*)&n->m_pParameter[k] : nullptr; };
+        auto typ = [n](int32_t k) { return k < n->m_nParameters ? n->m_nParamType[k] : 0u; };
+        pThis->AddActionToFront(n->m_nActionId, n->m_nGroupActionId, typ(0), prm(0), typ(1), prm(1), typ(2), prm(2),
+                                typ(3), prm(3), typ(4), prm(4), typ(5), prm(5), typ(6), prm(6), typ(7), prm(7),
+                                typ(8), prm(8), typ(9), prm(9), typ(10), prm(10), typ(11), prm(11));
         pThis->AddMoveToPointActionToFront(pNode->m_nGroupActionId, a, pArea->m_idSelf, Constants::OBJECT_INVALID, true, 0.0f);
         return 2; // ACTION_COMPLETE
     }, Hooks::Order::Early);

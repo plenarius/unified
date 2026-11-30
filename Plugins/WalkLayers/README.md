@@ -15,10 +15,13 @@ server works on one creature or one position, the plugin swaps each stacked tile
 and swaps it back afterwards.
 
 - A creature plans, walks and drives on the layer of its z. A path is planned on the creature's layer for its own
-  tile and on the goal's layer for the goal's tile. If that plan does not arrive (the goal is on another layer of
-  the tile the creature stands on, or the way runs over a stacked tile on one layer and back under it on another),
-  it is planned again in two legs: to a spot where two layers meet on a stacked tile (a ramp both variants share,
-  found when the area loads), then on from there on the other layer. Each leg is walked on its own layers.
+  tile and on the goal's layer for the goal's tile. If that plan does not arrive, it is planned again, shortest
+  guess first: with every stacked tile on the goal's layer (when the creature is on an ordinary tile) or on its own
+  (when the goal is); or in two legs, changing layer at a spot where two layers meet on a stacked tile (a ramp both
+  variants share), or at a spot on an ordinary tile beside the stacked tiles, with every stacked tile on the
+  creature's layer before it and on the goal's after it. So a bridge whose ramp is on other tiles works: a creature
+  under it walks out, up the ramp and back over it. Spots are found when the area loads. Each leg is walked on its
+  own layers, and a plan that would step from one layer onto another in the walkmesh's 2D view is refused.
 - Attackers on another layer reach their target the same way (the attack's approach is an ordinary move), or give
   up as they do for any target they cannot reach.
 - Creatures on different layers do not block or bump each other: while one creature's way is tested for
@@ -77,7 +80,29 @@ The variant tiles:
 - Each variant has its own PathNode layout matching its own regions and exits: the planner trusts it. Its exits
   must meet the neighbouring tiles on the same layer.
 - A variant needs its `.wok` and a model name in the .set; it is never placed, so the model can be a stub.
+- A tile listed in the setup file whose layers walk the same everywhere is kept but ignored for layer changes.
 
+## Building the tiles
+
+Players' clicks are checked by the client, which knows nothing of layers: it sees the placed tile with every
+layer in one walkmesh and its PathNode. It sends a walk only if a straight line from the player to the click passes
+its walk test, or if the tile map (the placed tiles' PathNode layouts, up to 6 tiles away) connects the two tiles.
+Otherwise the click is dropped with the "can't walk there" sound. So the placed tile must follow these rules:
+
+- **PathNode:** the placed tile's PathNode must join every pair of edges that any of its layers joins (a rim tile
+  holding the end of a deck needs the deck variant's exit to the deck as well as the rim's exits).
+- **Welded deck:** where a deck meets the ground (its ends on a rim or ramp), the deck faces and the ground faces
+  share vertices (the same vertex indices, edges split at the same points). Faces that only touch in space do not
+  join: the client's line test follows shared edges only.
+- **Nothing in the way:** under and over a deck, within its width, no non-walkable face may reach from 0.1 m below
+  the deck to creature height (2 m) plus 0.1 m above it. A cliff of the lower layer that rises to deck height under
+  the deck's end blocks every line onto the deck.
+- **Face order:** the client takes the first walkable face in file order under the point where a line enters a tile.
+  Where a lower layer runs under a deck to the tile's edge, list the deck faces first so lines along the deck
+  follow it.
+
+Without the first rule clicks onto a deck work only from up to 6 tiles away; without the others, never by a straight
+line. The server does not check clicks this way, so nothing server-side can send a dropped click.
 ## Configuration from script
 
 The same JSON (`version` optional there) can be set from NWScript (see nwnx_walklayers.nss), for special cases:
@@ -90,9 +115,8 @@ found or set.
 
 ## Limits
 
-- Layer changes are found only where two layers meet on a stacked tile. A creature under a deck whose only way up
-  is a ramp on another tile does not find a goal on the deck straight above it (it walks to the same x/y on its own
-  layer); a route needing two layer changes is not found either.
-- A two-leg plan is computed in one go rather than spread over updates like the engine's own plans; this costs
-  more on the update it happens in.
+- A route needing more than one layer change on the way, or a change at a spot that is neither where two layers
+  meet on a stacked tile nor on an ordinary tile beside one, is not found.
+- A plan that needs a second try is computed in one go rather than spread over updates like the engine's own plans;
+  each guess is up to four whole plans, at most 32 guesses, all on the update it happens in.
 - Line of sight is tested on the viewer's layers; whether a deck blocks sight between layers has not been checked.
