@@ -6,6 +6,7 @@
 #include "API/CVirtualMachine.hpp"
 #include "API/CExoString.hpp"
 
+#include <chrono>
 #include <functional>
 
 namespace cpp_redis
@@ -33,6 +34,12 @@ public:
         std::string m_username;
         // PASSWORD (empty = no AUTH)
         std::string m_password;
+
+        // COMMAND_TIMEOUT_MS (default client): longest a command waits for its reply.
+        int m_command_timeout_ms = 2000;
+        // PUBSUB_QUEUE_MAX: pubsub messages waiting for the main thread; more are dropped.
+        int m_pubsub_queue_max = 1000;
+        // CONNECT_TIMEOUT_MS and FAILFAST_MS below apply to both clients.
 
         // CLIENT: false = cpp_redis (default), true = redis-plus-plus.
         // The settings below apply to the redis-plus-plus client only.
@@ -114,12 +121,13 @@ private:
     void ConfigureModernClient();
     void RegisterWithNWScript();
     void HookSCORCO();
-    void OnPubsub(const std::string& channel, const std::string& message);
+    void OnPubsub(std::string channel, std::string message);
     void LogQuery(const std::vector<std::string>&, const cpp_redis::reply&,
                   const uint64_t ns);
     std::unique_ptr<cpp_redis::redis_client> PoolMakeFunc();
+    void LogQueryOnMainThread(std::vector<std::string> v, cpp_redis::reply r, uint64_t ns);
     using AuthSender = std::function<void(std::function<void(cpp_redis::reply&)>)>;
-    bool Authenticate(const char* what, const AuthSender& send);
+    bool Authenticate(const char* what, const AuthSender& send, std::chrono::milliseconds timeout);
     bool ConnectPubsub();
     void PubsubSupervisor();
 

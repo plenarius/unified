@@ -24,11 +24,14 @@
 #include <tacopie/logger.hpp>
 #include <tacopie/network/tcp_server.hpp>
 
+#include <cerrno>
 #include <cstring>
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/un.h>
@@ -107,7 +110,7 @@ tcp_socket::send(const std::vector<char>& data, std::size_t size_to_write) {
 }
 
 void
-tcp_socket::connect(const std::string& host, std::uint32_t port) {
+tcp_socket::connect(const std::string& host, std::uint32_t port, std::uint32_t timeout_msecs) {
   //! Reset host and port
   m_host = host;
   m_port = port;
@@ -146,7 +149,34 @@ tcp_socket::connect(const std::string& host, std::uint32_t port) {
   socklen_t addr_len                 = is_unix_socket ? sizeof(server_addr_un) : sizeof(server_addr_in);
   const struct sockaddr* server_addr = is_unix_socket ? (const struct sockaddr*) &server_addr_un : (const struct sockaddr*) &server_addr_in;
 
-  if (::connect(m_fd, server_addr, addr_len) == -1) { __TACOPIE_THROW(error, "connect() failure"); }
+  if (timeout_msecs == 0) {
+    if (::connect(m_fd, server_addr, addr_len) == -1) { __TACOPIE_THROW(error, "connect() failure"); }
+    return;
+  }
+
+  //! Non-blocking connect so an unreachable host costs at most timeout_msecs
+  int flags = fcntl(m_fd, F_GETFL, 0);
+  if (flags == -1 || fcntl(m_fd, F_SETFL, flags | O_NONBLOCK) == -1) { __TACOPIE_THROW(error, "fcntl() failure"); }
+
+  if (::connect(m_fd, server_addr, addr_len) == -1) {
+    if (errno != EINPROGRESS) { __TACOPIE_THROW(error, "connect() failure"); }
+
+    struct pollfd pfd;
+    pfd.fd     = m_fd;
+    pfd.events = POLLOUT;
+    int ret;
+    do {
+      ret = ::poll(&pfd, 1, static_cast<int>(timeout_msecs));
+    } while (ret == -1 && errno == EINTR);
+    if (ret == 0) { __TACOPIE_THROW(error, "connect() timed out"); }
+    if (ret == -1) { __TACOPIE_THROW(error, "poll() failure"); }
+
+    int err       = 0;
+    socklen_t len = sizeof(err);
+    if (getsockopt(m_fd, SOL_SOCKET, SO_ERROR, &err, &len) == -1 || err != 0) { __TACOPIE_THROW(error, "connect() failure"); }
+  }
+
+  if (fcntl(m_fd, F_SETFL, flags) == -1) { __TACOPIE_THROW(error, "fcntl() failure"); }
 }
 
 //!

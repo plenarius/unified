@@ -90,36 +90,30 @@ public:
         std::lock_guard<std::mutex> lock(m_pool_mtx);
 
         // Connections can die while idle (server restart, timeout): drop them so make() replaces them.
-        if (m_check)
+        Contained inst;
+        while (!inst && !m_pool_available.empty())
         {
-            std::queue<Contained> alive;
-            for (; !m_pool_available.empty(); m_pool_available.pop())
+            inst = std::move(m_pool_available.front());
+            m_pool_available.pop();
+            if (m_check && !m_check(*inst))
             {
-                if (m_check(*m_pool_available.front()))
-                    alive.push(std::move(m_pool_available.front()));
-                else
-                    LOG_DEBUG("Pool: dropping dead instance");
+                LOG_DEBUG("Pool: dropping dead instance");
+                inst.reset();
             }
-            m_pool_available.swap(alive);
         }
 
-        // Hand out an existing instance even if topping up the pool fails.
-        while (m_pool_available.size() < 1 + m_min)
+        if (!inst)
         {
-            if (m_pool_available.empty())
-            {
-                m_pool_available.push(m_make());
-            }
-            else
-            {
-                try { m_pool_available.push(m_make()); }
-                catch (const std::exception&) { break; }
-            }
-            LOG_DEBUG("Pool exhausted, making new; pool at: %d", m_pool_available.size());
+            inst = m_make();
+            LOG_DEBUG("Pool exhausted, made new; pool at: %d", m_pool_available.size());
         }
 
-        auto inst = std::move(m_pool_available.front());
-        m_pool_available.pop();
+        // Keep min idle, but hand out the instance even if topping up fails.
+        while (m_pool_available.size() < m_min)
+        {
+            try { m_pool_available.push(m_make()); }
+            catch (const std::exception&) { break; }
+        }
 
         return inst;
     }

@@ -74,6 +74,18 @@ if (NWNX_Redis_GetResultAsInt(NWNX_Redis_EXISTS("examples:examplekey")))
 | `NWNX_REDIS_PASSWORD`        | string                  | ""                                 |
 | `NWNX_REDIS_PUBSUB_SCRIPT`   | string                  | on_pubsub                          |
 | `NWNX_REDIS_PUBSUB_CHANNELS` | comma-separated strings | ""                                 |
+| `NWNX_REDIS_PUBSUB_QUEUE_MAX` | int                    | 1000                               |
+| `NWNX_REDIS_COMMAND_TIMEOUT_MS` | int                  | 2000                               |
+| `NWNX_REDIS_CONNECT_TIMEOUT_MS` | int                  | 1000                               |
+| `NWNX_REDIS_FAILFAST_MS`     | int                     | 3000                               |
+
+## Timeouts
+
+Commands from NWScript run on the game's main thread, so a Redis that stops answering would freeze the server. With the default client:
+
+* a command waits at most `NWNX_REDIS_COMMAND_TIMEOUT_MS` for its reply (0 = forever) and then returns an error; after a timeout, commands fail at once for `NWNX_REDIS_FAILFAST_MS`. Raise the timeout above the timeout of blocking commands (`BLPOP`...).
+* opening a connection (name lookup and connect) is limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and `AUTH` on a new pooled connection by 500 ms.
+* at most `NWNX_REDIS_PUBSUB_QUEUE_MAX` pubsub messages wait for the main thread (0 = no limit); more are dropped, with a warning at most once a minute.
 
 ## Authentication
 
@@ -92,7 +104,7 @@ By default the plugin uses the bundled cpp_redis client. Set `NWNX_REDIS_CLIENT=
 
 Commands from NWScript still run synchronously on the game's main thread: while Redis is unreachable each command returns an error, and while it is hung each command can block for up to `NWNX_REDIS_SOCKET_TIMEOUT_MS` (2 seconds by default; after one timeout, commands fail at once for `NWNX_REDIS_FAILFAST_MS`). The timeout also limits blocking commands: raise `NWNX_REDIS_SOCKET_TIMEOUT_MS` above the longest timeout you pass to `BLPOP`, `BRPOP`, `BLMOVE`, `XREAD BLOCK` and the like, or they fail with a timeout error.
 
-The settings below only apply to this client; with the default client they are ignored.
+The settings below only apply to this client (except `NWNX_REDIS_CONNECT_TIMEOUT_MS` and `NWNX_REDIS_FAILFAST_MS`, which both clients use).
 
 | Variable Name                     | Type   | Default     | Notes |
 | --------------------------------- | :----: | ----------- | ----- |

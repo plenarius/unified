@@ -60,7 +60,7 @@ public:
 
 public:
   //! start & stop the tcp client
-  void connect(const std::string& addr, std::uint32_t port);
+  void connect(const std::string& addr, std::uint32_t port, std::uint32_t timeout_msecs = 0);
   void disconnect(bool wait_for_removal = false);
 
   //! returns whether the client is currently connected or not
