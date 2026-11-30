@@ -25,4 +25,6 @@ once; `NWNX_ResPush_GetReply()` gives the answer when it comes.
 | 5      | Removed. |
 | -1     | No answer in time, or the player left. |
 
+Only each player's last 32 answers are kept, and none once they leave.
+
 A window that is already open doesn't redraw a file that arrives later; open it after the answer.

@@ -17,6 +17,7 @@
 #include <deque>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <unordered_map>
 #include <vector>
 
@@ -31,6 +32,7 @@ using Clock = std::chrono::steady_clock;
 
 static Hooks::Hook s_HandlePlayerToServerMessageHook;
 static Hooks::Hook s_MainLoopHook;
+static Hooks::Hook s_RemovePCFromWorldHook;
 static uint32_t s_nextRequest = 1;
 
 // One push in flight per player: a second large message queued behind one a slow client is still taking in
@@ -52,13 +54,17 @@ struct Outbox
 static std::unordered_map<uint32_t, Outbox> s_outbox;
 // Player id -> "request:status,status,..." of the client's last answer.
 static std::unordered_map<uint32_t, std::string> s_lastReply;
-// Player id -> request -> "status,status,..." of every answer this session.
-static std::unordered_map<uint32_t, std::unordered_map<uint32_t, std::string>> s_replies;
+// Player id -> request -> "status,status,..." of the player's last MAX_REPLIES answers.
+static constexpr size_t MAX_REPLIES = 32;
+static std::unordered_map<uint32_t, std::map<uint32_t, std::string>> s_replies;
 
 static CNWSMessage* Message() { return Globals::AppManager()->m_pServerExoApp->GetNWSMessage(); }
 
 static void SendNext(uint32_t nPlayerId, Outbox& box);
 static void Settle(uint32_t nPlayerId, uint32_t nRequest, uint16_t nCount, const std::string& status);
+static void Record(uint32_t nPlayerId, uint32_t nRequest, std::string s);
+static void Forget(uint32_t nPlayerId);
+static void Dropped(uint32_t nPlayerId, uint32_t nRequest, uint16_t nCount);
 static void Init() __attribute__((constructor));
 static void Init()
 {
@@ -68,18 +74,28 @@ static void Init()
         {
             if (nSize >= 3 && pBuffer[1] == MAJOR_RESMAN && pBuffer[2] == MINOR_REPLY)
             {
+                // Only the answer to this player's push in flight counts; anything else is dropped unread.
                 pThis->SetReadMessage(pBuffer + 3, nSize - 3, nPlayerId, true);
+                auto Left = [pThis]() -> uint32_t
+                {
+                    return pThis->m_nReadBufferPtr <= pThis->m_nReadBufferSize
+                        ? pThis->m_nReadBufferSize - pThis->m_nReadBufferPtr : 0;
+                };
+                if (Left() < 6)
+                    return Dropped(nPlayerId, 0, 0);
                 const uint32_t nRequest = pThis->ReadDWORD(32);
                 const uint16_t nCount = pThis->ReadWORD(16);
+                auto it = s_outbox.find(nPlayerId);
+                if (it == s_outbox.end() || !nRequest || it->second.nInFlight != nRequest ||
+                    it->second.nInFlightCount != nCount || Left() < nCount)
+                    return Dropped(nPlayerId, nRequest, nCount);
                 std::string s;
                 for (uint16_t i = 0; i < nCount; i++)
                     s += (i ? "," : "") + std::to_string(pThis->ReadBYTE(8, true));
-                s_replies[nPlayerId][nRequest] = s;
                 s_lastReply[nPlayerId] = std::to_string(nRequest) + ":" + s;
                 LOG_INFO("Player %u answered push %s", nPlayerId, s_lastReply[nPlayerId].c_str());
-                auto it = s_outbox.find(nPlayerId);
-                if (it != s_outbox.end() && it->second.nInFlight == nRequest)
-                    SendNext(nPlayerId, it->second);
+                Record(nPlayerId, nRequest, std::move(s));
+                SendNext(nPlayerId, it->second);
                 return;
             }
             s_HandlePlayerToServerMessageHook->CallOriginal<void>(pThis, nPlayerId, pBuffer, nSize);
@@ -94,18 +110,15 @@ static void Init()
                 for (auto it = s_outbox.begin(); it != s_outbox.end();)
                 {
                     auto& box = it->second;
-                    if (box.nInFlight && !Globals::AppManager()->m_pServerExoApp->GetClientObjectByPlayerId(it->first))
+                    if (!Globals::AppManager()->m_pServerExoApp->GetClientObjectByPlayerId(it->first))
                     {
-                        // Gone: settle everything so a player who later gets this id starts clean.
-                        LOG_INFO("Player %u left; dropping push %u and %zu waiting", it->first, box.nInFlight,
-                                 box.queue.size());
-                        Settle(it->first, box.nInFlight, box.nInFlightCount, "-1");
-                        for (auto& p : box.queue)
-                            Settle(it->first, p.nRequest, p.nCount, "-1");
-                        box.queue.clear();
-                        box.nInFlight = 0;
+                        // Gone without RemovePCFromWorld: forget it so a player who later gets this id starts clean.
+                        const uint32_t nPlayerId = it->first;
+                        it = s_outbox.erase(it);
+                        Forget(nPlayerId);
+                        continue;
                     }
-                    else if (box.nInFlight && now >= box.deadline)
+                    if (box.nInFlight && now >= box.deadline)
                     {
                         LOG_WARNING("Player %u never answered push %u; sending the next", it->first, box.nInFlight);
                         Settle(it->first, box.nInFlight, box.nInFlightCount, "-1");
@@ -116,6 +129,49 @@ static void Init()
             }
             return s_MainLoopHook->CallOriginal<int32_t>(pThis);
         }, Hooks::Order::Late);
+
+    // Forget everything about a leaving player: the next one to get this id must not see their answers.
+    s_RemovePCFromWorldHook = Hooks::HookFunction(&CServerExoAppInternal::RemovePCFromWorld,
+        +[](CServerExoAppInternal* pThis, CNWSPlayer* pPlayer) -> void
+        {
+            s_RemovePCFromWorldHook->CallOriginal<void>(pThis, pPlayer);
+            if (pPlayer)
+                Forget(pPlayer->m_nPlayerID);
+        }, Hooks::Order::Late);
+}
+
+static void Forget(uint32_t nPlayerId)
+{
+    auto it = s_outbox.find(nPlayerId);
+    if (it != s_outbox.end() && (it->second.nInFlight || !it->second.queue.empty()))
+        LOG_INFO("Player %u left; dropping push %u and %zu waiting", nPlayerId, it->second.nInFlight,
+                 it->second.queue.size());
+    s_outbox.erase(nPlayerId);
+    s_replies.erase(nPlayerId);
+    s_lastReply.erase(nPlayerId);
+}
+
+static void Dropped(uint32_t nPlayerId, uint32_t nRequest, uint16_t nCount)
+{
+    // Rate-limited: a client can send these as fast as it likes.
+    static Clock::time_point s_next;
+    static uint32_t s_nSince = 0;
+    s_nSince++;
+    const auto now = Clock::now();
+    if (now < s_next)
+        return;
+    s_next = now + std::chrono::seconds(10);
+    LOG_DEBUG("Dropped %u unexpected push answers (last: player %u, request %u, %u files)", s_nSince, nPlayerId,
+              nRequest, nCount);
+    s_nSince = 0;
+}
+
+static void Record(uint32_t nPlayerId, uint32_t nRequest, std::string s)
+{
+    auto& replies = s_replies[nPlayerId];
+    replies[nRequest] = std::move(s);
+    while (replies.size() > MAX_REPLIES)
+        replies.erase(replies.begin());
 }
 
 // Record an answer the client will never give: "-1" per file (no answer in time, or the player left).
@@ -124,7 +180,7 @@ static void Settle(uint32_t nPlayerId, uint32_t nRequest, uint16_t nCount, const
     std::string s;
     for (uint16_t i = 0; i < nCount; i++)
         s += (i ? "," : "") + status;
-    s_replies[nPlayerId][nRequest] = s;
+    Record(nPlayerId, nRequest, std::move(s));
 }
 
 static Clock::duration Patience(size_t nBytes)
@@ -141,10 +197,7 @@ static void SendNext(uint32_t nPlayerId, Outbox& box)
         Pending p = std::move(box.queue.front());
         box.queue.pop_front();
         if (!Globals::AppManager()->m_pServerExoApp->GetClientObjectByPlayerId(nPlayerId))
-        {
-            Settle(nPlayerId, p.nRequest, p.nCount, "-1");
             continue;
-        }
         if (!Message()->SendServerToPlayerMessage(nPlayerId, MAJOR_RESMAN, MINOR_FILES, p.message.data(),
                                                   (uint32_t)p.message.size()))
         {
@@ -287,7 +340,9 @@ NWNX_EXPORT ArgumentStack GetReply(ArgumentStack&& args)
     const auto nRequest = (uint32_t)args.extract<int32_t>();
     if (!pPlayer)
         return std::string();
-    auto& replies = s_replies[pPlayer->m_nPlayerID];
-    auto it = replies.find(nRequest);
-    return it == replies.end() ? std::string() : it->second;
+    auto player = s_replies.find(pPlayer->m_nPlayerID);
+    if (player == s_replies.end())
+        return std::string();
+    auto it = player->second.find(nRequest);
+    return it == player->second.end() ? std::string() : it->second;
 }
