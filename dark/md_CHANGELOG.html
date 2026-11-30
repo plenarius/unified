@@ -211,6 +211,7 @@ Removed</h2>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Fixed</h2>
 <ul>
+<li>Redis: a Redis that stops answering no longer freezes the server: commands time out after <code>NWNX_REDIS_COMMAND_TIMEOUT_MS</code> (then fail at once for <code>NWNX_REDIS_FAILFAST_MS</code>), new connections are limited by <code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code>, and pubsub messages waiting for the main thread are capped by <code>NWNX_REDIS_PUBSUB_QUEUE_MAX</code>.</li>
 <li>Player: <code>PossessCreature()</code> with <code>bMindImmune = FALSE</code> now removes the possessor's mind immunity, and the immunity no longer stays after unpossessing when <code>PossessCreature()</code> was called from a spell script.</li>
 <li>Watchcat: a stall report now gives the real length of the stall (it always said about <code>STALL_MSEC</code>), and names the NWScript script stack (resref and <code>OBJECT_SELF</code> per recursion level) the main thread was in, also when the stall kills the server.</li>
 <li>Ruby: the plugin is skipped when the Ruby headers aren't found, instead of failing the build on <code>ruby.h</code>.</li>
@@ -1799,7 +1800,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Nov 30 2026 23:30:38 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 23:31:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

@@ -184,9 +184,25 @@ Environment Variables</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>NWNX_REDIS_PUBSUB_SCRIPT</code>   </td><td class="markdownTableBodyCenter">string   </td><td class="markdownTableBodyNone">on_pubsub    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>NWNX_REDIS_PUBSUB_CHANNELS</code>   </td><td class="markdownTableBodyCenter">comma-separated strings   </td><td class="markdownTableBodyNone">""   </td></tr>
+<td class="markdownTableBodyNone"><code>NWNX_REDIS_PUBSUB_CHANNELS</code>   </td><td class="markdownTableBodyCenter">comma-separated strings   </td><td class="markdownTableBodyNone">""    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>NWNX_REDIS_PUBSUB_QUEUE_MAX</code>   </td><td class="markdownTableBodyCenter">int   </td><td class="markdownTableBodyNone">1000    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>NWNX_REDIS_COMMAND_TIMEOUT_MS</code>   </td><td class="markdownTableBodyCenter">int   </td><td class="markdownTableBodyNone">2000    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code>   </td><td class="markdownTableBodyCenter">int   </td><td class="markdownTableBodyNone">1000    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>NWNX_REDIS_FAILFAST_MS</code>   </td><td class="markdownTableBodyCenter">int   </td><td class="markdownTableBodyNone">3000   </td></tr>
 </table>
 <h2><a class="anchor" id="autotoc_md675"></a>
+Timeouts</h2>
+<p>Commands from NWScript run on the game's main thread, so a Redis that stops answering would freeze the server. With the default client:</p>
+<ul>
+<li>a command waits at most <code>NWNX_REDIS_COMMAND_TIMEOUT_MS</code> for its reply (0 = forever) and then returns an error; after a timeout, commands fail at once for <code>NWNX_REDIS_FAILFAST_MS</code>. Raise the timeout above the timeout of blocking commands (<code>BLPOP</code>...).</li>
+<li>opening a connection (name lookup and connect) is limited by <code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code>, and <code>AUTH</code> on a new pooled connection by 500 ms.</li>
+<li>at most <code>NWNX_REDIS_PUBSUB_QUEUE_MAX</code> pubsub messages wait for the main thread (0 = no limit); more are dropped, with a warning at most once a minute.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md676"></a>
 Authentication</h2>
 <ul>
 <li>Set <code>NWNX_REDIS_PASSWORD</code> to send <code>AUTH</code> on every new connection (the connection pool and the pubsub connection). With <code>NWNX_REDIS_USERNAME</code> also set, it sends <code>AUTH username password</code> for a Redis 6+ ACL user; leave it empty for <code>requirepass</code> or the <code>default</code> user.</li>
@@ -194,7 +210,7 @@ Authentication</h2>
 <li>Connections that drop (for example when redis restarts) are replaced and authenticated again. The pubsub connection reconnects in the background with backoff and subscribes to <code>NWNX_REDIS_PUBSUB_CHANNELS</code> again; messages published while it is down are lost.</li>
 <li>The default client does not support TLS; use the redis-plus-plus client below, a private network or a tunnel to reach a remote redis.</li>
 </ul>
-<h2><a class="anchor" id="autotoc_md676"></a>
+<h2><a class="anchor" id="autotoc_md677"></a>
 Opt-in client: redis-plus-plus (experimental)</h2>
 <p>By default the plugin uses the bundled cpp_redis client. Set <code>NWNX_REDIS_CLIENT=redis-plus-plus</code> to use <a href="https://github.com/sewenew/redis-plus-plus">redis-plus-plus</a> on <a href="https://github.com/redis/hiredis">hiredis</a> instead (both bundled and linked statically). NWScript functions, result types and pubsub work the same; the new client adds:</p>
 <ul>
@@ -203,7 +219,7 @@ Opt-in client: redis-plus-plus (experimental)</h2>
 <li>connect and read timeouts, so a hung Redis returns an error (<code>NWNX_REDIS_RESULT_ERROR</code>) instead of freezing the server.</li>
 </ul>
 <p>Commands from NWScript still run synchronously on the game's main thread: while Redis is unreachable each command returns an error, and while it is hung each command can block for up to <code>NWNX_REDIS_SOCKET_TIMEOUT_MS</code> (2 seconds by default; after one timeout, commands fail at once for <code>NWNX_REDIS_FAILFAST_MS</code>). The timeout also limits blocking commands: raise <code>NWNX_REDIS_SOCKET_TIMEOUT_MS</code> above the longest timeout you pass to <code>BLPOP</code>, <code>BRPOP</code>, <code>BLMOVE</code>, <code>XREAD BLOCK</code> and the like, or they fail with a timeout error.</p>
-<p>The settings below only apply to this client; with the default client they are ignored.</p>
+<p>The settings below only apply to this client (except <code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code> and <code>NWNX_REDIS_FAILFAST_MS</code>, which both clients use).</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Variable Name   </th><th class="markdownTableHeadCenter">Type   </th><th class="markdownTableHeadNone">Default   </th><th class="markdownTableHeadNone">Notes    </th></tr>
@@ -554,7 +570,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Nov 30 2026 23:30:38 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 23:31:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
