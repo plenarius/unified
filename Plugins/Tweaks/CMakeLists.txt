@@ -28,6 +28,7 @@ add_plugin(Tweaks
     "HideOnCharList.cpp"
     "HideHardcodedItemVFX.cpp"
     "ItemChargesCost.cpp"
+    "KeepDomainsAndSchoolOnLevelUp.cpp"
     "LanguageOverride.cpp"
     "MaterialNameNullIsAll.cpp"
     "ParryAllAttacks.cpp"
