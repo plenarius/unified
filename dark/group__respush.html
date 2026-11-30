@@ -124,6 +124,7 @@ Answers</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyCenter">-1   </td><td class="markdownTableBodyNone">No answer in time, or the player left.   </td></tr>
 </table>
+<p>Only each player's last 32 answers are kept, and none once they leave.</p>
 <p>A window that is already open doesn't redraw a file that arrives later; open it after the answer. </p>
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
@@ -329,7 +330,7 @@ Functions</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<dl class="section return"><dt>Returns</dt><dd>The client's answer to push nRequest: "status,..." (0 = written, -1 = no answer in time or the player left), or "" while it is queued or on its way. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The client's answer to push nRequest: "status,..." (0 = written, -1 = no answer in time or the player left), or "" while it is queued or on its way. Only the player's last 32 answers are kept. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00060">60</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
@@ -341,7 +342,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Nov 30 2026 00:54:32 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 23:30:38 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
