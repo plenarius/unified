@@ -500,7 +500,7 @@ bool ScriptRunning()
     return Globals::VirtualMachine()->m_nRecursionLevel >= 0;
 }
 
-enum class Kind { Query, Placement, Sight };
+enum class Kind { Query, Placement };
 
 // Vanilla call unless the area has stacked tiles, else the call runs on the layers at z.
 template <typename R, typename... Args>
@@ -768,6 +768,52 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
     return true;
 }
 
+// One sight test on the layers at z. Where the other end is on another layer of a stacked tile, a hit there
+// counts only on a walkable surface (a deck seen from below) or where the other layer is solid too (a wall in
+// both): variants fill the rest of the tile with non-walkable faces at the deck's height, which must not block.
+bool SightOnLayers(CNWSArea *pArea, LiveArea *la, float z, float otherZ, Vector from, const Vector &to, Vector *pImpact,
+                   ObjectID *pImpactId, ObjectID oidStart, ObjectID oidTarget, int32_t bIgnoreTransDoors)
+{
+    for (int32_t i = 0; i < 16; i++)
+    {
+        Vector impact{};
+        ObjectID impactId = Constants::OBJECT_INVALID;
+        const LiveTile *t;
+        bool solid;
+        {
+            Swap swap(la, z);
+            if (s_ClearLineOfSight->CallOriginal<int32_t>(pArea, from, to, &impact, &impactId, oidStart, oidTarget, bIgnoreTransDoors))
+                return true;
+            t = StackedTileAt(pArea, la, impact.x, impact.y);
+            solid = impactId != Constants::OBJECT_INVALID || !t || Pick(*t, z) == Pick(*t, otherZ) ||
+                (s_PositionWalkable->CallOriginal<int32_t>(pArea, impact) &&
+                 std::abs(s_ComputeHeight->CallOriginal<float>(pArea, impact) - impact.z) < 0.25f);
+        }
+        Vector d{to.x - impact.x, to.y - impact.y, to.z - impact.z};
+        float len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        if (len < 0.2f)
+            return true;
+        d = {d.x / len, d.y / len, d.z / len};
+        if (!solid)
+        {
+            Swap swap(la, otherZ);
+            Vector a{impact.x - d.x * 0.3f, impact.y - d.y * 0.3f, impact.z - d.z * 0.3f};
+            Vector b{impact.x + d.x * 0.3f, impact.y + d.y * 0.3f, impact.z + d.z * 0.3f};
+            Vector ignored{};
+            ObjectID ignoredId;
+            solid = !s_ClearLineOfSight->CallOriginal<int32_t>(pArea, a, b, &ignored, &ignoredId, oidStart, oidTarget, bIgnoreTransDoors);
+        }
+        if (solid)
+        {
+            if (pImpact) *pImpact = impact;
+            if (pImpactId) *pImpactId = impactId;
+            return false;
+        }
+        from = {impact.x + d.x * 0.1f, impact.y + d.y * 0.1f, impact.z + d.z * 0.1f};
+    }
+    return true;
+}
+
 void InitHooks()
 {
     static bool done = false;
@@ -928,12 +974,26 @@ void InitHooks()
     +[](CNWSArea *pThis, Vector v, CPathfindInformation *pfi, int32_t bStraight, Vector *pOut, float fRadius) -> int32_t
     { return AtZ<int32_t>(s_ComputeNonVisibleLocation, Kind::Placement, pThis, v.z, v, pfi, bStraight, pOut, fRadius); }, Hooks::Order::Early);
 
-    // Sight is tested on the viewer's layers.
+    // Sight between layers is tested on the viewer's layers and on the target's, and blocked if either blocks.
     s_ClearLineOfSight = Hooks::HookFunction(&CNWSArea::ClearLineOfSight,
     +[](CNWSArea *pThis, Vector vSource, Vector vTarget, Vector *pImpact, ObjectID *pImpactId, ObjectID oidStart,
         ObjectID oidTarget, int32_t bIgnoreTransDoors) -> int32_t
-    { return AtZ<int32_t>(s_ClearLineOfSight, Kind::Sight, pThis, vSource.z, vSource, vTarget, pImpact, pImpactId, oidStart, oidTarget, bIgnoreTransDoors); },
-    Hooks::Order::Early);
+    {
+        auto *la = s_probing || s_placementDepth ? nullptr : GetLive(pThis);
+        if (!la)
+            return s_ClearLineOfSight->CallOriginal<int32_t>(pThis, vSource, vTarget, pImpact, pImpactId, oidStart, oidTarget, bIgnoreTransDoors);
+        bool other = false;
+        for (auto &t : la->tiles)
+            other |= Pick(t, vSource.z) != Pick(t, vTarget.z);
+        if (!other)
+        {
+            Swap swap(la, vSource.z);
+            return s_ClearLineOfSight->CallOriginal<int32_t>(pThis, vSource, vTarget, pImpact, pImpactId, oidStart, oidTarget, bIgnoreTransDoors);
+        }
+        auto clear = [&](float z) { return SightOnLayers(pThis, la, z, z == vSource.z ? vTarget.z : vSource.z, vSource, vTarget,
+                                                         pImpact, pImpactId, oidStart, oidTarget, bIgnoreTransDoors); };
+        return clear(vSource.z) && clear(vTarget.z);
+    }, Hooks::Order::Early);
 
     // Walk clicks during combat step the creature straight from the network handler, outside its AIUpdate.
     s_WalkToWaypoint = Hooks::HookFunction(&CNWSMessage::HandlePlayerToServerInputWalkToWaypoint,
@@ -1014,7 +1074,11 @@ void InitHooks()
         pThis->AddActionToFront(n->m_nActionId, n->m_nGroupActionId, typ(0), prm(0), typ(1), prm(1), typ(2), prm(2),
                                 typ(3), prm(3), typ(4), prm(4), typ(5), prm(5), typ(6), prm(6), typ(7), prm(7),
                                 typ(8), prm(8), typ(9), prm(9), typ(10), prm(10), typ(11), prm(11));
-        pThis->AddMoveToPointActionToFront(pNode->m_nGroupActionId, a, pArea->m_idSelf, Constants::OBJECT_INVALID, true, 0.0f);
+        // As the engine's own approach: the AI scripts read the attempted target, and a move given its target
+        // follows it when it moves.
+        if (pThis->m_oidAttemptedAttackTarget == Constants::OBJECT_INVALID)
+            pThis->m_oidAttemptedAttackTarget = pTarget->m_idSelf;
+        pThis->AddMoveToPointActionToFront(pNode->m_nGroupActionId, a, pArea->m_idSelf, pTarget->m_idSelf, true, 0.0f);
         return 2; // ACTION_COMPLETE
     }, Hooks::Order::Early);
 

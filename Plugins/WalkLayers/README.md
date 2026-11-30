@@ -22,13 +22,19 @@ and swaps it back afterwards.
   creature's layer before it and on the goal's after it. So a bridge whose ramp is on other tiles works: a creature
   under it walks out, up the ramp and back over it. Spots are found when the area loads. Each leg is walked on its
   own layers, and a plan that would step from one layer onto another in the walkmesh's 2D view is refused.
-- Attackers on another layer reach their target the same way (the attack's approach is an ordinary move), or give
-  up as they do for any target they cannot reach.
+- Attackers on another layer reach their target the same way (the attack's approach is an ordinary move that
+  follows the target when it moves), or give up as they do for any target they cannot reach. The default
+  creature AI (nw_c2_default*) fights across layers as on flat ground, giving up the same way too (commoners
+  often stop chasing a target they lose sight of, with or without layers).
 - Creatures on different layers do not block or bump each other: while one creature's way is tested for
   creatures, the ones on another layer are left out. Creatures on the same layer, and everything in areas without
   stacked tiles, behave as without the plugin.
-- `CreateObject()`, jumps, summons, spawns, `GetGroundHeight()`, `GetSurfaceMaterial()` and line of sight use the
-  layer at the z they are given.
+- `CreateObject()`, jumps, summons, spawns, `GetGroundHeight()` and `GetSurfaceMaterial()` use the layer at the z
+  they are given.
+- Line of sight (perception, `LineOfSightObject()`) between two layers is tested on both: a deck blocks sight
+  between a creature under it and one on it, both ways, as a wall does; past the deck's edge they see each other.
+  On the target's layer only a walkable surface blocks, or a face solid on both layers (a variant's non-walkable
+  filler at deck height does not).
 
 ## Setup file (what the Landscaper writes)
 
@@ -119,4 +125,5 @@ found or set.
   meet on a stacked tile nor on an ordinary tile beside one, is not found.
 - A plan that needs a second try is computed in one go rather than spread over updates like the engine's own plans;
   each guess is up to four whole plans, at most 32 guesses, all on the update it happens in.
-- Line of sight is tested on the viewer's layers; whether a deck blocks sight between layers has not been checked.
+- Sight between layers ignores a variant's non-walkable faces that exist on that layer only; a wall modelled in one
+  variant and missing from the other does not block sight between layers.
