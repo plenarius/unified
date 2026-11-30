@@ -49,6 +49,10 @@ static bool IsFake(uint32_t nPlayerId) { return s_fakePlayers.count(nPlayerId) !
 static void Init() __attribute__((constructor));
 static void Init()
 {
+    // SendMessageToPlayer runs for every packet: cost nothing unless fake players can exist.
+    if (!Config::Get<bool>("ENABLE", false))
+        return;
+
     // The funnel for everything the server writes for a player; it still reaches the (dropped)
     // net layer send below.
     s_SendServerToPlayerMessageHook = Hooks::HookFunction(&CNWSMessage::SendServerToPlayerMessage,
