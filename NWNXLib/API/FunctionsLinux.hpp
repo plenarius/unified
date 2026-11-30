@@ -5,6 +5,7 @@ NWNX_EXPECT_VERSION(8193, 37);
 NWNXLIB_FUNCTION(_ZN21CServerExoAppInternal8SaveGameEjR10CExoStringS1_P10CNWSPlayeriS1_)
 NWNXLIB_FUNCTION(_ZN16CGameObjectArrayC1Ei)
 NWNXLIB_FUNCTION(_ZN10CNWSPlayerD1Ev)
+NWNXLIB_FUNCTION(_ZN8CNWSAreaD1Ev)
 NWNXLIB_FUNCTION(_ZN10CNWSModule15LoadModuleStartE10CExoStringiiRKN6NWSync13AdvertisementE)
 
 // Hooking functions that override a virtual function doesn't work with the new &Class::Function way...
@@ -33,6 +34,8 @@ NWNXLIB_FUNCTION(_ZN22CNWSAreaOfEffectObject8AIUpdateEv)
 NWNXLIB_FUNCTION(_ZN8CNWSDoor8AIUpdateEv)
 NWNXLIB_FUNCTION(_ZN8CNWSItem8AIUpdateEv)
 NWNXLIB_FUNCTION(_ZN9CNWSStore8AIUpdateEv)
+
+NWNXLIB_FUNCTION(_ZN8CNWSArea17NoCreaturesOnLineEffffP20CPathfindInformationiiPji)
 NWNXLIB_FUNCTION(_ZN12CNWSCreature11ClearActionEP20CNWSObjectActionNodei)
 
 NWNXLIB_FUNCTION(_ZN21CNWSEffectListHandler15OnEffectAppliedEP10CNWSObjectP11CGameEffecti)
