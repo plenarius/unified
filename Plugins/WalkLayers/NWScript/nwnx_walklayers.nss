@@ -5,25 +5,29 @@
 
 const string NWNX_WalkLayers = "NWNX_WalkLayers"; ///< @private
 
-/// @brief Sets the stacked tiles of an area, replacing any it had. JsonNull() clears them.
+/// @brief Sets the stacked tiles of an area, overriding its setup file (<resref>.jui in the hak, see the README).
 ///
 /// The area places, on each stacked tile, a tile whose walkmesh holds every layer (what clients see).
 /// Each layer is another tile of the same tileset whose walkmesh holds only that layer. Creatures use the
 /// layer whose z band holds their z; z is relative to the tile's base height.
 /// @code
-/// {"tiles": [{"x": 1, "y": 1,              // or "index": x + y * area width
+/// {"version": 1,                           // optional here, required in a file
+///  "tiles": [{"x": 1, "y": 1,              // or "index": x + y * area width
 ///             "layers": [{"tile": 5, "max": 3.0},
 ///                        {"tile": 3, "min": 3.0}]}]}
 /// @endcode
 /// "min" defaults to minus infinity, "max" to infinity. A z inside no band uses the nearest one.
-/// A copy made with CopyArea() gets the configuration of its source. The configuration is dropped when the area is destroyed.
+/// {"version": 1, "tiles": []} turns stacked tiles off for the area; JsonNull() removes the override, so the
+/// setup file (if any) applies again. A copy made with CopyArea() gets the configuration of its source. The
+/// configuration is dropped when the area is destroyed.
 /// @param oArea The area.
 /// @param jConfig The configuration.
 /// @return TRUE on success, FALSE if the configuration is malformed (see the log).
 int NWNX_WalkLayers_SetConfig(object oArea, json jConfig);
 
 /// @brief Sets the stacked tiles for every area with this resref: those loaded now, those made later with
-/// CreateArea(), and copies of them made with CopyArea(). A configuration set with NWNX_WalkLayers_SetConfig() takes precedence.
+/// CreateArea(), and copies of them made with CopyArea(). It overrides the setup file; a configuration set with
+/// NWNX_WalkLayers_SetConfig() takes precedence over both.
 /// @param sResRef The area resref.
 /// @param jConfig The configuration, as for NWNX_WalkLayers_SetConfig(). JsonNull() clears it.
 /// @return TRUE on success, FALSE if the configuration is malformed (see the log).
@@ -31,7 +35,7 @@ int NWNX_WalkLayers_SetResRefConfig(string sResRef, json jConfig);
 
 /// @brief Gets the configuration an area uses.
 /// @param oArea The area.
-/// @return The configuration, or JsonNull() if it has no stacked tiles.
+/// @return The configuration in force (script or file), or JsonNull() if it has none.
 json NWNX_WalkLayers_GetConfig(object oArea);
 
 /// @brief Adds one layer to a tile of an area. A tile needs at least two layers to take effect.

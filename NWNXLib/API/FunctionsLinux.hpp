@@ -6,6 +6,7 @@ NWNXLIB_FUNCTION(_ZN21CServerExoAppInternal8SaveGameEjR10CExoStringS1_P10CNWSPla
 NWNXLIB_FUNCTION(_ZN16CGameObjectArrayC1Ei)
 NWNXLIB_FUNCTION(_ZN10CNWSPlayerD1Ev)
 NWNXLIB_FUNCTION(_ZN8CNWSAreaD1Ev)
+NWNXLIB_FUNCTION(_ZN12CNWSCreatureD1Ev)
 NWNXLIB_FUNCTION(_ZN10CNWSModule15LoadModuleStartE10CExoStringiiRKN6NWSync13AdvertisementE)
 
 // Hooking functions that override a virtual function doesn't work with the new &Class::Function way...

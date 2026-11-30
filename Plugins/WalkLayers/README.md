@@ -15,10 +15,15 @@ server works on one creature or one position, the plugin swaps each stacked tile
 and swaps it back afterwards.
 
 - A creature plans, walks and drives on the layer of its z. A path is planned on the creature's layer for its own
-  tile and on the goal's layer for the goal's tile, and keeps those layers until it is walked, so a ramp that both
-  layers share can take a creature from one layer to the other.
-- Creatures on different layers do not block or bump each other. Creatures on the same layer, and everything in
-  areas without stacked tiles, behave as without the plugin.
+  tile and on the goal's layer for the goal's tile. If that plan does not arrive (the goal is on another layer of
+  the tile the creature stands on, or the way runs over a stacked tile on one layer and back under it on another),
+  it is planned again in two legs: to a spot where two layers meet on a stacked tile (a ramp both variants share,
+  found when the area loads), then on from there on the other layer. Each leg is walked on its own layers.
+- Attackers on another layer reach their target the same way (the attack's approach is an ordinary move), or give
+  up as they do for any target they cannot reach.
+- Creatures on different layers do not block or bump each other: while one creature's way is tested for
+  creatures, the ones on another layer are left out. Creatures on the same layer, and everything in areas without
+  stacked tiles, behave as without the plugin.
 - `CreateObject()`, jumps, summons, spawns, `GetGroundHeight()`, `GetSurfaceMaterial()` and line of sight use the
   layer at the z they are given.
 
@@ -32,8 +37,8 @@ one, uses it as that area's configuration.
   server loads. NWN:EE 8193.37 has no JSON resource type; JUI is its JSON type (NUI layouts), and nothing in the
   engine opens a JUI by an area's resref. Resrefs are at most 16 characters, lower case.
 - **A copy** made with `CopyArea()` keeps the configuration of its source.
-- **Errors** (bad JSON, unknown version, a tile outside the area, a tile id not in the tileset) are logged with the
-  area's resref; a file with an error is ignored as a whole.
+- **Errors** are logged with the area's resref. A file with bad JSON, a missing or unknown `version` or a malformed
+  entry is ignored as a whole; a tile outside the area or a tile id not in the tileset skips that tile only.
 
 Schema, version 1:
 
@@ -67,7 +72,8 @@ The variant tiles:
   rotation and height level and swaps only its walkmesh, PathNode layout, regions and exits. Write variants
   unrotated, as the placed tile's model is; a rotated or raised placed tile then rotates or raises its variants.
 - Each variant's walkmesh holds its layer and nothing walkable from the others; drop non-walkable faces that lie
-  under a walkable upper surface. A ramp between two layers belongs to both variants.
+  under a walkable upper surface. A ramp between two layers belongs to both variants, at the same
+  height in each: that shared stretch is where paths change layer on the tile.
 - Each variant has its own PathNode layout matching its own regions and exits: the planner trusts it. Its exits
   must meet the neighbouring tiles on the same layer.
 - A variant needs its `.wok` and a model name in the .set; it is never placed, so the model can be a stub.
@@ -84,8 +90,9 @@ found or set.
 
 ## Limits
 
-- One layer per tile per path: a creature cannot reach a goal on another layer of the tile it stands on (from the
-  floor straight below a deck to the deck), nor walk a path that crosses one stacked tile twice on different layers.
-  It walks to the same x/y on its own layer instead.
-- A creature attacking one on another layer straight above or below it stays in its attack action without
-  reaching it (no damage is dealt: melee range is 3D).
+- Layer changes are found only where two layers meet on a stacked tile. A creature under a deck whose only way up
+  is a ramp on another tile does not find a goal on the deck straight above it (it walks to the same x/y on its own
+  layer); a route needing two layer changes is not found either.
+- A two-leg plan is computed in one go rather than spread over updates like the engine's own plans; this costs
+  more on the update it happens in.
+- Line of sight is tested on the viewer's layers; whether a deck blocks sight between layers has not been checked.
