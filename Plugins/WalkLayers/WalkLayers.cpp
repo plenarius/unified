@@ -19,6 +19,7 @@
 #include "API/JsonEngineStructure.hpp"
 #include "API/Functions.hpp"
 
+#include <algorithm>
 #include <cfloat>
 #include <climits>
 #include <optional>
@@ -37,8 +38,8 @@ using namespace NWNXLib::API;
 namespace {
 
 constexpr float TILE_SIZE = 10.0f;
-// CNWSObject::ACTION_* as PlotPath returns them.
-constexpr uint32_t PLOT_IN_PROGRESS = 1, PLOT_COMPLETE = 2;
+// CNWSObject::ACTION_* as PlotPath and the AI actions return them.
+constexpr uint32_t ACTION_IN_PROGRESS = 1, ACTION_COMPLETE = 2, ACTION_FAILED = 3;
 
 Hooks::Hook s_AIUpdate, s_PlotPath, s_NoCreaturesOnLine, s_BumpFriends, s_GetSurfaceMaterial, s_ComputeHeight,
     s_PositionWalkable, s_TestSafeLocationPoint, s_ComputeSafeLocation, s_ComputeSafeLocationInDirection,
@@ -75,6 +76,24 @@ std::unordered_map<std::string, AreaConfig>& ResRefConfigs() { static std::unord
 std::unordered_map<CNWSArea*, AreaConfig>& FileConfigs() { static std::unordered_map<CNWSArea*, AreaConfig> m; return m; }
 std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>>& Live() { static std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>> m; return m; }
 std::unordered_map<ObjectID, Pin>& Pins() { static std::unordered_map<ObjectID, Pin> m; return m; }
+// Detour time a creature has spent recently, paid back at DETOUR_MS_PER_SECOND.
+struct DetourDebt { std::chrono::steady_clock::time_point at; float ms = 0; };
+std::unordered_map<ObjectID, DetourDebt>& Debts() { static std::unordered_map<ObjectID, DetourDebt> m; return m; }
+
+CNWSCreature* CreatureOf(ObjectID oid)
+{
+    return Utils::AsNWSCreature(Utils::GetGameObject(oid));
+}
+
+// Plans compare their stored goal with the action's goal each update and re-plan from where the creature
+// stands when they differ (the same reset the engine does when a door blocks the way).
+void ForceReplan(CPathfindInformation *pfi)
+{
+    if (pfi->m_bReversePoints)
+        pfi->m_fNewPointStartX += 10000.0f;
+    else
+        pfi->m_fNewPointEndX += 10000.0f;
+}
 
 void InitHooks();
 
@@ -101,9 +120,12 @@ LiveArea* GetLive(CNWSArea *pArea)
     if (it != live.end())
         return it->second.get();
 
+    if (!pArea->m_pTile)
+        return nullptr; // not loaded yet: decide once the tiles exist
+
     std::unique_ptr<LiveArea> la;
     auto *cfg = EffectiveConfig(pArea);
-    if (cfg && pArea->m_pTile && pArea->m_pTileSet)
+    if (cfg && pArea->m_pTileSet)
     {
         la = std::make_unique<LiveArea>();
         for (auto &tc : *cfg)
@@ -119,7 +141,8 @@ LiveArea* GetLive(CNWSArea *pArea)
             LiveTile lt{index, &pArea->m_pTile[index], {}, {}};
             for (auto &l : tc.layers)
             {
-                auto *data = pArea->m_pTileSet->GetTileData(l.tileId);
+                // GetTileData checks only the upper bound.
+                auto *data = l.tileId >= 0 ? pArea->m_pTileSet->GetTileData(l.tileId) : nullptr;
                 if (!data)
                 {
                     LOG_WARNING("%s: tile id %d is not in the tileset", pArea->m_cResRef.GetResRefStr(), l.tileId);
@@ -136,8 +159,6 @@ LiveArea* GetLive(CNWSArea *pArea)
         if (la->tiles.empty())
             la.reset();
     }
-    if (!pArea->m_pTile)
-        return nullptr; // not loaded yet: decide once the tiles exist
     if (la)
         FindPortals(pArea, *la);
     auto *ret = la.get();
@@ -147,6 +168,18 @@ LiveArea* GetLive(CNWSArea *pArea)
 
 void Invalidate(CNWSArea *pArea)
 {
+    // Plans index layers by the area's list of stacked tiles, which a new config changes.
+    for (auto it = Pins().begin(); it != Pins().end();)
+    {
+        if (pArea && it->second.area != pArea)
+        {
+            ++it;
+            continue;
+        }
+        if (auto *c = CreatureOf(it->first); c && c->m_pcPathfindInformation)
+            ForceReplan(c->m_pcPathfindInformation);
+        it = Pins().erase(it);
+    }
     if (pArea)
         Live().erase(pArea);
     else
@@ -377,16 +410,6 @@ bool NearStackedTile(CNWSArea *pArea, LiveArea *la, float x0, float y0, float x1
     return false;
 }
 
-// Plans compare their stored goal with the action's goal each update and re-plan from where the creature
-// stands when they differ (the same reset the engine does when a door blocks the way).
-void ForceReplan(CPathfindInformation *pfi)
-{
-    if (pfi->m_bReversePoints)
-        pfi->m_fNewPointStartX += 10000.0f;
-    else
-        pfi->m_fNewPointEndX += 10000.0f;
-}
-
 // A plan's layers stay valid while the creature walks on them (a ramp both layers share can take it into
 // another layer's band). It only needs a new plan when something put it elsewhere: a push, a script.
 bool OnPinnedSurface(CNWSCreature *pCreature, CNWSArea *pArea, LiveArea *la, const Pin &pin)
@@ -395,11 +418,6 @@ bool OnPinnedSurface(CNWSCreature *pCreature, CNWSArea *pArea, LiveArea *la, con
     Swap swap(la, [&](int32_t i, const LiveTile&) { return leg.layer[i]; });
     float h = s_ComputeHeight->CallOriginal<float>(pArea, pCreature->m_vPosition);
     return std::abs(h - pCreature->m_vPosition.z) < 1.0f;
-}
-
-CNWSCreature* CreatureOf(ObjectID oid)
-{
-    return Utils::AsNWSCreature(Utils::GetGameObject(oid));
 }
 
 constexpr int32_t CONFIG_VERSION = 1;
@@ -420,32 +438,35 @@ std::optional<AreaConfig> ParseConfig(const json &j, std::string &err, bool requ
         err = "\"version\" must be 1";
         return std::nullopt;
     }
-    try {
-    for (auto &jt : j["tiles"])
+    try
     {
-        TileConfig tc;
-        if (jt.contains("index"))
-            tc.index = jt["index"].get<int32_t>();
-        else if (jt.contains("x") && jt.contains("y"))
+        for (auto &jt : j["tiles"])
         {
-            tc.x = jt["x"].get<int32_t>();
-            tc.y = jt["y"].get<int32_t>();
+            TileConfig tc;
+            if (jt.contains("index"))
+                tc.index = jt["index"].get<int32_t>();
+            else if (jt.contains("x") && jt.contains("y"))
+            {
+                tc.x = jt["x"].get<int32_t>();
+                tc.y = jt["y"].get<int32_t>();
+            }
+            else
+            {
+                err = "a tile needs \"index\" or \"x\" and \"y\"";
+                return std::nullopt;
+            }
+            if (!jt.contains("layers") || !jt["layers"].is_array() || jt["layers"].size() < 2)
+            {
+                err = "a tile needs \"layers\" with at least two entries";
+                return std::nullopt;
+            }
+            for (auto &jl : jt["layers"])
+                tc.layers.push_back({jl.at("tile").get<int32_t>(), jl.value("min", -FLT_MAX), jl.value("max", FLT_MAX)});
+            cfg.push_back(std::move(tc));
         }
-        else
-        {
-            err = "a tile needs \"index\" or \"x\" and \"y\"";
-            return {};
-        }
-        if (!jt.contains("layers") || !jt["layers"].is_array() || jt["layers"].size() < 2)
-        {
-            err = "a tile needs \"layers\" with at least two entries";
-            return {};
-        }
-        for (auto &jl : jt["layers"])
-            tc.layers.push_back({jl.at("tile").get<int32_t>(), jl.value("min", -FLT_MAX), jl.value("max", FLT_MAX)});
-        cfg.push_back(std::move(tc));
     }
-    } catch (const std::exception &e) {
+    catch (const std::exception &e)
+    {
         err = e.what();
         return std::nullopt;
     }
@@ -516,7 +537,6 @@ R AtZ(Hooks::Hook &hook, Kind kind, CNWSArea *pArea, float z, Args... args)
     s_placementDepth -= kind == Kind::Placement;
     return r;
 }
-
 
 bool OnStackedTile(CNWSArea *pArea, LiveArea *la, float x, float y)
 {
@@ -604,9 +624,9 @@ bool PlanLeg(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, Li
         Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
         int32_t guard = 0;
         do r = s_PlotPath->CallOriginal<uint32_t>(pModule, pfi, 50000u);
-        while (r == PLOT_IN_PROGRESS && ++guard < 64);
+        while (r == ACTION_IN_PROGRESS && ++guard < 64);
     }
-    if (r != PLOT_COMPLETE || !Reached(pfi, pArea, la, layers, to, tolerance))
+    if (r != ACTION_COMPLETE || !Reached(pfi, pArea, la, layers, to, tolerance))
     {
         int32_t n = pfi->m_nWayPoints;
         LOG_DEBUG("  leg (%.2f, %.2f) -> (%.2f, %.2f): %u, %d waypoints, ends (%.2f, %.2f)", from.x, from.y, to.x, to.y, r,
@@ -645,7 +665,6 @@ float PathLength(const std::vector<float> &w)
         d += std::hypot(w[i] - w[i - 2], w[i + 1] - w[i - 1]);
     return d;
 }
-
 
 // The plan on one set of layers does not reach the goal. Tried, shortest guess first, keeping the shortest that
 // arrives: one plan with every stacked tile on the goal's layer (or the start's) when the start (or the goal) is
@@ -699,13 +718,14 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
     std::vector<float> best;
     std::vector<int32_t> bestL1, bestL2;
     int32_t bestSplit = 0, tries = 0;
-    // Each try is up to four whole plans; a route this many guesses long is not worth the wait.
+    // Each try is up to four whole plans; a route this many guesses or this long a search is not worth the wait.
     constexpr int32_t MAX_TRIES = 32;
+    constexpr float MAX_MS = 100.0f;
     for (auto &via : vias)
     {
         if (!best.empty() && via.guess >= PathLength(best))
             break;
-        if (tries++ >= MAX_TRIES)
+        if (tries++ >= MAX_TRIES || ms() > MAX_MS)
             break;
         std::vector<float> w1, w2;
         bool ok1 = via.atStart || PlanLegEither(pModule, pfi, pArea, la, via.l1, start, via.pos, via.atGoal ? tolerance : 0.0f, w1);
@@ -820,7 +840,7 @@ void InitHooks()
     if (done)
         return;
     done = true;
-    
+
     // Everything a creature plans, walks and tests for itself runs inside its own AIUpdate.
     s_AIUpdate = Hooks::HookFunction(Functions::_ZN12CNWSCreature8AIUpdateEv,
     +[](CNWSCreature *pThis) -> void
@@ -894,18 +914,32 @@ void InitHooks()
             Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
             r = s_PlotPath->CallOriginal<uint32_t>(pThis, pfi, nTimeSlice);
         }
-        if (r == PLOT_IN_PROGRESS || pin.checked)
+        if (r == ACTION_IN_PROGRESS || pin.checked)
             return r;
         pin.checked = true;
-        bool reached = r == PLOT_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.goal, pfi->m_fPointTolerance);
-        LOG_DEBUG("%x plan %s: %d waypoints, ends (%.2f, %.2f)%s", pCreature->m_idSelf, r == PLOT_COMPLETE ? "complete" : "failed",
+        bool reached = r == ACTION_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.goal, pfi->m_fPointTolerance);
+        LOG_DEBUG("%x plan %s: %d waypoints, ends (%.2f, %.2f)%s", pCreature->m_idSelf, r == ACTION_COMPLETE ? "complete" : "failed",
                   pfi->m_nWayPoints / 2, pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 2] : 0.0f,
                   pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 1] : 0.0f, reached ? "" : ", short of the goal");
         if (reached)
             return r;
         if (pfi->m_nWayPoints < 0)
             return r;
-        return Detour(pThis, pfi, pCreature, pArea, la, pin) ? PLOT_COMPLETE : r;
+        // A detour runs whole plans in one update (a floor-to-deck route takes ~35 ms). Each creature may spend
+        // DETOUR_MS_PER_SECOND on average after a burst, so repeated clicks or AI retries cannot stall the server.
+        constexpr float DETOUR_MS_PER_SECOND = 25.0f, DETOUR_BURST_MS = 100.0f;
+        auto now = std::chrono::steady_clock::now();
+        auto &debt = Debts()[pCreature->m_idSelf];
+        debt.ms = std::max(0.0f, debt.ms - std::chrono::duration<float>(now - debt.at).count() * DETOUR_MS_PER_SECOND);
+        debt.at = now;
+        if (debt.ms > DETOUR_BURST_MS)
+        {
+            LOG_DEBUG("%x: detour skipped, %.1f ms spent recently", pCreature->m_idSelf, debt.ms);
+            return r;
+        }
+        bool found = Detour(pThis, pfi, pCreature, pArea, la, pin);
+        debt.ms += std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - now).count();
+        return found ? ACTION_COMPLETE : r;
     }, Hooks::Order::Early);
 
     // Creature collision is 2D (x/y circles). While one creature's line is tested, creatures on another layer
@@ -1052,13 +1086,13 @@ void InitHooks()
         else if (std::hypot(b.x - it->second.from.x, b.y - it->second.from.y) > 1.0f || std::abs(b.z - it->second.from.z) > 1.0f)
             it->second = {pTarget->m_idSelf, b, 0, now};
         else if (it->second.count > 0 && now - it->second.last < std::chrono::seconds(2))
-            return 1; // ACTION_IN_PROGRESS: the last approach is still under way
+            return ACTION_IN_PROGRESS; // the last approach is still under way
         it->second.last = now;
         if (++it->second.count > 3)
         {
             LOG_DEBUG("%x gives up on %x: no way to its layer", pThis->m_idSelf, pTarget->m_idSelf);
             Approaches().erase(it);
-            return 3; // ACTION_FAILED
+            return ACTION_FAILED;
         }
         LOG_DEBUG("%x approaches %x on another layer (%d)", pThis->m_idSelf, pTarget->m_idSelf, it->second.count);
         // As the engine does for a target out of range: attack again after a move, and end this attack (a
@@ -1079,13 +1113,14 @@ void InitHooks()
         if (pThis->m_oidAttemptedAttackTarget == Constants::OBJECT_INVALID)
             pThis->m_oidAttemptedAttackTarget = pTarget->m_idSelf;
         pThis->AddMoveToPointActionToFront(pNode->m_nGroupActionId, a, pArea->m_idSelf, pTarget->m_idSelf, true, 0.0f);
-        return 2; // ACTION_COMPLETE
+        return ACTION_COMPLETE;
     }, Hooks::Order::Early);
 
     s_CreatureDestructor = Hooks::HookFunction(Functions::_ZN12CNWSCreatureD1Ev,
     +[](CNWSCreature *pThis) -> void
     {
         Approaches().erase(pThis->m_idSelf);
+        Debts().erase(pThis->m_idSelf);
         if (Pins().erase(pThis->m_idSelf))
             LOG_DEBUG("%x destroyed: plan dropped, %zu left", pThis->m_idSelf, Pins().size());
         s_CreatureDestructor->CallOriginal<void>(pThis);
@@ -1103,10 +1138,6 @@ void InitHooks()
     }, Hooks::Order::Early);
 
 }
-
-}
-
-namespace {
 
 // The setup file ships in the hak as <area resref>.jui (NWN:EE has no JSON resource type; JUI is its JSON one).
 // Read before the area's tiles and objects load, so creatures saved on a deck are placed on it.
@@ -1223,7 +1254,8 @@ NWNX_EXPORT ArgumentStack SetConfig(ArgumentStack&& args)
 
 NWNX_EXPORT ArgumentStack SetResRefConfig(ArgumentStack&& args)
 {
-    const auto resref = args.extract<std::string>();
+    auto resref = args.extract<std::string>();
+    std::transform(resref.begin(), resref.end(), resref.begin(), ::tolower); // area resrefs are lower case
     const auto j = args.extract<JsonEngineStructure>();
     std::string err;
     auto cfg = ParseConfig(j.m_shared->m_json, err, false);
