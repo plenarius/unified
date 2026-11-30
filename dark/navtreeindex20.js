@@ -1,5 +1,6 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Damage__DamageData.html#a9a2a5c4c2fca12b1f2fbb39768a41fd8":[0,11,4,0],
 "structNWNX__Damage__DamageData.html#aa0dd43e2db09627566cf87ef17c73915":[0,11,4,14],
 "structNWNX__Damage__DamageData.html#aa408b1cb0648a5278133fa7bd62031fb":[0,11,4,13],
 "structNWNX__Damage__DamageData.html#aa5c298fe357490c9d1f5123cf1ddac33":[0,11,4,24],
@@ -248,6 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__WebHook__Message.html#a8ac91259adbe62020d5da36142876618":[0,54,3,0],
 "structNWNX__WebHook__Message.html#a8c433df14ee4680cf7016500001fbbce":[0,54,3,43],
 "structNWNX__WebHook__Message.html#a8e2be188c362c871de82fcbe48ee34de":[0,54,3,7],
-"structNWNX__WebHook__Message.html#a916266d0a0a14ebdcd227583fc006bcf":[0,54,3,10],
-"structNWNX__WebHook__Message.html#a9761f89d8969406957e196240b676a67":[0,54,3,6]
+"structNWNX__WebHook__Message.html#a916266d0a0a14ebdcd227583fc006bcf":[0,54,3,10]
 };

@@ -127,6 +127,10 @@ Environment Variables</h2>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone">NWNX_PROFILER_ENABLE_MAIN_LOOP   </td><td class="markdownTableBodyCenter">bool   </td><td class="markdownTableBodyNone">true    </td></tr>
 <tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">NWNX_PROFILER_ENABLE_MEMORY   </td><td class="markdownTableBodyCenter">bool   </td><td class="markdownTableBodyNone">true    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">NWNX_PROFILER_MEMORY_INTERVAL   </td><td class="markdownTableBodyCenter">uint32_t   </td><td class="markdownTableBodyNone">60    </td></tr>
+<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">NWNX_PROFILER_ENABLE_NET_LAYER   </td><td class="markdownTableBodyCenter">bool   </td><td class="markdownTableBodyNone">true    </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone">NWNX_PROFILER_ENABLE_NET_MESSAGES   </td><td class="markdownTableBodyCenter">bool   </td><td class="markdownTableBodyNone">true    </td></tr>
@@ -158,6 +162,22 @@ Environment Variables</h2>
 <td class="markdownTableBodyNone">NWNX_PROFILER_ENABLE_TICKRATE   </td><td class="markdownTableBodyCenter">bool   </td><td class="markdownTableBodyNone">true   </td></tr>
 </table>
 <h2><a class="anchor" id="autotoc_md548"></a>
+Memory</h2>
+<p><code>NWNX_PROFILER_ENABLE_MEMORY</code> pushes the server's memory every <code>NWNX_PROFILER_MEMORY_INTERVAL</code> seconds as <code>Memory</code>, so growth between restarts shows. A separate thread reads it, so the main loop pays nothing between samples. Fields:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Field   </th><th class="markdownTableHeadNone">Meaning    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">RSS   </td><td class="markdownTableBodyNone">Resident memory in bytes (<code>VmRSS</code> in <code>/proc/self/status</code>)    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">PeakRSS   </td><td class="markdownTableBodyNone">Highest resident memory since start, in bytes (<code>VmHWM</code>)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">HeapInUse   </td><td class="markdownTableBodyNone">Bytes malloc has handed out and not had back (<code>mallinfo2</code> <code>uordblks + hblkhd</code>); <code>0</code> on a glibc older than 2.33    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Threads   </td><td class="markdownTableBodyNone">Thread count (<code>Threads</code>)   </td></tr>
+</table>
+<p>RSS also counts code, thread stacks and free memory malloc keeps, so RSS rising while HeapInUse stays flat points at fragmentation, not live data.</p>
+<h2><a class="anchor" id="autotoc_md549"></a>
 Pathing outcomes</h2>
 <p><code>NWNX_PROFILER_ENABLE_PATHING_OUTCOMES</code> counts how each in-area path request (<code>CNWSModule::PlotPathInArea</code>) ends and pushes the counts every <code>NWNX_PROFILER_PATHING_OUTCOMES_INTERVAL</code> seconds as <code>PathingOutcome</code> with field <code>Count</code> and tags:</p>
 <table class="markdownTable">
@@ -176,7 +196,7 @@ Pathing outcomes</h2>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone">NoTileRoute   </td><td class="markdownTableBodyNone"><code>true</code> if the tile-to-tile route search found no route during the request   </td></tr>
 </table>
-<h3><a class="anchor" id="autotoc_md549"></a>
+<h3><a class="anchor" id="autotoc_md550"></a>
 Logging single requests</h3>
 <p>These settings need <code>NWNX_PROFILER_ENABLE_PATHING_OUTCOMES</code>. They write lines to the NWNX log, with the creature's tag, template, object id and AI level, and the start and goal:</p>
 <ul>
@@ -285,7 +305,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Nov 30 2026 23:31:00 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 23:31:49 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

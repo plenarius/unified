@@ -105,10 +105,10 @@ $(document).ready(function(){initNavTree('group__respush.html',''); initResizabl
 <div class="contents">
 
 
-<h3><a id="respush"></a>Readme</h3><div class="textblock">Sends files to one player's client while they play, through the client's Resman message 0x34 minor 5, which the stock server never sends. The client writes each file to its <code>TEMPCLIENT:</code> folder, where the game can load it at once (a portrait, an NUI image, a texture), and answers with one status per file.A file can be sent by NWSync SHA1: a client that already has it in its NWSync store uses that copy, and bytes that match the SHA1 are kept in its store for later sessions.<h2><a class="anchor" id="autotoc_md684"></a>
+<h3><a id="respush"></a>Readme</h3><div class="textblock">Sends files to one player's client while they play, through the client's Resman message 0x34 minor 5, which the stock server never sends. The client writes each file to its <code>TEMPCLIENT:</code> folder, where the game can load it at once (a portrait, an NUI image, a texture), and answers with one status per file.A file can be sent by NWSync SHA1: a client that already has it in its NWSync store uses that copy, and bytes that match the SHA1 are kept in its store for later sessions.<h2><a class="anchor" id="autotoc_md685"></a>
 One push at a time</h2>
 <p>Pushes to one player go out one after another: each waits until the client has answered the one before, or that one's wait (60 s plus 1 s per 16 KB) has run out. Several large messages queued behind each other to a slow client broke its network stream in testing; sent one at a time they never did. The functions return the request id at once; <code><a class="el" href="group__respush.html#ga76dadae4d6126d172ac4ccc4c2dbba4e">NWNX_ResPush_GetReply()</a></code> gives the answer when it comes.</p>
-<h2><a class="anchor" id="autotoc_md685"></a>
+<h2><a class="anchor" id="autotoc_md686"></a>
 Answers</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -342,7 +342,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Nov 30 2026 23:31:00 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 23:31:49 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

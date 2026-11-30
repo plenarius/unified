@@ -58,13 +58,13 @@ var NAVTREEINDEX =
 "group__httpclient.html#gac91aa0ec83c37a3df9db7d371ab378cb",
 "group__object.html#ga3037db60c526f5ddfd2f2c934c6c5fe8",
 "group__player.html#ga6044329c0cd5af08851f8f7e5aa34202",
-"group__redis.html#autotoc_md669",
-"group__tileset.html#ga1e227a98d7129a15fe1a6d3180b4850d",
+"group__redis.html",
+"group__tileset.html#ga1486694caa032fb4c14a3893f4a03474",
 "group__weapon.html#gac097d2ac46c1ccb933c7777e2f851453",
-"nwnx__redis_8nss.html#a585913f6f4d3ba3a51fc457d6db5adce",
-"nwnx__redis__short_8nss.html#a7c34c138b876ebec78f61720f441ad7c",
-"structNWNX__Damage__DamageData.html#aa0dd43e2db09627566cf87ef17c73915",
-"structNWNX__WebHook__Message.html#a98c5c51f0229b0428230cd00eb3e582e"
+"nwnx__redis_8nss.html#a5808342c55ffb3f8e8ce850220f32302",
+"nwnx__redis__short_8nss.html#a7b218ed3bfad21df641c320e44bbb1f3",
+"structNWNX__Damage__DamageData.html#a9a2a5c4c2fca12b1f2fbb39768a41fd8",
+"structNWNX__WebHook__Message.html#a9761f89d8969406957e196240b676a67"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
