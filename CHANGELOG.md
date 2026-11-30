@@ -99,6 +99,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- Redis: a Redis that stops answering no longer freezes the server: commands time out after `NWNX_REDIS_COMMAND_TIMEOUT_MS` (then fail at once for `NWNX_REDIS_FAILFAST_MS`), new connections are limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and pubsub messages waiting for the main thread are capped by `NWNX_REDIS_PUBSUB_QUEUE_MAX`.
 - Player: `PossessCreature()` with `bMindImmune = FALSE` now removes the possessor's mind immunity, and the immunity no longer stays after unpossessing when `PossessCreature()` was called from a spell script.
 - Watchcat: a stall report now gives the real length of the stall (it always said about `STALL_MSEC`), and names the NWScript script stack (resref and `OBJECT_SELF` per recursion level) the main thread was in, also when the stall kills the server.
 - Ruby: the plugin is skipped when the Ruby headers aren't found, instead of failing the build on `ruby.h`.

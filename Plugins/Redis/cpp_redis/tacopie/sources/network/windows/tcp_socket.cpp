@@ -103,7 +103,7 @@ tcp_socket::send(const std::vector<char>& data, std::size_t size_to_write) {
 }
 
 void
-tcp_socket::connect(const std::string& host, std::uint32_t port) {
+tcp_socket::connect(const std::string& host, std::uint32_t port, std::uint32_t /*timeout_msecs*/) {
   create_socket_if_necessary();
   check_or_set_type(type::CLIENT);
 

@@ -94,7 +94,8 @@ struct ModernClient::Impl
     std::mutex conn_log_mtx;
     std::chrono::steady_clock::time_point conn_log_last{};
     uint64_t conn_log_suppressed = 0;
-    bool conn_down = false;
+    // Read without the lock on every successful command.
+    std::atomic<bool> conn_down{false};
 
     void LogConnError(const std::string& what)
     {
@@ -231,11 +232,11 @@ struct ModernClient::Impl
                 auto sub = subredis.subscriber();
                 sub.on_pmessage([this](std::string, std::string channel, std::string msg) {
                     if (pubsub_cb)
-                        pubsub_cb(channel, msg);
+                        pubsub_cb(std::move(channel), std::move(msg));
                 });
                 sub.on_message([this](std::string channel, std::string msg) {
                     if (pubsub_cb)
-                        pubsub_cb(channel, msg);
+                        pubsub_cb(std::move(channel), std::move(msg));
                 });
                 sub.psubscribe(opts.pubsub_channels.begin(), opts.pubsub_channels.end());
 
@@ -326,11 +327,27 @@ cpp_redis::reply ModernClient::Execute(const std::vector<std::string>& cmd)
 
 void ModernClient::ExecuteAsync(std::vector<std::string> cmd, ReplyFn cb)
 {
+    bool queued = false;
     {
         std::lock_guard<std::mutex> lock(m->worker_mtx);
-        m->worker_queue.emplace_back(std::move(cmd), std::move(cb));
+        // A hung Redis must not let queued commands grow without bound.
+        if (m->opts.max_async_queue == 0 || m->worker_queue.size() < m->opts.max_async_queue)
+        {
+            m->worker_queue.emplace_back(std::move(cmd), std::move(cb));
+            queued = true;
+        }
     }
-    m->worker_cv.notify_one();
+    if (queued)
+    {
+        m->worker_cv.notify_one();
+        return;
+    }
+    m->LogConnError("async queue full, dropping command");
+    if (cb)
+    {
+        auto r = ErrorReply("NWNX_Redis: async queue full");
+        cb(r);
+    }
 }
 
 void ModernClient::StartPubSub(PubSubFn cb)

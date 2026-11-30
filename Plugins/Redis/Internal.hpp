@@ -4,6 +4,7 @@
 #include "Redis.hpp"
 #include "Pool.hpp"
 #include "ModernClient.hpp"
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -33,6 +34,13 @@ struct Internal {
     std::chrono::steady_clock::time_point m_next_connect_attempt;
     std::chrono::seconds m_connect_retry_delay{0};
     std::string m_last_connect_error;
+    // After a command timeout, fail commands at once until this steady_clock time (ns).
+    std::atomic<int64_t> m_command_failfast_until{0};
+
+    // Pubsub messages queued for the main thread, and the ones dropped above the cap.
+    std::atomic<int> m_pubsub_pending{0};
+    std::atomic<uint64_t> m_pubsub_dropped{0};
+    std::atomic<int64_t> m_pubsub_drop_logged{0};
     std::string m_last_pubsub_channel;
     std::string m_last_pubsub_message;
 

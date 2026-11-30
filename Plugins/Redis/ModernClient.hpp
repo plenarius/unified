@@ -52,6 +52,8 @@ struct ModernOptions
     std::chrono::milliseconds failfast{3000};
     // How long a caller waits for a free pooled connection.
     std::chrono::milliseconds pool_wait_timeout{1000};
+    // Most commands ExecuteAsync may have waiting; more fail at once (0 = no limit).
+    size_t max_async_queue = 1000;
 
     std::vector<std::string> pubsub_channels;
 };
@@ -61,7 +63,7 @@ class ModernClient
 public:
     enum class LogLevel { Error, Warning, Info, Debug };
     using LogFn = std::function<void(LogLevel, const std::string&)>;
-    using PubSubFn = std::function<void(const std::string& channel, const std::string& message)>;
+    using PubSubFn = std::function<void(std::string channel, std::string message)>;
     using ReplyFn = std::function<void(cpp_redis::reply&)>;
 
     ModernClient(const ModernOptions& opts, LogFn log);

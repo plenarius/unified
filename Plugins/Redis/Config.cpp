@@ -4,6 +4,11 @@
 #include <algorithm>
 #include <cctype>
 #include <future>
+#include <thread>
+
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <sys/socket.h>
 
 namespace Redis
 {
@@ -12,12 +17,14 @@ using namespace NWNXLib;
 using namespace NWNXLib::Services;
 using namespace std::chrono_literals;
 
-static constexpr auto AUTH_TIMEOUT = 5s;
+static constexpr auto AUTH_TIMEOUT = 5000ms;
+// The pool connects on the game's main thread, so AUTH gets less patience there.
+static constexpr auto POOL_AUTH_TIMEOUT = 500ms;
 static constexpr auto CONNECT_RETRY_MAX = 8s;
 static constexpr auto PUBSUB_MAX_BACKOFF = 30s;
 
 // Sends AUTH through send() and checks the reply. Never logs the password.
-bool Redis::Authenticate(const char* what, const AuthSender& send)
+bool Redis::Authenticate(const char* what, const AuthSender& send, std::chrono::milliseconds timeout)
 {
     std::string username;
     {
@@ -31,10 +38,9 @@ bool Redis::Authenticate(const char* what, const AuthSender& send)
     auto future = promise->get_future();
     send([promise](cpp_redis::reply& r) { promise->set_value(r); });
 
-    if (future.wait_for(AUTH_TIMEOUT) != std::future_status::ready)
+    if (future.wait_for(timeout) != std::future_status::ready)
     {
-        LOG_ERROR("%s: AUTH as %s timed out after %ds", what, who,
-                  (int)std::chrono::duration_cast<std::chrono::seconds>(AUTH_TIMEOUT).count());
+        LOG_ERROR("%s: AUTH as %s timed out after %dms", what, who, (int)timeout.count());
         return false;
     }
 
@@ -75,10 +81,43 @@ bool Redis::Authenticate(const char* what, const AuthSender& send)
     return false;
 }
 
+// getaddrinfo can't be cancelled, so it runs on a helper thread that is abandoned on timeout.
+static std::string ResolveIPv4(const std::string& host, std::chrono::milliseconds timeout)
+{
+    in_addr addr;
+    if (inet_pton(AF_INET, host.c_str(), &addr) == 1)
+        return host;
+
+    auto promise = std::make_shared<std::promise<std::string>>();
+    auto future = promise->get_future();
+    std::thread([promise, host] {
+        addrinfo hints{};
+        hints.ai_family = AF_INET; // tacopie only connects over IPv4
+        hints.ai_socktype = SOCK_STREAM;
+        addrinfo* result = nullptr;
+        const int rc = getaddrinfo(host.c_str(), nullptr, &hints, &result);
+        if (rc != 0 || !result)
+        {
+            promise->set_exception(std::make_exception_ptr(
+                std::runtime_error(std::string("cannot resolve host: ") + gai_strerror(rc))));
+            return;
+        }
+        char buf[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(result->ai_addr)->sin_addr, buf, sizeof(buf));
+        freeaddrinfo(result);
+        promise->set_value(buf);
+    }).detach();
+
+    if (future.wait_for(timeout) != std::future_status::ready)
+        throw std::runtime_error("resolving host timed out");
+    return future.get();
+}
+
 std::unique_ptr<cpp_redis::redis_client> Redis::PoolMakeFunc()
 {
     std::string host, username, password;
     int port;
+    std::chrono::milliseconds connectTimeout;
     {
         std::lock_guard<std::mutex> lock(m_internal->m_config_mtx);
 
@@ -89,6 +128,7 @@ std::unique_ptr<cpp_redis::redis_client> Redis::PoolMakeFunc()
         port = m_internal->m_config.m_port;
         username = m_internal->m_config.m_username;
         password = m_internal->m_config.m_password;
+        connectTimeout = std::chrono::milliseconds(std::max(1, m_internal->m_config.m_connect_timeout_ms));
     }
 
     // Called under the pool lock, so the failure state needs no lock of its own.
@@ -100,8 +140,10 @@ std::unique_ptr<cpp_redis::redis_client> Redis::PoolMakeFunc()
 
     try
     {
+        // Port 0 means host is a unix socket path.
+        const auto addr = port == 0 ? host : ResolveIPv4(host, connectTimeout);
         auto p = std::make_unique<cpp_redis::redis_client>();
-        p->connect(host, static_cast<size_t>(port));
+        p->connect(addr, static_cast<size_t>(port), nullptr, static_cast<uint32_t>(connectTimeout.count()));
 
         if (!password.empty() && !Authenticate("Pool", [&](auto cb) {
                 if (username.empty())
@@ -109,7 +151,7 @@ std::unique_ptr<cpp_redis::redis_client> Redis::PoolMakeFunc()
                 else
                     p->send({"AUTH", username, password}, cb);
                 p->commit();
-            }))
+            }, POOL_AUTH_TIMEOUT))
         {
             throw cpp_redis::redis_error("authentication failed");
         }
@@ -122,7 +164,7 @@ std::unique_ptr<cpp_redis::redis_client> Redis::PoolMakeFunc()
     }
     catch (const std::exception& e)
     {
-        // Back off from the end of the attempt: a hung server costs AUTH_TIMEOUT per try on the main thread.
+        // Back off from the end of the attempt: a hung server costs a connect or AUTH timeout per try on the main thread.
         auto& delay = m_internal->m_connect_retry_delay;
         delay = std::min<std::chrono::seconds>(delay == 0s ? 1s : delay * 2, CONNECT_RETRY_MAX);
         m_internal->m_next_connect_attempt = std::chrono::steady_clock::now() + delay;
@@ -166,7 +208,7 @@ bool Redis::ConnectPubsub()
                 else
                     sub->auth(username, password, cb);
                 sub->commit();
-            }))
+            }, AUTH_TIMEOUT))
         {
             return false;
         }
@@ -291,8 +333,8 @@ void Redis::ConfigureModernClient()
 
     for (auto& ch : o.pubsub_channels)
         LOG_INFO("PubSub: Subscribing to %s", ch);
-    m_internal->m_modern->StartPubSub([this](const std::string& channel, const std::string& message) {
-        OnPubsub(channel, message);
+    m_internal->m_modern->StartPubSub([this](std::string channel, std::string message) {
+        OnPubsub(std::move(channel), std::move(message));
     });
 }
 
@@ -312,6 +354,10 @@ void Redis::Reconfigure()
         m_internal->m_config.m_pubsub_script = Config::Get<std::string>("PUBSUB_SCRIPT", "on_pubsub");
         m_internal->m_config.m_pubsub_channels = String::Split(
             Config::Get<std::string>("PUBSUB_CHANNELS", ""), ',');
+        m_internal->m_config.m_pubsub_queue_max = Config::Get<int>("PUBSUB_QUEUE_MAX", 1000);
+
+        // Default client timeouts.
+        m_internal->m_config.m_command_timeout_ms = Config::Get<int>("COMMAND_TIMEOUT_MS", 2000);
 
         // Client backend.
         auto client = Config::Get<std::string>("CLIENT", "cpp_redis");

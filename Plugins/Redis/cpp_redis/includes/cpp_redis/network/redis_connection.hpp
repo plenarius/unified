@@ -58,7 +58,8 @@ public:
   typedef std::function<void(redis_connection&, reply&)> reply_callback_t;
   void connect(const std::string& host = "127.0.0.1", std::size_t port = 6379,
     const disconnection_handler_t& disconnection_handler = nullptr,
-    const reply_callback_t& reply_callback               = nullptr);
+    const reply_callback_t& reply_callback               = nullptr,
+    std::uint32_t timeout_msecs                          = 0);
   void disconnect(bool wait_for_removal = false);
   bool is_connected(void);
 
