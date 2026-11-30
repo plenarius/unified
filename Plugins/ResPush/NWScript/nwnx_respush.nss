@@ -25,7 +25,7 @@ int NWNX_ResPush_PushStored(object oPC, string sResRef, int nResType, string sSh
 string NWNX_ResPush_GetLastReply(object oPC);
 
 /// @return The client's answer to push nRequest: "status,..." (0 = written, -1 = no answer in time or the
-/// player left), or "" while it is queued or on its way.
+/// player left), or "" while it is queued or on its way. Only the player's last 32 answers are kept.
 string NWNX_ResPush_GetReply(object oPC, int nRequest);
 
 /// @}
