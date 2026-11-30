@@ -53,6 +53,17 @@ unsigned long long Seq(const std::string& name, size_t stampEnd)
     return name.size() > stampEnd ? std::strtoull(name.c_str() + stampEnd + 1, nullptr, 10) : 0;
 }
 
+// By time stamp, then by -N numerically (-2 before -10).
+struct Older
+{
+    size_t stampEnd;
+    bool operator()(const std::string& a, const std::string& b) const
+    {
+        const int cmp = a.compare(0, stampEnd, b, 0, stampEnd);
+        return cmp ? cmp < 0 : Seq(a, stampEnd) < Seq(b, stampEnd);
+    }
+};
+
 Archives List(const std::string& path)
 {
     const auto slash = path.rfind('/');
@@ -71,19 +82,19 @@ Archives List(const std::string& path)
         closedir(d);
     }
 
-    // By time stamp, then by -N numerically (-2 before -10).
-    const size_t stampEnd = archives.stampEnd;
-    std::sort(archives.names.begin(), archives.names.end(), [stampEnd](const std::string& a, const std::string& b)
-    {
-        const int cmp = a.compare(0, stampEnd, b, 0, stampEnd);
-        return cmp ? cmp < 0 : Seq(a, stampEnd) < Seq(b, stampEnd);
-    });
+    std::sort(archives.names.begin(), archives.names.end(), Older{archives.stampEnd});
     return archives;
 }
 
 }
 
 std::string ArchiveName(const std::string& path, std::time_t when)
+{
+    std::vector<std::string> prune;
+    return ArchiveName(path, when, 0, prune);
+}
+
+std::string ArchiveName(const std::string& path, std::time_t when, int keep, std::vector<std::string>& prune)
 {
     std::tm tm;
     char stamp[32];
@@ -92,7 +103,7 @@ std::string ArchiveName(const std::string& path, std::time_t when)
 
     // A second archive in the same second gets the next -N above all existing ones, so the newest
     // always sorts last, even after pruning freed a lower name.
-    const auto archives = List(path);
+    auto archives = List(path);
     bool taken = false;
     unsigned long long next = 1;
     for (const auto& name : archives.names)
@@ -103,7 +114,26 @@ std::string ArchiveName(const std::string& path, std::time_t when)
             next = std::max(next, Seq(name, archives.stampEnd) + 1);
         }
     }
-    return path + "." + stamp + (taken ? "-" + std::to_string(next) : "");
+    std::string archive = path + "." + stamp + (taken ? "-" + std::to_string(next) : "");
+
+    // What Prune would delete once the archive exists, without listing the directory again.
+    prune.clear();
+    if (keep > 0)
+    {
+        auto names = std::move(archives.names);
+        const auto slash = archive.rfind('/');
+        std::string name = slash == std::string::npos ? archive : archive.substr(slash + 1);
+        names.insert(std::upper_bound(names.begin(), names.end(), name, Older{archives.stampEnd}), std::move(name));
+        for (size_t i = 0; i + static_cast<size_t>(keep) < names.size(); ++i)
+            prune.push_back(archives.dir + "/" + names[i]);
+    }
+    return archive;
+}
+
+void Remove(const std::vector<std::string>& paths)
+{
+    for (const auto& file : paths)
+        unlink(file.c_str());
 }
 
 void Prune(const std::string& path, int keep)
@@ -122,10 +152,11 @@ std::string KeepPrevious(const std::string& path, int keep)
     if (stat(path.c_str(), &st) || !S_ISREG(st.st_mode) || st.st_size == 0)
         return {};
 
-    auto archive = ArchiveName(path, st.st_mtime);
+    std::vector<std::string> prune;
+    auto archive = ArchiveName(path, st.st_mtime, keep, prune);
     if (rename(path.c_str(), archive.c_str()))
         return {};
-    Prune(path, keep);
+    Remove(prune);
     return archive;
 }
 

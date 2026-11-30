@@ -48,6 +48,9 @@ static void (*nwn_crash_handler)(int);
 // BASE_GAME_CRASH_HANDLER, read when the handlers are installed: reading the config allocates, which
 // the handler must not do.
 static bool s_chainBaseGameCrashHandler = false;
+// For the logformat command, which can switch to JSON later.
+static Log::AsyncOptions s_asyncOptions;
+static bool s_asyncAllowed;
 
 // The thread currently reporting a crash, 0 when none is. A glibc pthread_t is the address of the
 // thread's descriptor, so 0 never names a live thread.
@@ -445,18 +448,20 @@ void NWNXCore::InitialSetupLogging()
     if (async != "auto" && async != "true" && async != "false")
         problems.push_back("NWNX_CORE_LOG_ASYNC='" + async + "' is not auto, true or false");
     const bool anyJson = format == Log::Format::Json || (!logFile.empty() && fileFormat == Log::Format::Json);
-    if (async == "true" || (async != "false" && anyJson))
+    s_asyncAllowed = async != "false";
+    const bool startAsync = async == "true" || (s_asyncAllowed && anyJson);
     {
-        Log::AsyncOptions asyncOptions;
+        Log::AsyncOptions& asyncOptions = s_asyncOptions;
         asyncOptions.flushMs = Config::Get<uint32_t>("LOG_ASYNC_FLUSH_MS", uint32_t(asyncOptions.flushMs));
         // A floor keeps room for a few long records.
         asyncOptions.maxBytes = std::max(Config::Get<uint32_t>("LOG_ASYNC_MAX_BYTES", uint32_t(asyncOptions.maxBytes)), 256u * 1024);
         const auto full = Config::Get<std::string>("LOG_ASYNC_FULL", "block");
         asyncOptions.dropWhenFull = full == "drop";
-        if (full != "block" && full != "drop")
+        if (startAsync && full != "block" && full != "drop")
             problems.push_back("NWNX_CORE_LOG_ASYNC_FULL='" + full + "' is not block or drop");
-        Log::StartAsync(asyncOptions);
     }
+    if (startAsync)
+        Log::StartAsync(s_asyncOptions);
 
     for (const auto& problem : problems)
         LOG_WARNING("%s", problem);
@@ -844,7 +849,12 @@ void NWNXCore::InitialSetupCommands()
         if (args.find("force") != std::string::npos)
             Log::SetForceColor(args.find("noforce") == std::string::npos);
         if (args.find("json") != std::string::npos)
+        {
             Log::SetFormat(Log::Format::Json);
+            // As at startup: JSON records are written off the game thread.
+            if (s_asyncAllowed)
+                Log::StartAsync(s_asyncOptions);
+        }
         else if (args.find("text") != std::string::npos)
             Log::SetFormat(Log::Format::Text);
         LOG_INFO("Log format updated: Timestamp:%s Date:%s Plugin:%s Source:%s Color:%s Force:%s.",

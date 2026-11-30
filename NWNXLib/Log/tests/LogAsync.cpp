@@ -433,6 +433,24 @@ static void TestDrains(Log::Format format)
     CheckDrained("flush", data, format, count, "the end");
 }
 
+// An idle writer sleeps with no timer: the first line after a quiet spell wakes it, within one interval.
+static void TestIdleWake(Log::Format format)
+{
+    Log::SetFormat(format);
+    int status = 0;
+    const std::string data = RunChild([]
+    {
+        Log::StartAsync(Options(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        LOG_INFO("queued 0");
+        LOG_INFO("after idle");
+        // No flush: only the writer can have written these.
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        _exit(0);
+    }, status);
+    CheckDrained("idle", data, format, 1, "after idle");
+}
+
 int main()
 {
     const char* tmp = std::getenv("TMPDIR");
@@ -453,6 +471,7 @@ int main()
         TestFull(format, true);
         TestFull(format, false);
         TestDrains(format);
+        TestIdleWake(format);
     }
 
     std::remove((s_tmpDir + "/same.out").c_str());
