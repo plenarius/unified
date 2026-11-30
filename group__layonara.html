@@ -114,6 +114,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ga6fce14e7f31f1ff4a2cfe227a7dc13e4"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a> (string sTileset)</td></tr>
 <tr class="memdesc:ga6fce14e7f31f1ff4a2cfe227a7dc13e4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drop a loaded tileset from the server, so the next area that uses it loads its .set and tile walkmeshes again from the resource manager.  <a href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">More...</a><br /></td></tr>
 <tr class="separator:ga6fce14e7f31f1ff4a2cfe227a7dc13e4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">NWNX_Layonara_SetHiddenFromPlayerList</a> (string sPublicCDKey, int bHidden=TRUE)</td></tr>
+<tr class="memdesc:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hide the player with this public CD key from other players' player list, and so from the "has joined" and "has left" lines, or show them again. DMs still see them. For clients the server runs itself.  <a href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">More...</a><br /></td></tr>
+<tr class="separator:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga6fce14e7f31f1ff4a2cfe227a7dc13e4"></a>
@@ -142,7 +145,47 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if the tileset was dropped, FALSE if it isn't loaded or an area still uses it. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00019">19</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00026">26</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga7bd18c01b3151cb7eb1aeb299dcebb63"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga7bd18c01b3151cb7eb1aeb299dcebb63">&#9670;&nbsp;</a></span>NWNX_Layonara_SetHiddenFromPlayerList()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void NWNX_Layonara_SetHiddenFromPlayerList </td>
+          <td>(</td>
+          <td class="paramtype">string&#160;</td>
+          <td class="paramname"><em>sPublicCDKey</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>bHidden</em> = <code>TRUE</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Hide the player with this public CD key from other players' player list, and so from the "has joined" and "has left" lines, or show them again. DMs still see them. For clients the server runs itself. </p>
+<dl class="section note"><dt>Note</dt><dd>Set it before the player connects (at module load): the list is sent when they join. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sPublicCDKey</td><td>The player's public CD key (GetPCPublicCDKey). </td></tr>
+    <tr><td class="paramname">bHidden</td><td>TRUE to hide, FALSE to show again. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00037">37</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
 
 </div>
 </div>
@@ -152,7 +195,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sun Nov 29 2026 20:37:14 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 00:54:31 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

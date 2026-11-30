@@ -105,18 +105,31 @@ $(document).ready(function(){initNavTree('nwnx__layo_8nss_source.html',''); init
 <div class="line"><a name="l00007"></a><span class="lineno">    7</span>&#160; </div>
 <div class="line"><a name="l00015"></a><span class="lineno">   15</span>&#160;<span class="keywordtype">int</span> <a class="code" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a>(<span class="keywordtype">string</span> sTileset);</div>
 <div class="line"><a name="l00016"></a><span class="lineno">   16</span>&#160; </div>
-<div class="line"><a name="l00018"></a><span class="lineno">   18</span>&#160; </div>
-<div class="line"><a name="l00019"></a><span class="lineno"><a class="line" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">   19</a></span>&#160;<span class="keywordtype">int</span> <a class="code" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a>(<span class="keywordtype">string</span> sTileset)</div>
-<div class="line"><a name="l00020"></a><span class="lineno">   20</span>&#160;{</div>
-<div class="line"><a name="l00021"></a><span class="lineno">   21</span>&#160;    <span class="keywordtype">string</span> sFunc = <span class="stringliteral">&quot;DropTileSet&quot;</span>;</div>
-<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160; </div>
-<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160;    NWNXPushString(sTileset);</div>
-<div class="line"><a name="l00024"></a><span class="lineno">   24</span>&#160; </div>
-<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160;    NWNXCall(NWNX_Layonara, sFunc);</div>
-<div class="line"><a name="l00026"></a><span class="lineno">   26</span>&#160; </div>
-<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;    <span class="keywordflow">return</span> NWNXPopInt();</div>
-<div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160;}</div>
-<div class="ttc" id="agroup__layonara_html_ga6fce14e7f31f1ff4a2cfe227a7dc13e4"><div class="ttname"><a href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a></div><div class="ttdeci">int NWNX_Layonara_DropTileSet(string sTileset)</div><div class="ttdoc">Drop a loaded tileset from the server, so the next area that uses it loads its .set and tile walkmesh...</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__layo_8nss_source.html#l00019">nwnx_layo.nss:19</a></div></div>
+<div class="line"><a name="l00022"></a><span class="lineno">   22</span>&#160;<span class="keywordtype">void</span> <a class="code" href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">NWNX_Layonara_SetHiddenFromPlayerList</a>(<span class="keywordtype">string</span> sPublicCDKey, <span class="keywordtype">int</span> bHidden = TRUE);</div>
+<div class="line"><a name="l00023"></a><span class="lineno">   23</span>&#160; </div>
+<div class="line"><a name="l00025"></a><span class="lineno">   25</span>&#160; </div>
+<div class="line"><a name="l00026"></a><span class="lineno"><a class="line" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">   26</a></span>&#160;<span class="keywordtype">int</span> <a class="code" href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a>(<span class="keywordtype">string</span> sTileset)</div>
+<div class="line"><a name="l00027"></a><span class="lineno">   27</span>&#160;{</div>
+<div class="line"><a name="l00028"></a><span class="lineno">   28</span>&#160;    <span class="keywordtype">string</span> sFunc = <span class="stringliteral">&quot;DropTileSet&quot;</span>;</div>
+<div class="line"><a name="l00029"></a><span class="lineno">   29</span>&#160; </div>
+<div class="line"><a name="l00030"></a><span class="lineno">   30</span>&#160;    NWNXPushString(sTileset);</div>
+<div class="line"><a name="l00031"></a><span class="lineno">   31</span>&#160; </div>
+<div class="line"><a name="l00032"></a><span class="lineno">   32</span>&#160;    NWNXCall(NWNX_Layonara, sFunc);</div>
+<div class="line"><a name="l00033"></a><span class="lineno">   33</span>&#160; </div>
+<div class="line"><a name="l00034"></a><span class="lineno">   34</span>&#160;    <span class="keywordflow">return</span> NWNXPopInt();</div>
+<div class="line"><a name="l00035"></a><span class="lineno">   35</span>&#160;}</div>
+<div class="line"><a name="l00036"></a><span class="lineno">   36</span>&#160; </div>
+<div class="line"><a name="l00037"></a><span class="lineno"><a class="line" href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">   37</a></span>&#160;<span class="keywordtype">void</span> <a class="code" href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">NWNX_Layonara_SetHiddenFromPlayerList</a>(<span class="keywordtype">string</span> sPublicCDKey, <span class="keywordtype">int</span> bHidden = TRUE)</div>
+<div class="line"><a name="l00038"></a><span class="lineno">   38</span>&#160;{</div>
+<div class="line"><a name="l00039"></a><span class="lineno">   39</span>&#160;    <span class="keywordtype">string</span> sFunc = <span class="stringliteral">&quot;SetHiddenFromPlayerList&quot;</span>;</div>
+<div class="line"><a name="l00040"></a><span class="lineno">   40</span>&#160; </div>
+<div class="line"><a name="l00041"></a><span class="lineno">   41</span>&#160;    NWNXPushInt(bHidden);</div>
+<div class="line"><a name="l00042"></a><span class="lineno">   42</span>&#160;    NWNXPushString(sPublicCDKey);</div>
+<div class="line"><a name="l00043"></a><span class="lineno">   43</span>&#160; </div>
+<div class="line"><a name="l00044"></a><span class="lineno">   44</span>&#160;    NWNXCall(NWNX_Layonara, sFunc);</div>
+<div class="line"><a name="l00045"></a><span class="lineno">   45</span>&#160;}</div>
+<div class="ttc" id="agroup__layonara_html_ga6fce14e7f31f1ff4a2cfe227a7dc13e4"><div class="ttname"><a href="group__layonara.html#ga6fce14e7f31f1ff4a2cfe227a7dc13e4">NWNX_Layonara_DropTileSet</a></div><div class="ttdeci">int NWNX_Layonara_DropTileSet(string sTileset)</div><div class="ttdoc">Drop a loaded tileset from the server, so the next area that uses it loads its .set and tile walkmesh...</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__layo_8nss_source.html#l00026">nwnx_layo.nss:26</a></div></div>
+<div class="ttc" id="agroup__layonara_html_ga7bd18c01b3151cb7eb1aeb299dcebb63"><div class="ttname"><a href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">NWNX_Layonara_SetHiddenFromPlayerList</a></div><div class="ttdeci">void NWNX_Layonara_SetHiddenFromPlayerList(string sPublicCDKey, int bHidden=TRUE)</div><div class="ttdoc">Hide the player with this public CD key from other players' player list, and so from the &quot;has joined&quot;...</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__layo_8nss_source.html#l00037">nwnx_layo.nss:37</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->
@@ -124,7 +137,7 @@ $(document).ready(function(){initNavTree('nwnx__layo_8nss_source.html',''); init
 			<ul>
 				<li class="navelem"><a class="el" href="dir_0b4eaef40a1fe20bedafe9e8e719ce66.html">Plugins</a></li><li class="navelem"><a class="el" href="dir_488ae121b45fa54c39c091338ec49326.html">Layonara</a></li><li class="navelem"><a class="el" href="dir_d9639eb7d30bfc17b4b75c68160ac668.html">NWScript</a></li><li class="navelem"><a class="el" href="nwnx__layo_8nss.html">nwnx_layo.nss</a></li>
 				<li class="footer">
-					Generated on Sun Nov 29 2026 20:37:14 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Nov 30 2026 00:54:32 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
