@@ -1,5 +1,7 @@
 var NAVTREEINDEX2 =
 {
+"group__chat.html#gab8ea39914a0ac0df6ece2c27dcffe11a":[4,0,3,3,0,0,2],
+"group__chat.html#gab963fc085bf11e56dea52f95a0c8fb7e":[4,0,3,3,0,0,9],
 "group__chat.html#gaca25d73bc1545aad13ff55fa5bd41f58":[0,7,8],
 "group__chat.html#gaca25d73bc1545aad13ff55fa5bd41f58":[4,0,3,3,0,0,6],
 "group__chat.html#gacff930ad85a52a0496e0ccdfe94e2ee3":[0,7,18],
@@ -247,7 +249,5 @@ var NAVTREEINDEX2 =
 "group__creature.html#ga6a2c379a352686d151ecea19fe768844":[4,0,3,6,0,0,84],
 "group__creature.html#ga6a2c379a352686d151ecea19fe768844":[0,10,87],
 "group__creature.html#ga6a50f09f77b3dd53a49b2e68ebf75547":[4,0,3,6,0,0,62],
-"group__creature.html#ga6a50f09f77b3dd53a49b2e68ebf75547":[0,10,65],
-"group__creature.html#ga6dbe26ade937d00a1a3c55bdfc7d2e93":[4,0,3,6,0,0,171],
-"group__creature.html#ga6dbe26ade937d00a1a3c55bdfc7d2e93":[0,10,173]
+"group__creature.html#ga6a50f09f77b3dd53a49b2e68ebf75547":[0,10,65]
 };
