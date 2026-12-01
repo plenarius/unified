@@ -33,9 +33,11 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - SQL: Added `NWNX_SQL_QUERY_METRICS_ID_AS_FIELD` to send the query ID of `NWNX_SQL_QUERY_METRICS` as a field instead of a tag, so a long running server doesn't hit InfluxDB's `max-values-per-tag` limit.
 
 ##### New Plugins
+- ResPush: send files to one player's client while they play (the client's Resman 0x34/5 message), as bytes or by NWSync SHA1, one push in flight per player.
 - Watchcat: Improved hang detection. When the main loop stalls, Watchcat repeatedly samples the main thread’s callstack, aggregates the most frequent stacks, and logs them to pinpoint the cause. Stalls that never recover force a fatal shutdown. Do not run alongside the Watchdog: They really don't get along.
 
 ##### New NWScript Functions
+- ResPush: PushFile(), PushStored(), RemoveFile(), GetReply(), GetLastReply()
 - Player: GetOpenStore()
 - Player: ReloadResources()
 - Player: GetControllingPlayer()
