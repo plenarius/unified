@@ -101,6 +101,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 
 ### Fixed
 - Redis: a Redis that stops answering no longer freezes the server: commands time out after `NWNX_REDIS_COMMAND_TIMEOUT_MS` (then fail at once for `NWNX_REDIS_FAILFAST_MS`), new connections are limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and pubsub messages waiting for the main thread are capped by `NWNX_REDIS_PUBSUB_QUEUE_MAX`.
+- Optimizations: `CACHE_SCRIPTS` and `CACHE_SCRIPT_CHUNKS` key their caches by script name and chunk text instead of a 32-bit hash, so two names can no longer run each other's code, and drop cached scripts when ResMan's sources change (folders, haks, NWSync, overrides, compiler writes, files changed in a folder).
 - Player: `PossessCreature()` with `bMindImmune = FALSE` now removes the possessor's mind immunity, and the immunity no longer stays after unpossessing when `PossessCreature()` was called from a spell script.
 - Watchcat: a stall report now gives the real length of the stall (it always said about `STALL_MSEC`), and names the NWScript script stack (resref and `OBJECT_SELF` per recursion level) the main thread was in, also when the stall kills the server.
 - Ruby: the plugin is skipped when the Ruby headers aren't found, instead of failing the build on `ruby.h`.
