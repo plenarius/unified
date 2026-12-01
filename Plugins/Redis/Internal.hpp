@@ -3,6 +3,8 @@
 #include <cpp_redis/cpp_redis>
 #include "Redis.hpp"
 #include "Pool.hpp"
+#include <atomic>
+#include <chrono>
 #include <mutex>
 #include <sstream>
 
@@ -11,7 +13,7 @@ namespace Redis
 
 struct Internal {
     Internal(Pool<cpp_redis::redis_client>::MakeFunc m) :
-        m_redis_pool(m) {}
+        m_redis_pool(m, [](cpp_redis::redis_client& c) { return c.is_connected(); }) {}
 
     // Connection pool for redis, used both for nwscript and for
     // external consumers (like other Plugins).
@@ -19,6 +21,18 @@ struct Internal {
 
     // The pubsub connection.
     cpp_redis::redis_subscriber m_connection_pubsub;
+
+    // Fail fast instead of reconnecting on every call while redis is down.
+    std::chrono::steady_clock::time_point m_next_connect_attempt;
+    std::chrono::seconds m_connect_retry_delay{0};
+    std::string m_last_connect_error;
+    // After a command timeout, fail commands at once until this steady_clock time (ns).
+    std::atomic<int64_t> m_command_failfast_until{0};
+
+    // Pubsub messages queued for the main thread, and the ones dropped above the cap.
+    std::atomic<int> m_pubsub_pending{0};
+    std::atomic<uint64_t> m_pubsub_dropped{0};
+    std::atomic<int64_t> m_pubsub_drop_logged{0};
     std::string m_last_pubsub_channel;
     std::string m_last_pubsub_message;
 

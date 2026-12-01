@@ -72,11 +72,11 @@ tcp_client::get_port(void) const {
 //!
 
 void
-tcp_client::connect(const std::string& host, std::uint32_t port) {
+tcp_client::connect(const std::string& host, std::uint32_t port, std::uint32_t timeout_msecs) {
   if (is_connected()) { __TACOPIE_THROW(warn, "tcp_client is already connected"); }
 
   try {
-    m_socket.connect(host, port);
+    m_socket.connect(host, port, timeout_msecs);
     m_io_service->track(m_socket);
   }
   catch (const tacopie_error& e) {

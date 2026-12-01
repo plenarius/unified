@@ -72,3 +72,15 @@ if (NWNX_Redis_GetResultAsInt(NWNX_Redis_EXISTS("examples:examplekey")))
 | `NWNX_REDIS_PORT`            | int16                   | 6379                               |
 | `NWNX_REDIS_PUBSUB_SCRIPT`   | string                  | on_pubsub                          |
 | `NWNX_REDIS_PUBSUB_CHANNELS` | comma-separated strings | ""                                 |
+| `NWNX_REDIS_PUBSUB_QUEUE_MAX` | int                    | 1000                               |
+| `NWNX_REDIS_COMMAND_TIMEOUT_MS` | int                  | 2000                               |
+| `NWNX_REDIS_CONNECT_TIMEOUT_MS` | int                  | 1000                               |
+| `NWNX_REDIS_FAILFAST_MS`     | int                     | 3000                               |
+
+## Timeouts
+
+Commands from NWScript run on the game's main thread, so a Redis that stops answering would freeze the server.
+
+* A command waits at most `NWNX_REDIS_COMMAND_TIMEOUT_MS` for its reply (0 = forever) and then returns an error; after a timeout, commands fail at once for `NWNX_REDIS_FAILFAST_MS`. Raise the timeout above the timeout of blocking commands (`BLPOP`...).
+* Opening a connection (name lookup and connect) is limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`. While new connections fail, they are retried at most every 1 to 8 seconds.
+* At most `NWNX_REDIS_PUBSUB_QUEUE_MAX` pubsub messages wait for the main thread (0 = no limit); more are dropped, with a warning at most once a minute.

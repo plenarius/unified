@@ -13,7 +13,7 @@ struct LockedQueue
     void Push(WorkItem&& work)
     {
         std::lock_guard<std::mutex> lg(m_lock);
-        m_queue.emplace(work);
+        m_queue.emplace(std::move(work));
     }
     std::optional<WorkItem> Pop()
     {
@@ -21,9 +21,14 @@ struct LockedQueue
         if (m_queue.empty())
             return std::optional<WorkItem>();
 
-        auto work = std::make_optional<WorkItem>(m_queue.front());
+        auto work = std::make_optional<WorkItem>(std::move(m_queue.front()));
         m_queue.pop();
         return work;
+    }
+    size_t Size()
+    {
+        std::lock_guard<std::mutex> lg(m_lock);
+        return m_queue.size();
     }
     bool Empty()
     {
@@ -54,8 +59,12 @@ void QueueOnAsyncThread(WorkItem&& work)
 
 void ProcessMainThreadWork()
 {
-    while (auto work = s_mainThreadQueue.Pop())
+    // Only what was queued before this frame: a producer faster than the frame can't stall it.
+    for (size_t n = s_mainThreadQueue.Size(); n > 0; --n)
     {
+        auto work = s_mainThreadQueue.Pop();
+        if (!work)
+            break;
         (*work)();
     }
 }

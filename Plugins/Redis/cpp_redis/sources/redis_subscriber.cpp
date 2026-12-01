@@ -45,12 +45,13 @@ redis_subscriber::~redis_subscriber(void) {
 }
 
 void
-redis_subscriber::connect(const std::string& host, std::size_t port, const disconnection_handler_t& client_disconnection_handler) {
+redis_subscriber::connect(const std::string& host, std::size_t port, const disconnection_handler_t& client_disconnection_handler,
+  std::uint32_t timeout_msecs) {
   __CPP_REDIS_LOG(debug, "cpp_redis::redis_subscriber attempts to connect");
 
   auto disconnection_handler = std::bind(&redis_subscriber::connection_disconnection_handler, this, std::placeholders::_1);
   auto receive_handler       = std::bind(&redis_subscriber::connection_receive_handler, this, std::placeholders::_1, std::placeholders::_2);
-  m_client.connect(host, port, disconnection_handler, receive_handler);
+  m_client.connect(host, port, disconnection_handler, receive_handler, timeout_msecs);
 
   __CPP_REDIS_LOG(info, "cpp_redis::redis_subscriber connected");
 

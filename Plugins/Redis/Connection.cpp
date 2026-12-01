@@ -60,17 +60,22 @@ void Redis::LogQuery(const std::vector<std::string>& v, const cpp_redis::reply& 
         std::move(fields),
         std::move(tags));
 
-    auto qstr = String::Join(v);
-    auto rstr = RedisReplyAsString(r);
-
     if (r.is_error())
     {
-        LOG_ERROR("Query failed: '%s' -> '%s'", qstr, rstr);
+        LOG_ERROR("Query failed: '%s' -> '%s'", String::Join(v), RedisReplyAsString(r));
     }
     else
     {
-        LOG_DEBUG("Query: '%s' -> '%s'", qstr, rstr);
+        LOG_DEBUG("Query: '%s' -> '%s'", String::Join(v), RedisReplyAsString(r));
     }
+}
+
+// Metrics are not thread-safe: replies arriving on client threads are logged from the main thread.
+void Redis::LogQueryOnMainThread(std::vector<std::string> v, cpp_redis::reply r, uint64_t ns)
+{
+    Tasks::QueueOnMainThread([this, v = std::move(v), r = std::move(r), ns] {
+        LogQuery(v, r, ns);
+    });
 }
 
 template <typename Ret>
@@ -84,14 +89,16 @@ void Redis::RawAsync(const std::vector<std::string>& v,
 {
     const auto start = steady_clock::now();
 
-    m_internal->m_redis_pool.Borrow<void>([&](auto & c) {
-        c.send(v, [&](auto & r) {
-            const auto end = steady_clock::now();
-            const auto diff = duration_cast<nanoseconds>(end - start).count();
-            this->LogQuery(v, r, static_cast<uint64_t>(diff));
-
+    // The callback runs after this returns, so it owns copies of everything it uses.
+    auto done = [this, v, start, results](cpp_redis::reply& r) {
+        const auto diff = duration_cast<nanoseconds>(steady_clock::now() - start).count();
+        LogQueryOnMainThread(v, r, static_cast<uint64_t>(diff));
+        if (results)
             results(r);
-        }).commit();
+    };
+
+    m_internal->m_redis_pool.Borrow<void>([&](auto & c) {
+        c.send(v, done).commit();
     });
 }
 
@@ -99,15 +106,54 @@ cpp_redis::reply Redis::RawSync(const std::vector<std::string>& v)
 {
     const auto start = steady_clock::now();
 
-    return m_internal->m_redis_pool.Borrow<cpp_redis::reply>([&](auto & c) {
-        cpp_redis::reply rt;
-        c.send(v, [&](auto & r) {
-            const auto end = steady_clock::now();
-            const auto diff = duration_cast<nanoseconds>(end - start).count();
-            this->LogQuery(v, r, static_cast<uint64_t>(diff));
+    milliseconds timeout, failfast;
+    {
+        std::lock_guard<std::mutex> lock(m_internal->m_config_mtx);
+        timeout = milliseconds(m_internal->m_config.m_command_timeout_ms);
+        failfast = milliseconds(m_internal->m_config.m_failfast_ms);
+    }
 
-            rt = r;
-        }).sync_commit();
+    // While redis is hung, don't make every caller wait out the timeout again.
+    const auto failfastUntil = m_internal->m_command_failfast_until.load();
+    if (failfastUntil && steady_clock::now().time_since_epoch().count() < failfastUntil)
+        throw cpp_redis::redis_error("redis timed out recently, not retrying yet");
+
+    return m_internal->m_redis_pool.Borrow<cpp_redis::reply>([&](auto & c) {
+        // Shared with the callback, which can still fire after a timeout.
+        struct Pending { std::mutex mtx; cpp_redis::reply reply; bool replied = false; };
+        auto pending = std::make_shared<Pending>();
+        c.send(v, [pending](auto & r) {
+            std::lock_guard<std::mutex> lock(pending->mtx);
+            pending->reply = r;
+            pending->replied = true;
+        });
+        if (timeout.count() > 0)
+            c.sync_commit(timeout);
+        else
+            c.sync_commit();
+
+        std::unique_lock<std::mutex> lock(pending->mtx);
+        if (!pending->replied)
+        {
+            lock.unlock();
+            if (c.is_connected())
+            {
+                // The reply is still owed: never let this connection back into the pool.
+                c.disconnect(true);
+                if (failfast.count() > 0)
+                    m_internal->m_command_failfast_until = (steady_clock::now() + failfast).time_since_epoch().count();
+                LOG_ERROR("Query timed out after %dms: '%s'", (int)timeout.count(), v.empty() ? std::string() : v[0]);
+                throw cpp_redis::redis_error("timed out waiting for the reply");
+            }
+            // sync_commit also returns when the connection drops and the callback is discarded.
+            throw cpp_redis::redis_error("connection lost before the reply arrived");
+        }
+        m_internal->m_command_failfast_until = 0;
+        auto rt = std::move(pending->reply);
+        lock.unlock();
+
+        const auto diff = duration_cast<nanoseconds>(steady_clock::now() - start).count();
+        this->LogQuery(v, rt, static_cast<uint64_t>(diff));
         return rt;
     });
 }

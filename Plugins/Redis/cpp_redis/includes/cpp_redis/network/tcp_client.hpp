@@ -40,8 +40,8 @@ public:
 public:
   //! start & stop the tcp client
   void
-  connect(const std::string& addr, std::uint32_t port) {
-    m_client.connect(addr, port);
+  connect(const std::string& addr, std::uint32_t port, std::uint32_t timeout_msecs = 0) {
+    m_client.connect(addr, port, timeout_msecs);
   }
 
   void

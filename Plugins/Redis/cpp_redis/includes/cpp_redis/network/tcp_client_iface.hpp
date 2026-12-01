@@ -39,7 +39,7 @@ public:
 
 public:
   //! start & stop the tcp client
-  virtual void connect(const std::string& addr, std::uint32_t port) = 0;
+  virtual void connect(const std::string& addr, std::uint32_t port, std::uint32_t timeout_msecs = 0) = 0;
   virtual void disconnect(bool wait_for_removal = false) = 0;
 
   //! returns whether the client is currently connected or not

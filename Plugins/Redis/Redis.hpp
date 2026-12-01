@@ -6,6 +6,7 @@
 #include "API/CVirtualMachine.hpp"
 #include "API/CExoString.hpp"
 
+#include <chrono>
 #include <functional>
 
 namespace cpp_redis
@@ -40,6 +41,15 @@ public:
         std::string m_pubsub_script;
         // PUBSUB_CHANNELS
         std::vector<std::string> m_pubsub_channels;
+        // PUBSUB_QUEUE_MAX: pubsub messages waiting for the main thread; more are dropped.
+        int m_pubsub_queue_max = 1000;
+
+        // COMMAND_TIMEOUT_MS: longest a command waits for its reply.
+        int m_command_timeout_ms = 2000;
+        // CONNECT_TIMEOUT_MS: longest name lookup and connect may take.
+        int m_connect_timeout_ms = 1000;
+        // FAILFAST_MS: after a command timeout, commands fail at once for this long.
+        int m_failfast_ms = 3000;
     };
 
     Redis(NWNXLib::Services::ProxyServiceList* services);
@@ -85,9 +95,10 @@ private:
     void Reconfigure();
     void RegisterWithNWScript();
     void HookSCORCO();
-    void OnPubsub(const std::string& channel, const std::string& message);
+    void OnPubsub(std::string channel, std::string message);
     void LogQuery(const std::vector<std::string>&, const cpp_redis::reply&,
                   const uint64_t ns);
+    void LogQueryOnMainThread(std::vector<std::string> v, cpp_redis::reply r, uint64_t ns);
     std::unique_ptr<cpp_redis::redis_client> PoolMakeFunc();
 
     static inline NWNXLib::Hooks::Hook m_ClearStackHook;
