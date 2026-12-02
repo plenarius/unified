@@ -1,5 +1,9 @@
 var NAVTREEINDEX19 =
 {
+"nwnx__redis__short_8nss.html#a5b7b5f1a4e6640f085bb558c1a25fc30":[4,0,3,33,1,3,18],
+"nwnx__redis__short_8nss.html#a5d5afb65f60efc1b15654cb99253c6e2":[4,0,3,33,1,3,152],
+"nwnx__redis__short_8nss.html#a5d8c39bc18a9734bb9386e72a9fdabb2":[4,0,3,33,1,3,158],
+"nwnx__redis__short_8nss.html#a5e7099a25885fc3bb806dc18a1c1753f":[4,0,3,33,1,3,191],
 "nwnx__redis__short_8nss.html#a5f502f954f83f6e4f7bd53bbcfee84ee":[4,0,3,33,1,3,90],
 "nwnx__redis__short_8nss.html#a60065aeba843d532447032c139de09c1":[4,0,3,33,1,3,219],
 "nwnx__redis__short_8nss.html#a626ce15798c10cf57daa349c5b7837b2":[4,0,3,33,1,3,197],
@@ -245,9 +249,5 @@ var NAVTREEINDEX19 =
 "structNWNX__Damage__AttackEventData.html#ae8062caa6110947a51dc1f8e2fef81aa":[0,11,3,14],
 "structNWNX__Damage__AttackEventData.html#aebba350a6ae68da04b1fdd3d98556d30":[0,11,3,1],
 "structNWNX__Damage__AttackEventData.html#aecc6f36b32c8c79c657852ebc956661b":[0,11,3,22],
-"structNWNX__Damage__AttackEventData.html#af83d60735d50ba0926015905279668b6":[0,11,3,8],
-"structNWNX__Damage__AttackEventData.html#afb304220f389dd1e0aeac3fd1f6cf1e0":[0,11,3,30],
-"structNWNX__Damage__AttackEventData.html#afc184d97f1079b5dfeb7d2ff807ad18a":[0,11,3,0],
-"structNWNX__Damage__AttackEventData.html#afc5f25c2e9d25dfe026a45eb479f0ece":[0,11,3,41],
-"structNWNX__Damage__DamageData.html":[0,11,4]
+"structNWNX__Damage__AttackEventData.html#af83d60735d50ba0926015905279668b6":[0,11,3,8]
 };

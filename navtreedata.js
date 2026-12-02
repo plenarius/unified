@@ -60,11 +60,11 @@ var NAVTREEINDEX =
 "group__player.html#ga5e2ff6e3488970396222a7625eb957f2",
 "group__race.html#gaf0bc6f3762b6b4eb7d4c8e0618d182cf",
 "group__tileset.html#ga0fef8a55cc5bedf3e8b468a36bf3a890",
-"group__weapon.html#ga74ace8b29031865e3f08f01e5a660cb1",
-"nwnx__redis_8nss.html#a3ec5cad412514121590e3ed95dd5b12b",
-"nwnx__redis__short_8nss.html#a5f502f954f83f6e4f7bd53bbcfee84ee",
-"structNWNX__Damage__DamageData.html#a053b5e861523333bb9eec9cee6f0c2ff",
-"structNWNX__WebHook__Message.html#a02aa0be5aef4c5608dcbfdeed5184593"
+"group__weapon.html#ga475625ae5cff73b4fe1361ea515cbd73",
+"nwnx__redis_8nss.html#a3d65b1db9fe1e92234ac4b4b946b5da2",
+"nwnx__redis__short_8nss.html#a5b7b5f1a4e6640f085bb558c1a25fc30",
+"structNWNX__Damage__AttackEventData.html#afb304220f389dd1e0aeac3fd1f6cf1e0",
+"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#a0ab39f5f5fdd4c3c995f8b84a5193c6a"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

@@ -1,5 +1,9 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Damage__AttackEventData.html#afb304220f389dd1e0aeac3fd1f6cf1e0":[0,11,3,30],
+"structNWNX__Damage__AttackEventData.html#afc184d97f1079b5dfeb7d2ff807ad18a":[0,11,3,0],
+"structNWNX__Damage__AttackEventData.html#afc5f25c2e9d25dfe026a45eb479f0ece":[0,11,3,41],
+"structNWNX__Damage__DamageData.html":[0,11,4],
 "structNWNX__Damage__DamageData.html#a053b5e861523333bb9eec9cee6f0c2ff":[0,11,4,5],
 "structNWNX__Damage__DamageData.html#a0d597fef9abfd82cc3e07fdc8d52a342":[0,11,4,18],
 "structNWNX__Damage__DamageData.html#a109fcd91eb18b4089214f8cb29268fd7":[0,11,4,31],
@@ -245,9 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Util__WorldTime.html#a40e833c28b4d71306dd171afe50dc3a9":[0,50,2,1],
 "structNWNX__Util__WorldTime.html#afc097db3b754424f759865e53f56de39":[0,50,2,0],
 "structNWNX__Weapon__DevastatingCriticalEvent__Data.html":[0,54,2],
-"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#a05c644a763be5a9e7614b16137de7c23":[0,54,2,1],
-"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#a0ab39f5f5fdd4c3c995f8b84a5193c6a":[0,54,2,0],
-"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#ad61f6ae678343f3781deacdb33efb27d":[0,54,2,2],
-"structNWNX__WebHook__Message.html":[0,55,3],
-"structNWNX__WebHook__Message.html#a014f92efa064359f6360a6230091820c":[0,55,3,25]
+"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#a05c644a763be5a9e7614b16137de7c23":[0,54,2,1]
 };
