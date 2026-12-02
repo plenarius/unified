@@ -57,6 +57,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Log: structured logging from NWScript into the NWNX log, with fields, per-script-run bindings, loggers and their own levels (`NWNX_LOG_LOGGER_LEVELS`).
 
 ##### New NWScript Functions
+- Util: ReadFifo(), WriteFifo()
 - ResPush: PushFile(), PushStored(), RemoveFile(), GetReply(), GetLastReply()
 - Chess: NewGame(), EndGame(), MakeMove(), GetLegalMoves(), GetMoves(), GetFEN(), GetPGN(), GetStatus(), GetSideToMove(), GetPieceAt(), RequestBestMove(), GetBestMoveResult(), GetBestMoveState()
 - Player: GetOpenStore()
