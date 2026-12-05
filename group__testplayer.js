@@ -8,5 +8,6 @@ var group__testplayer =
     [ "NWNX_TestPlayer_GetCount", "group__testplayer.html#ga44c571b9a26db46698d6ac576cb10ecc", null ],
     [ "NWNX_TestPlayer_GetMessageCount", "group__testplayer.html#gab2d646590271ac9cf112d570f039b7bc", null ],
     [ "NWNX_TestPlayer_ClearMessages", "group__testplayer.html#gaa0a28b52d84da9f47faeb667a4a8c5b1", null ],
-    [ "NWNX_TestPlayer_SetInventoryOpen", "group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56", null ]
+    [ "NWNX_TestPlayer_SetInventoryOpen", "group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56", null ],
+    [ "NWNX_TestPlayer_GiveReputation", "group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08", null ]
 ];

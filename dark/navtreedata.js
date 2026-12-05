@@ -59,12 +59,12 @@ var NAVTREEINDEX =
 "group__object.html#ga2fdf79d12491d8da974b94d5d6399a31",
 "group__player.html#ga5e2ff6e3488970396222a7625eb957f2",
 "group__race.html#gaf0bc6f3762b6b4eb7d4c8e0618d182cf",
-"group__tileset.html#ga0fef8a55cc5bedf3e8b468a36bf3a890",
-"group__weapon.html#ga475625ae5cff73b4fe1361ea515cbd73",
-"nwnx__redis_8nss.html#a3d65b1db9fe1e92234ac4b4b946b5da2",
-"nwnx__redis__short_8nss.html#a5b7b5f1a4e6640f085bb558c1a25fc30",
-"structNWNX__Damage__AttackEventData.html#afb304220f389dd1e0aeac3fd1f6cf1e0",
-"structNWNX__Weapon__DevastatingCriticalEvent__Data.html#a0ab39f5f5fdd4c3c995f8b84a5193c6a"
+"group__tileset.html#ga04d199f1070d9c09427b4d524f32d16c",
+"group__weapon.html#ga390c5fc0caf45d77be05324a8af3762c",
+"nwnx__redis_8nss.html#a3b793e8b0588e0bee53dca4d09d07d2f",
+"nwnx__redis__short_8nss.html#a57b7af86b501d3fb1bb921ac824cd95e",
+"structNWNX__Damage__AttackEventData.html#aecc6f36b32c8c79c657852ebc956661b",
+"structNWNX__Weapon__DevastatingCriticalEvent__Data.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

@@ -132,6 +132,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ga55a9d4618f487e2e616f460a36a2ea56"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56">NWNX_TestPlayer_SetInventoryOpen</a> (object oCreature, int bOpen=TRUE)</td></tr>
 <tr class="memdesc:ga55a9d4618f487e2e616f460a36a2ea56"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tell the server a fake player has its inventory window open (or closed).  <a href="group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56">More...</a><br /></td></tr>
 <tr class="separator:ga55a9d4618f487e2e616f460a36a2ea56"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gafdaf6899abddaaa92430416d79fd6c08"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08">NWNX_TestPlayer_GiveReputation</a> (object oCreature)</td></tr>
+<tr class="memdesc:gafdaf6899abddaaa92430416d79fd6c08"><td class="mdescLeft">&#160;</td><td class="mdescRight">Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has.  <a href="group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08">More...</a><br /></td></tr>
+<tr class="separator:gafdaf6899abddaaa92430416d79fd6c08"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga2ea4052955de9f95ed81e6d3016ea273"></a>
@@ -177,7 +180,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The fake player's id, or 0 on failure. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00051">51</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00056">56</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -200,7 +203,7 @@ Functions</h2></td></tr>
 <p>Turn a fake player's creature back into an ordinary creature. </p>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00060">60</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00065">65</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -221,7 +224,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature is controlled by a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00067">67</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00072">72</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -242,7 +245,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>The fake player's id, 0 if oCreature has none. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00074">74</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00079">79</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -262,7 +265,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>How many fake players there are. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00081">81</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00086">86</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -310,7 +313,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The number of messages, 0 if oCreature has no fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00087">87</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00092">92</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -333,7 +336,7 @@ Functions</h2></td></tr>
 <p>Reset the message counts of a fake player. </p>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00096">96</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00101">101</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -367,7 +370,31 @@ Functions</h2></td></tr>
 <dl class="section remark"><dt>Remarks</dt><dd>A real client reports this itself. <a class="el" href="group__item.html#ga7eec3080688df90df49234a8cbb9dec5" title="Close and reopen a player&#39;s inventory window and resend everything in it.">NWNX_Item_RefreshInventoryWindow()</a> does nothing while the window is closed. </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00103">103</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00108">108</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+
+</div>
+</div>
+<a id="gafdaf6899abddaaa92430416d79fd6c08"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gafdaf6899abddaaa92430416d79fd6c08">&#9670;&nbsp;</a></span>NWNX_TestPlayer_GiveReputation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int NWNX_TestPlayer_GiveReputation </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oCreature</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>Without it GetStandardFactionReputation() returns -1 and AdjustReputation() does nothing on a fake player. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00116">116</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -377,7 +404,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sat Dec 5 2026 22:21:28 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sat Dec 5 2026 22:21:57 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
