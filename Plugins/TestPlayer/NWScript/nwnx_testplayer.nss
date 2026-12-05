@@ -46,6 +46,11 @@ int NWNX_TestPlayer_ClearMessages(object oCreature);
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_SetInventoryOpen(object oCreature, int bOpen = TRUE);
 
+/// @brief Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has.
+/// @remark Without it GetStandardFactionReputation() returns -1 and AdjustReputation() does nothing on a fake player.
+/// @return TRUE if oCreature had a fake player.
+int NWNX_TestPlayer_GiveReputation(object oCreature);
+
 /// @}
 
 int NWNX_TestPlayer_Attach(object oCreature, string sPlayerName, string sCDKey)
@@ -105,5 +110,12 @@ int NWNX_TestPlayer_SetInventoryOpen(object oCreature, int bOpen = TRUE)
     NWNXPushInt(bOpen);
     NWNXPushObject(oCreature);
     NWNXCall(NWNX_TestPlayer, "SetInventoryOpen");
+    return NWNXPopInt();
+}
+
+int NWNX_TestPlayer_GiveReputation(object oCreature)
+{
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_TestPlayer, "GiveReputation");
     return NWNXPopInt();
 }

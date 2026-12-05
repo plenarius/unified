@@ -24,6 +24,8 @@
 #include "API/CNWSMessage.hpp"
 #include "API/CNWSCreature.hpp"
 #include "API/CNWSCreatureStats.hpp"
+#include "API/CFactionManager.hpp"
+#include "API/CNWSFaction.hpp"
 
 #include <unordered_map>
 
@@ -293,5 +295,20 @@ NWNX_EXPORT ArgumentStack SetInventoryOpen(ArgumentStack&& args)
     if (!pPlayer || !pPlayer->m_pInventoryGUI)
         return false;
     pPlayer->m_pInventoryGUI->m_bGuiInventoryOpen = !!bOpen;
+    return true;
+}
+
+// GiveReputation(object oCreature) -> TRUE if it had a fake player.
+// A logged-in PC has the module's default PC standings and a party faction of its own; Attach gives neither, so the
+// reputation commands return -1 on a fake player until this is called.
+NWNX_EXPORT ArgumentStack GiveReputation(ArgumentStack&& args)
+{
+    const auto oid = args.extract<ObjectID>();
+    if (!FindFakeByCreature(oid))
+        return false;
+    auto* pCreature = Utils::AsNWSCreature(Utils::GetGameObject(oid));
+    if (!pCreature->m_pReputation)
+        pCreature->m_pReputation = Server()->m_pcExoAppInternal->m_pFactionManager->GetDefaultPCReputation();
+    new CNWSFaction(oid); // registers itself with the faction manager and moves the creature in
     return true;
 }
