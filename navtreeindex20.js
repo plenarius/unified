@@ -1,5 +1,6 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Damage__AttackEventData.html#aebba350a6ae68da04b1fdd3d98556d30":[0,11,3,1],
 "structNWNX__Damage__AttackEventData.html#aecc6f36b32c8c79c657852ebc956661b":[0,11,3,22],
 "structNWNX__Damage__AttackEventData.html#af83d60735d50ba0926015905279668b6":[0,11,3,8],
 "structNWNX__Damage__AttackEventData.html#afb304220f389dd1e0aeac3fd1f6cf1e0":[0,11,3,30],
@@ -248,6 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Util__HighResTimestamp.html#adb932a093a3a74a4a067f0b6c79030c0":[0,50,3,1],
 "structNWNX__Util__HighResTimestamp.html#af3737b091078810d1d68beee390a48e0":[0,50,3,0],
 "structNWNX__Util__WorldTime.html":[0,50,2],
-"structNWNX__Util__WorldTime.html#a40e833c28b4d71306dd171afe50dc3a9":[0,50,2,1],
-"structNWNX__Util__WorldTime.html#afc097db3b754424f759865e53f56de39":[0,50,2,0]
+"structNWNX__Util__WorldTime.html#a40e833c28b4d71306dd171afe50dc3a9":[0,50,2,1]
 };

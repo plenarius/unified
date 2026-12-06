@@ -114,6 +114,7 @@ Environment Variables</h2>
 <li><code>NWNX_NOSTACK_ALWAYS_STACK_PENALTIES</code>: true or false. Defaults to false.</li>
 <li><code>NWNX_NOSTACK_SEPARATE_INVALID_OID_EFFECTS</code>: true or false. Defaults to false.</li>
 <li><code>NWNX_NOSTACK_IGNORE_SUPERNATURAL_INNATE</code>: true or false. Defaults to false.</li>
+<li><code>NWNX_NOSTACK_DAMAGE</code>: 0 or 1. Defaults to 0. See below.</li>
 </ul>
 <h3><a class="anchor" id="autotoc_md534"></a>
 NWNX_NOSTACK_*</h3>
@@ -179,7 +180,19 @@ NWNX_NOSTACK_SEPARATE_INVALID_OID_EFFECTS</h3>
 <p>This is a quick fix, if you want to control each of the scripted effect types you will need to unpack the effect, set a valid spellId and use the <code>SetSpellBonusType()</code> function to set the bonus for that spellId. The spellId has to be a valid spell, so either reuse one of the existing spells that don't give a bonus effect (i.e. healing or damaging spells) or add a dummy spell to your spells.2da.</p>
 <h3><a class="anchor" id="autotoc_md537"></a>
 NWNX_NOSTACK_IGNORE_SUPERNATURAL_INNATE</h3>
-<p>Set this value to true if you want to ignore your stacking rules for Supernatural Innate effects. This is the type of effect used in the Race, SkillRanks and Feat plugins. </p>
+<p>Set this value to true if you want to ignore your stacking rules for Supernatural Innate effects. This is the type of effect used in the Race, SkillRanks and Feat plugins.</p>
+<h3><a class="anchor" id="autotoc_md538"></a>
+NWNX_NOSTACK_DAMAGE</h3>
+<p>Controls how weapon damage bonuses of the same damage type combine. By default the engine keeps only the one with the highest rank in <code>iprp_damagecost.2da</code> per damage type, so a +4 warhammer with a 1d4 bludgeoning bonus deals the same as a plain +4 warhammer.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadRight">Value   </th><th class="markdownTableHeadNone">Description    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyRight">0   </td><td class="markdownTableBodyNone">Default value, vanilla behavior.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyRight">1   </td><td class="markdownTableBodyNone">Every damage bonus property (Damage Bonus and its vs. alignment group, race and specific alignment variants, ammunition and creature weapons included) adds to the highest enhancement bonus.   </td></tr>
+</table>
+<p>Enhancement bonuses never add to each other: the highest one counts, whether it comes from the item or a spell such as Greater Magic Weapon. A weapon damage effect counts as an enhancement when the item property it was applied from is an Enhancement Bonus or one of its vs. variants; any other weapon damage effect adds. Race, alignment, hand and elemental filters, damage immunity and resistance (applied once to each damage type's total), critical hits (each bonus is rolled again per multiplier), maximized damage and the damage bonus limit work as in the engine. Spell damage bonuses (<code>EffectDamageIncrease</code>) already add and are unchanged. </p>
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
@@ -383,7 +396,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sat Dec 5 2026 22:21:57 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sun Dec 6 2026 19:54:20 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
