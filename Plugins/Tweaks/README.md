@@ -65,6 +65,7 @@ Tweaks stuff. See below.
 | `NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH` | true or false | An open inventory panel whose owner is not (or no longer) a creature is closed instead of crashing the server. |
 | `NWNX_TWEAKS_FIX_AOE_JUMP_WITHOUT_AREA_CRASH` | true or false | A creature jumping to another area while linked to an area of effect that is in no area no longer crashes the server. |
 | `NWNX_TWEAKS_FIX_ITEM_PROPERTY_REMOVED_STALE_EFFECTS` | true or false | Removing an item property (e.g. unequipping a True Seeing or darkvision item while Darkness has left an inactive blindness) no longer frees one of its effects twice, which crashes the server. |
+| `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` | true or false | A player sitting on a seat can open and close the bags they carry without standing up. Not while paralysed, stunned, asleep, petrified or uncommandable. |
 
 ## Environment variable values
 

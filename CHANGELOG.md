@@ -10,6 +10,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 ### Added
 - NoStack: added `NWNX_NOSTACK_DAMAGE` so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting.
 - Profiler: added `NWNX_PROFILER_ENABLE_MEMORY` (default on), the server's resident memory, peak, heap in use and thread count as `Memory` every `NWNX_PROFILER_MEMORY_INTERVAL` seconds.
+- Tweaks: added `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` so a player sitting on a seat can open and close their bags without standing up.
 - Tweaks: added `NWNX_TWEAKS_RESIST_ENERGY_STACKS_WITH_EPIC_ENERGY_RESISTANCE` to make Resist Energy feats stack with Epic Energy Resistance.
 - Tweaks: added `NWNX_TWEAKS_UNHARDCODE_SPECIAL_ABILITY_TARGET_TYPE` to allow special abilities to be used on target types other than creatures.
 - Tweaks: added `NWNX_TWEAKS_FAST_ITEM_REPOSITORY_FIND_POSITION` to find a free inventory spot in linear instead of quadratic time, which speeds up filling stores and large containers.
