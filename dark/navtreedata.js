@@ -56,15 +56,15 @@ var NAVTREEINDEX =
 "group__feedback.html#ga2babed44cb7d18d67c9874355c75233a",
 "group__feedback.html#gaa11a091e8b16fba29eeaceb58084b0ca",
 "group__httpclient.html#ga8dd0c82756977e8804380873008d5e42",
-"group__object.html#ga2f86d560eb6cf0e0502fe161482acdaf",
-"group__player.html#ga5d8cc1546a99b8b7693c3acc6c63a8a6",
-"group__race.html#gaf0bc6f3762b6b4eb7d4c8e0618d182cf",
-"group__tileset.html#ga04d199f1070d9c09427b4d524f32d16c",
-"group__weapon.html#ga390c5fc0caf45d77be05324a8af3762c",
-"nwnx__redis_8nss.html#a3b3d12818a57af67193b793449c141e1",
-"nwnx__redis__short_8nss.html#a56c3a3d57a972a920332e426fc7134cd",
-"structNWNX__Damage__AttackEventData.html#aebba350a6ae68da04b1fdd3d98556d30",
-"structNWNX__Util__WorldTime.html#afc097db3b754424f759865e53f56de39"
+"group__object.html#ga2642eb53f0c96976239265ae8aae0448",
+"group__player.html#ga544fa0a06d383a6ee5c92bb0dc641e06",
+"group__race.html#gae2d72337de73db7e5cd65ad47ae73c48",
+"group__threadwatchdog.html#autotoc_md715",
+"group__weapon.html#ga16ec75cebc8186286084e58172f62e82",
+"nwnx__redis_8nss.html#a34ceae0a1a31abfd68c7963f9b7fce28",
+"nwnx__redis__short_8nss.html#a50beb1c808380ecdcf432e634bad18c3",
+"structNWNX__Damage__AttackEventData.html#ad83a24a3c10d2139f945bca7234d038d",
+"structNWNX__Time__HighResTimestamp.html#a43aea683c1a6671d6699f11079f904fe"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

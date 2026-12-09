@@ -1,5 +1,12 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Damage__AttackEventData.html#ad83a24a3c10d2139f945bca7234d038d":[0,11,3,29],
+"structNWNX__Damage__AttackEventData.html#ada8bc3213c9e2e618ae1cd56ed650836":[0,11,3,11],
+"structNWNX__Damage__AttackEventData.html#ae3c681521adf4a79dc0bee96decc04ca":[0,11,3,25],
+"structNWNX__Damage__AttackEventData.html#ae50e334035835e815d0e7ab0891afe1e":[0,11,3,13],
+"structNWNX__Damage__AttackEventData.html#ae5d7b491bc4b3bac0ee4504fa502f9f8":[0,11,3,26],
+"structNWNX__Damage__AttackEventData.html#ae7b76b4e3cb09563e67132a58fec572d":[0,11,3,10],
+"structNWNX__Damage__AttackEventData.html#ae8062caa6110947a51dc1f8e2fef81aa":[0,11,3,14],
 "structNWNX__Damage__AttackEventData.html#aebba350a6ae68da04b1fdd3d98556d30":[0,11,3,1],
 "structNWNX__Damage__AttackEventData.html#aecc6f36b32c8c79c657852ebc956661b":[0,11,3,22],
 "structNWNX__Damage__AttackEventData.html#af83d60735d50ba0926015905279668b6":[0,11,3,8],
@@ -242,12 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Tileset__TilesetGroupData.html#a0a2b1f76c67d6bec23b9019682784067":[0,47,3,2],
 "structNWNX__Tileset__TilesetGroupData.html#aa98d1a6957d1951424734a0e74b19521":[0,47,3,1],
 "structNWNX__Tileset__TilesetGroupData.html#afd49c3546a569a6da3e42379edc26f01":[0,47,3,0],
-"structNWNX__Time__HighResTimestamp.html":[0,2,3],
-"structNWNX__Time__HighResTimestamp.html#a43aea683c1a6671d6699f11079f904fe":[0,2,3,1],
-"structNWNX__Time__HighResTimestamp.html#a9ead36e54ab4ced72197c5a6d8ffc70e":[0,2,3,0],
-"structNWNX__Util__HighResTimestamp.html":[0,50,3],
-"structNWNX__Util__HighResTimestamp.html#adb932a093a3a74a4a067f0b6c79030c0":[0,50,3,1],
-"structNWNX__Util__HighResTimestamp.html#af3737b091078810d1d68beee390a48e0":[0,50,3,0],
-"structNWNX__Util__WorldTime.html":[0,50,2],
-"structNWNX__Util__WorldTime.html#a40e833c28b4d71306dd171afe50dc3a9":[0,50,2,1]
+"structNWNX__Time__HighResTimestamp.html":[0,2,3]
 };

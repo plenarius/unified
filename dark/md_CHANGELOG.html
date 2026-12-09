@@ -108,6 +108,7 @@ Unreleased</h1>
 <h2><a class="anchor" id="autotoc_md11"></a>
 Added</h2>
 <ul>
+<li>Item: added <code>NWNX_ITEM_ARMOR_AC_OVERRIDE</code> and <code>NWNX_Item_{Set|Get|Clear}ArmorClassOverride()</code> so an armour keeps its base AC (and with it max Dex, check penalty, spell failure, weight and cost) whatever chest part it shows.</li>
 <li>NoStack: added <code>NWNX_NOSTACK_DAMAGE</code> so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting.</li>
 <li>Profiler: added <code>NWNX_PROFILER_ENABLE_MEMORY</code> (default on), the server's resident memory, peak, heap in use and thread count as <code>Memory</code> every <code>NWNX_PROFILER_MEMORY_INTERVAL</code> seconds.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING</code> so a player sitting on a seat can open and close their bags without standing up.</li>
@@ -177,6 +178,7 @@ New NWScript Functions</h4>
 <li>Object: GetLocalVariables()</li>
 <li>Util: RawPrint()</li>
 <li>Item: RefreshInventoryWindow(), RefreshWieldedItems()</li>
+<li>Item: SetArmorClassOverride(), GetArmorClassOverride(), ClearArmorClassOverride()</li>
 <li>ItemAppearance: CacheAppearances(), BlacklistAppearance(), SyncAppearance(), GetRandomAppearance(), GetRandomWeaponAppearance(), GetNextWeaponAppearance(), GetPreviousWeaponAppearance(), GetNextAppearance(), GetPreviousAppearance(), GetNextColor(), GetPreviousColor()</li>
 <li>Events: PeekEventData()</li>
 <li>Creature: {Get|Set}BaseACPolymorph()</li>
@@ -1807,7 +1809,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 9 2026 02:46:49 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Wed Dec 9 2026 16:05:32 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
