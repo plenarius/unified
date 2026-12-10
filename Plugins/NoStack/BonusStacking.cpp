@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <numeric>
 
 namespace NostackMode
@@ -70,6 +71,7 @@ static int32_t s_nSpellDefaultType = NostackType::Circumstance;
 static int32_t s_nItemDefaultType = NostackType::Enhancement;
 
 static Hooks::Hook s_GetTotalEffectBonusHook = nullptr;
+static Hooks::Hook s_GetFilteredEffectListHook = nullptr;
 
 struct EffectData
 {
@@ -85,7 +87,7 @@ static std::vector<EffectData> s_positiveEffects;
 static std::vector<EffectData> s_negativeEffects;
 static int32_t s_nMaxValues[NostackType::Max + 1];
 
-void CNWSCreatureStats__UpdateCombatInformation(CNWSCreatureStats*);
+static CExoArrayList<CGameEffect*>* CNWSCreature__GetFilteredEffectList(CExoArrayList<CGameEffect*>*, CNWSCreature*, uint8_t);
 int32_t CNWSCreature__GetTotalEffectBonus(CNWSCreature*, uint8_t, CNWSObject*, BOOL, BOOL, uint8_t, uint8_t, uint8_t, uint8_t, BOOL);
 static int32_t GetTotalDamageBonus(CNWSCreature*, CNWSObject*, BOOL, BOOL, BOOL);
 
@@ -100,7 +102,10 @@ void BonusStacking()
     s_nDamageStackingMode = std::clamp(Config::Get<int>("DAMAGE", 0), 0, 1);
 
     if (s_nDamageStackingMode)
+    {
         LOG_INFO("Weapon damage stacking mode: %d", s_nDamageStackingMode);
+        s_GetFilteredEffectListHook = Hooks::HookFunction(&CNWSCreature::GetFilteredEffectList, &CNWSCreature__GetFilteredEffectList, Hooks::Order::Final);
+    }
 
     if (s_nAbilityStackingMode || s_nSkillStackingMode || s_nSavingThrowStackingMode || s_nAttackBonusStackingMode || s_nDamageStackingMode)
     {
@@ -537,6 +542,74 @@ static bool IsEnhancementEffect(CGameEffect *pEffect)
                 && ip.m_nPropertyName <= Constants::ItemProperty::EnhancementBonusVSSpecificAlignment;
     }
     return false;
+}
+
+// The character sheet's damage list (CNWSCreatureStats::UpdateCombatInformation) comes from this list; the engine merges
+// equal damage effects keeping the highest Rank, so weapon damage bonuses are listed as combat adds them instead.
+// The list is returned by hidden pointer and the engine frees it with free(), so it is built here with realloc.
+static CExoArrayList<CGameEffect*>* CNWSCreature__GetFilteredEffectList(CExoArrayList<CGameEffect*> *pList, CNWSCreature *pCreature, uint8_t nListType)
+{
+    if (nListType != 2)
+        return s_GetFilteredEffectListHook->CallOriginal<CExoArrayList<CGameEffect*>*>(pList, pCreature, nListType);
+
+    pList->element = nullptr;
+    pList->num = pList->array_size = 0;
+
+    static const CExoString sRank = "Rank";
+    auto *pDamageTable = Globals::Rules()->m_p2DArrays->GetDamageTable();
+    auto GetRank = [&](CGameEffect *pEffect)
+    {
+        int32_t nRank = 0;
+        pDamageTable->GetINTEntry(pEffect->GetInteger(0), sRank, &nRank);
+        return nRank;
+    };
+
+    // Entries that later effects may merge into; weapon damage bonuses that are not enhancements never merge.
+    static std::vector<bool> s_mergeable;
+    s_mergeable.clear();
+
+    for (int32_t i = pCreature->m_pStats->m_nDamageBonusPtr; i < pCreature->m_appliedEffects.num; i++)
+    {
+        auto *pEffect = pCreature->m_appliedEffects.element[i];
+        if (pEffect->m_nType > Constants::EffectTrueType::DamageDecrease)
+            break;
+        if (pEffect->m_nType != Constants::EffectTrueType::DamageIncrease && pEffect->m_nType != Constants::EffectTrueType::DamageDecrease)
+            continue;
+
+        const bool bMergeable = pEffect->m_nType == Constants::EffectTrueType::DamageDecrease || !pEffect->GetInteger(5)
+            || IsEnhancementEffect(pEffect);
+
+        bool bMerged = false;
+        for (int32_t j = 0; bMergeable && j < pList->num; j++)
+        {
+            auto *pOther = pList->element[j];
+            if (!s_mergeable[j] || pOther->m_nType != pEffect->m_nType)
+                continue;
+
+            bool bEqual = true;
+            for (int32_t n = 1; bEqual && n <= 5; n++)
+                bEqual = pOther->GetInteger(n) == pEffect->GetInteger(n);
+            if (!bEqual || (pOther->m_nSpellId != ~0u && pEffect->m_nSpellId != ~0u && pOther->m_nSpellId != pEffect->m_nSpellId))
+                continue;
+
+            if (pDamageTable && GetRank(pEffect) > GetRank(pOther))
+                pList->element[j] = pEffect;
+            bMerged = true;
+            break;
+        }
+        if (bMerged)
+            continue;
+
+        if (pList->num == pList->array_size)
+        {
+            pList->array_size = pList->array_size ? pList->array_size * 2 : 16;
+            pList->element = static_cast<CGameEffect**>(realloc(pList->element, pList->array_size * sizeof(CGameEffect*)));
+        }
+        pList->element[pList->num++] = pEffect;
+        s_mergeable.push_back(bMergeable);
+    }
+
+    return pList;
 }
 
 // The damage branch of CNWSCreature::GetTotalEffectBonus (8193.37.17), except that per damage type it keeps the best
