@@ -1,5 +1,6 @@
 var NAVTREEINDEX19 =
 {
+"nwnx__redis__short_8nss.html#a22ff63475aafe0b74924663c682d4d17":[4,0,3,34,1,3,74],
 "nwnx__redis__short_8nss.html#a247fcd0ec8cfcd87384ee5c8429b27df":[4,0,3,34,1,3,13],
 "nwnx__redis__short_8nss.html#a2597f493ac8afcb6271089c923396da3":[4,0,3,34,1,3,171],
 "nwnx__redis__short_8nss.html#a27848afdc3b53b9259821787863ed964":[4,0,3,34,1,3,203],
@@ -248,6 +249,5 @@ var NAVTREEINDEX19 =
 "structNWNX__Area__TileInfo.html#a9401d512230306a66f9896d24847f2f2":[0,6,2,4],
 "structNWNX__Area__TileInfo.html#af58eb65e41d9b1cec04ba3af9ff11025":[0,6,2,1],
 "structNWNX__Creature__MemorisedSpell.html":[3,2],
-"structNWNX__Creature__MemorisedSpell.html#a3d9cd596f9cd780ae69f4a497a90a335":[3,2,2],
-"structNWNX__Creature__MemorisedSpell.html#aa08e4d7e4f0f2b8b8c639e152670329a":[3,2,0]
+"structNWNX__Creature__MemorisedSpell.html#a3d9cd596f9cd780ae69f4a497a90a335":[3,2,2]
 };

@@ -110,7 +110,7 @@ Added</h2>
 <ul>
 <li>PostgresNWN: new plugin that calls stored functions in Postgres with json in and out, a hard time limit per call, and reconnecting off the main thread.</li>
 <li>Item: added <code>NWNX_ITEM_ARMOR_AC_OVERRIDE</code> and <code>NWNX_Item_{Set|Get|Clear}ArmorClassOverride()</code> so an armour keeps its base AC (and with it max Dex, check penalty, spell failure, weight and cost) whatever chest part it shows.</li>
-<li>NoStack: added <code>NWNX_NOSTACK_DAMAGE</code> so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting, on the character sheet too.</li>
+<li>NoStack: added <code>NWNX_NOSTACK_DAMAGE</code> so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting, on the character sheet too. The sheet also lists each damage increase without a spell id, as combat adds them.</li>
 <li>Profiler: added <code>NWNX_PROFILER_ENABLE_MEMORY</code> (default on), the server's resident memory, peak, heap in use and thread count as <code>Memory</code> every <code>NWNX_PROFILER_MEMORY_INTERVAL</code> seconds.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING</code> so a player sitting on a seat can open and close their bags without standing up.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_RESIST_ENERGY_STACKS_WITH_EPIC_ENERGY_RESISTANCE</code> to make Resist Energy feats stack with Epic Energy Resistance.</li>
@@ -123,6 +123,7 @@ Added</h2>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH</code> which fixes a server crash when an open inventory panel's owner is not (or no longer) a creature.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_AOE_JUMP_WITHOUT_AREA_CRASH</code> which fixes a server crash when a creature jumps to another area while linked to an area of effect that is in no area.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_TAKE_GOLD_NO_CALLER_CRASH</code> to make TakeGoldFromCreature() do nothing, instead of crashing the server, when OBJECT_SELF no longer exists.</li>
+<li>Tweaks: added <code>NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</code> so ’ “ ” € … and the rest of cp1252 0x80-0x9F survive the engine's UTF-8 conversion (JsonGetString(), JsonToObject(), NUI) instead of becoming <code>?</code>.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY</code> to show skill checks with a DC over 127 with the real DC in the combat log.</li>
 <li>Events: Added events <code>NWNX_ON_ABILITY_CHANGE_{BEFORE|AFTER}</code> which fire when an ability of a player changes.</li>
 <li>Events: Added <code>NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE</code> messagebus message as a wrapper for the <code>InitOnFirstSubscribe</code> function. Broadcasts <code>NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE_CALLBACK</code> message when a registered event gets subscribed to.</li>
@@ -252,6 +253,7 @@ Fixed</h2>
 <li>Feat: Fixed removing an effect with two or more linked bonus feats that have feat modifiers leaving some of the bonus feats and their modifiers applied. Modifier removal now waits until the engine has finished removing the effect.</li>
 <li>Player: <code>OpenInventory()</code> no longer opens the inventory of a target that isn't a creature, which crashed the server.</li>
 <li>Core: Fixed codepage &lt;-&gt; UTF-8 conversion: cp1252 0x80-0x9F (€ ’ “ ” — … ™), cp1250/cp1251 characters above U+07FF, and U+0080-U+00FF on cp1250/cp1251 now convert correctly; malformed UTF-8 no longer corrupts the next character. Conversion is also several times faster.</li>
+<li>Core: cp1252 conversion from UTF-8 reads U+0080-U+009F back as bytes 0x80-0x9F again, so text that older NWNX stored that way (e.g. ’ as U+0092 with <code>NWNX_SQL_USE_UTF8</code>) comes back intact instead of as <code>?</code>. Genuine C1 control characters from other sources (HTTP, Redis) now become the cp1252 character with that byte too, e.g. U+0085 (NEL) becomes ….</li>
 <li>Core: <code>NWNX_CORE_LOCALE</code> is now case-insensitive, accepts <code>cs</code> for Czech, and warns about unknown values.</li>
 <li>HTTPClient: Fixed <code>RETRY_AFTER</code> missing from rate limited (429) responses that have no <code>Retry-After</code> header; it now falls back to common rate limit reset headers, or 5 seconds. A non-numeric <code>Retry-After</code> header no longer throws.</li>
 <li>HTTPClient: Fixed the warning for a failed request sent during shutdown logging the request body as the host and the path as the status code.</li>
@@ -1814,7 +1816,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 10 2026 23:32:48 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 10 2026 23:33:08 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

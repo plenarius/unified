@@ -105,7 +105,7 @@ $(document).ready(function(){initNavTree('group__walklayers.html',''); initResiz
 <div class="contents">
 
 
-<h3><a id="walklayers"></a>Readme</h3><div class="textblock">Lets one tile hold walkable surfaces stacked above each other, such as a bridge over a canyon, a ledge over a cave or a balcony over a street, with creatures walking on each at the same time.The engine finds heights, plans paths and tests walkability in 2D: on any x/y it uses the first walkable triangle of the tile's walkmesh. A tile whose walkmesh holds a deck and the floor under it puts everyone on the deck.<h2><a class="anchor" id="autotoc_md740"></a>
+<h3><a id="walklayers"></a>Readme</h3><div class="textblock">Lets one tile hold walkable surfaces stacked above each other, such as a bridge over a canyon, a ledge over a cave or a balcony over a street, with creatures walking on each at the same time.The engine finds heights, plans paths and tests walkability in 2D: on any x/y it uses the first walkable triangle of the tile's walkmesh. A tile whose walkmesh holds a deck and the floor under it puts everyone on the deck.<h2><a class="anchor" id="autotoc_md741"></a>
 How it works</h2>
 <p>The area places a tile whose model and walkmesh hold every layer; that is what clients see and click on. The tileset also holds one tile per layer, each with a walkmesh of that layer only (these are never placed). While the server works on one creature or one position, the plugin swaps each stacked tile's data for the layer at that z, and swaps it back afterwards.</p>
 <ul>
@@ -115,7 +115,7 @@ How it works</h2>
 <li><code>CreateObject()</code>, jumps, summons, spawns, <code>GetGroundHeight()</code> and <code>GetSurfaceMaterial()</code> use the layer at the z they are given.</li>
 <li>Line of sight (perception, <code>LineOfSightObject()</code>) between two layers is tested on both: a deck blocks sight between a creature under it and one on it, both ways, as a wall does; past the deck's edge they see each other. On the target's layer only a walkable surface blocks, or a face solid on both layers (a variant's non-walkable filler at deck height does not).</li>
 </ul>
-<h2><a class="anchor" id="autotoc_md741"></a>
+<h2><a class="anchor" id="autotoc_md742"></a>
 Setup file (what the Landscaper writes)</h2>
 <p>When an area loads (at module start, by <code>CreateArea()</code>, or as a <code>CopyArea()</code> copy), before its creatures, placeables and doors are placed, the plugin looks for a resource named after the area's resref and, if there is one, uses it as that area's configuration.</p>
 <ul>
@@ -149,7 +149,7 @@ Setup file (what the Landscaper writes)</h2>
 <li>A variant needs its <code>.wok</code> and a model name in the .set; it is never placed, so the model can be a stub.</li>
 <li>A tile listed in the setup file whose layers walk the same everywhere is kept but ignored for layer changes.</li>
 </ul>
-<h2><a class="anchor" id="autotoc_md742"></a>
+<h2><a class="anchor" id="autotoc_md743"></a>
 Building the tiles</h2>
 <p>Players' clicks are checked by the client, which knows nothing of layers: it sees the placed tile with every layer in one walkmesh and its PathNode. It sends a walk only if a straight line from the player to the click passes its walk test, or if the tile map (the placed tiles' PathNode layouts, up to 6 tiles away) connects the two tiles. Otherwise the click is dropped with the "can't walk there" sound. So the placed tile must follow these rules:</p>
 <ul>
@@ -159,11 +159,11 @@ Building the tiles</h2>
 <li><b>Face order:</b> the client takes the first walkable face in file order under the point where a line enters a tile. Where a lower layer runs under a deck to the tile's edge, list the deck faces first so lines along the deck follow it.</li>
 </ul>
 <p>Without the first rule clicks onto a deck work only from up to 6 tiles away; without the others, never by a straight line. The server does not check clicks this way, so nothing server-side can send a dropped click. </p>
-<h2><a class="anchor" id="autotoc_md743"></a>
+<h2><a class="anchor" id="autotoc_md744"></a>
 Configuration from script</h2>
 <p>The same JSON (<code>version</code> optional there) can be set from NWScript (see <a class="el" href="nwnx__walklayers_8nss.html">nwnx_walklayers.nss</a>), for special cases: <code><a class="el" href="group__walklayers.html#ga46434b7ded4fb37a80e1b6f8968ec0fd" title="Sets the stacked tiles of an area, overriding its setup file (the area resref plus ....">NWNX_WalkLayers_SetConfig()</a></code> for one area, <code><a class="el" href="group__walklayers.html#gae285f2236a32fc4b3276e8ad3ffd1dbf" title="Sets the stacked tiles for every area with this resref: those loaded now, those made later with Creat...">NWNX_WalkLayers_SetResRefConfig()</a></code> for every area with a resref. A script configuration overrides the file: per area beats per resref beats the file. <code>{"version": 1, "tiles": []}</code> turns stacked tiles off for that area; <code>JsonNull()</code> removes the script override and the file applies again.</p>
 <p>Areas without a configuration are not touched, and the plugin installs no hooks until the first configuration is found or set.</p>
-<h2><a class="anchor" id="autotoc_md744"></a>
+<h2><a class="anchor" id="autotoc_md745"></a>
 Limits</h2>
 <ul>
 <li>A route needing more than one layer change on the way, or a change at a spot that is neither where two layers meet on a stacked tile nor on an ordinary tile beside one, is not found.</li>
@@ -404,7 +404,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 10 2026 23:32:50 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 10 2026 23:33:08 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

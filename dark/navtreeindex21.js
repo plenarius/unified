@@ -1,5 +1,6 @@
 var NAVTREEINDEX21 =
 {
+"structNWNX__Tileset__CustomTileData.html#a92470763dfd5aa5b8fe4c094ef62f9b9":[0,48,6,6],
 "structNWNX__Tileset__CustomTileData.html#ad508d7c21240eec8265362cc25a891f7":[0,48,6,5],
 "structNWNX__Tileset__CustomTileData.html#ad7cc06ac7a4fb8eeca5a33810e1cf479":[0,48,6,7],
 "structNWNX__Tileset__TileDoorData.html":[0,48,5],
