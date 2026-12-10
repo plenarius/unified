@@ -2,12 +2,15 @@
 // Needs a Postgres loaded with schema.sql. Settings come from the environment:
 //   PGNWN_HOST, PGNWN_PORT, PGNWN_DB    where Postgres is (default localhost, 5432, postgres)
 //   PGNWN_ADMIN                         a superuser connection string (terminates backends, holds locks)
+//   PGNWN_SCHEMA                        schema.sql, loaded first if set (CI; run.sh loads it at Postgres's init)
 // Modes:
+//   ping               exit 0 once Postgres takes connections
 //   ci                 every check that needs only Postgres (the fork's CI runs this)
 //   outage <seconds>   calls every 50 ms while the caller restarts Postgres; checks LOST, offline and RESTORED
 #include "Session.hpp"
 
 #include <arpa/inet.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
@@ -80,15 +83,15 @@ struct Proxy
 
     int Dial()
     {
-        // The target is resolved through libpq's rules elsewhere; here an IPv4 literal or "localhost".
-        int fd = socket(AF_INET, SOCK_STREAM, 0);
-        sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(targetPort);
-        if (inet_pton(AF_INET, targetHost == "localhost" ? "127.0.0.1" : targetHost.c_str(), &a.sin_addr) != 1)
-        {
-            close(fd);
+        addrinfo hints{}, *res = nullptr;
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        if (getaddrinfo(targetHost.c_str(), std::to_string(targetPort).c_str(), &hints, &res) != 0 || !res)
             return -1;
-        }
-        if (connect(fd, (sockaddr*)&a, sizeof(a)) != 0) { close(fd); return -1; }
+        int fd = socket(AF_INET, SOCK_STREAM, 0);
+        const int rc = connect(fd, res->ai_addr, res->ai_addrlen);
+        freeaddrinfo(res);
+        if (rc != 0) { close(fd); return -1; }
         return fd;
     }
 
@@ -206,6 +209,23 @@ static int RunCi()
     const std::string host = Env("PGNWN_HOST", "localhost"), port = Env("PGNWN_PORT", "5432");
     PGconn* admin = Admin();
 
+    // CI's service container has no init scripts: load the schema here.
+    if (const char* schema = std::getenv("PGNWN_SCHEMA"))
+    {
+        FILE* f = std::fopen(schema, "rb");
+        std::string sql;
+        char chunk[4096];
+        size_t n;
+        while (f && (n = std::fread(chunk, 1, sizeof(chunk), f)) > 0)
+            sql.append(chunk, n);
+        if (f) std::fclose(f);
+        PGresult* r = PQexec(admin, sql.c_str());
+        const bool ok = PQresultStatus(r) == PGRES_COMMAND_OK || PQresultStatus(r) == PGRES_TUPLES_OK;
+        if (!ok) std::printf("FAIL loading %s: %s\n", schema, PQresultErrorMessage(r));
+        PQclear(r);
+        if (!ok) return 1;
+    }
+
     // Shared code: unset USERNAME/PASSWORD fall back to libpq's defaults instead of crashing.
     {
         setenv("PGUSER", "game_server", 1);
@@ -242,7 +262,7 @@ static int RunCi()
     const std::string text = "\xc3\xa9 \xc3\x9f \xe2\x80\x99";
     const std::string args = "{\"s\":\"" + text + "\"}";
     auto r = h.session->Call("echo", args);
-    CHECK(r.outcome == Outcome::Ok && r.json == args, "echo round trip: %s", r.json.c_str());
+    CHECK(r.outcome == Outcome::Ok && r.json == "{\"s\": \"" + text + "\"}", "echo round trip: %s", r.json.c_str());
     r = h.session->Call("utf8_hex", args);
     CHECK(r.json == "\"c3a920c39f20e28099\"", "Postgres holds UTF-8 c3a9 20 c39f 20 e28099: %s", r.json.c_str());
 
@@ -373,10 +393,17 @@ int main(int argc, char** argv)
 {
     setvbuf(stdout, nullptr, _IOLBF, 0);
     const std::string mode = argc > 1 ? argv[1] : "ci";
+    if (mode == "ping")
+    {
+        PGconn* c = PQconnectdb(Env("PGNWN_ADMIN", "host=localhost user=postgres").c_str());
+        const bool ok = PQstatus(c) == CONNECTION_OK;
+        PQfinish(c);
+        return ok ? 0 : 1;
+    }
     if (mode == "ci")
         return RunCi();
     if (mode == "outage")
         return RunOutage(argc > 2 ? std::atoi(argv[2]) : 15);
-    std::fprintf(stderr, "usage: %s ci | outage <seconds>\n", argv[0]);
+    std::fprintf(stderr, "usage: %s ping | ci | outage <seconds>\n", argv[0]);
     return 2;
 }

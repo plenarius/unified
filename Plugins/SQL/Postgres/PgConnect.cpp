@@ -37,11 +37,7 @@ PGconn* Params::Connect(std::string& error) const
     }
     if (PQstatus(conn) != CONNECTION_OK)
     {
-        error = PQerrorMessage(conn);
-        while (!error.empty() && (error.back() == '\n' || error.back() == ' '))
-            error.pop_back();
-        if (error.empty())
-            error = "connection failed";
+        error = ErrorText(nullptr, conn);
         PQfinish(conn);
         return nullptr;
     }
@@ -97,9 +93,11 @@ bool IsAlive(PGconn* conn)
     return alive;
 }
 
+// The first line: libpq adds detail lines ("CONTEXT: ...", "This probably means ...") that don't fit a log line.
 static std::string Trimmed(const char* s)
 {
     std::string out = s ? s : "";
+    out = out.substr(0, out.find('\n'));
     while (!out.empty() && (out.back() == '\n' || out.back() == ' '))
         out.pop_back();
     return out;

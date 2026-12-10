@@ -14,10 +14,16 @@ namespace {
 
 std::unique_ptr<PostgresNWN::Session> s_session;
 
+// Queued, so a loss found inside Call() runs its event scripts after the calling script, not nested in it.
 void Signal(const std::string& event, const std::string& key, const std::string& value)
 {
-    MessageBus::Broadcast("NWNX_EVENT_PUSH_EVENT_DATA", {key, value});
-    MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT", {event, Utils::ObjectIDToString(Utils::GetModule()->m_idSelf)});
+    Tasks::QueueOnMainThread([event, key, value]() {
+        auto* module = Utils::GetModule();
+        if (!module)
+            return;
+        MessageBus::Broadcast("NWNX_EVENT_PUSH_EVENT_DATA", {key, value});
+        MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT", {event, Utils::ObjectIDToString(module->m_idSelf)});
+    });
 }
 
 void Init()

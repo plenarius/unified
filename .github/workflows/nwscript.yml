@@ -104,7 +104,8 @@ jobs:
         run: |
           set -u
 
-          mapfile -t all < <(git ls-files '*.nss')
+          # Plugins/*/Tests/game/ are in-game tests for nwn-module's test runner; they need its includes.
+          mapfile -t all < <(git ls-files '*.nss' ':!:Plugins/*/Tests/game/*')
           shipped=()
           tests=()
           for f in "${all[@]}"; do

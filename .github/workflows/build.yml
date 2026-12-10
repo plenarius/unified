@@ -30,6 +30,13 @@ jobs:
     runs-on: ubuntu-22.04
     container:
       image: docker://nwnxee/builder:latest
+    # For the PostgresNWN tests.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: admin
+          POSTGRES_INITDB_ARGS: --encoding=UTF8
     steps:
     - uses: actions/checkout@v3
     - run: git config --system --add safe.directory /__w/unified/unified
@@ -106,6 +113,16 @@ jobs:
     - name: Test
       working-directory: build
       run: ctest --output-on-failure
+
+    - name: PostgresNWN tests
+      env:
+        PGNWN_HOST: postgres
+        PGNWN_ADMIN: host=postgres user=postgres password=admin connect_timeout=5
+        PGNWN_SCHEMA: Plugins/PostgresNWN/Tests/schema.sql
+      run: |
+        cmake --build build --target PostgresNWNHarness -j 4
+        for i in $(seq 30); do build/Plugins/PostgresNWN/PostgresNWNHarness ping && break; sleep 2; done
+        build/Plugins/PostgresNWN/PostgresNWNHarness ci
 
     - name: Drop timestamp into Binaries folder
       if: github.event_name == 'push'
