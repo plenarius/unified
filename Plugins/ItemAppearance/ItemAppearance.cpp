@@ -14,6 +14,7 @@
 #include <array>
 #include <cctype>
 #include <climits>
+#include <cstdint>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -627,7 +628,9 @@ NWNX_EXPORT ArgumentStack CacheAppearances(ArgumentStack&&)
         if (!number)
             return;
 
-        // Simple model 0 can't be set.
+        // Values are stored in a uint16; simple model 0 can't be set.
+        if (*number > UINT16_MAX)
+            return;
         const auto prefix = name.substr(1, underscore - 1);
         if (*number > 0)
             simpleIcons[prefix].insert(*number);

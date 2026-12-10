@@ -84,11 +84,13 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Encounter: SetNumberOfCreaturesInEncounterList()
 - Encounter: Set{Min|Max}NumSpawned()
 - Log: Debug(), Info(), Notice(), Warning(), Error(), Write(), IsEnabled(), Bind(), Unbind(), GetBindings(), SetLogger(), SetGlobal(), Rotate()
+- Creature: SetItemVisibleWhileCasting()
 
 ### Changed
 - Creature: added a `bypass` parameter to `LevelUp()` to skip class prerequisites, alignment restrictions or all class requirements.
 - Damage: Added bRangedAttack to the NWNX_Damage_AttackEventData struct.
 - Events: Added ID to the NWNX_ON_ITEMPROPERTY_EFFECT_* events data.
+- Events: Added events `NWNX_ON_DEATH_ATTACK_{BEFORE|AFTER}`, `NWNX_ON_DEFENSIVE_ROLL_{BEFORE|AFTER}` and `NWNX_ON_EPIC_DODGE_{BEFORE|AFTER}`, which let scripts change the Death Attack and Defensive Roll save DCs or skip any of the three.
 - Utils: Change LOG_INFO to LOG_DEBUG for console commands.
 - Admin: Player/DM password functions no longer print the passwords to the log.
 - SQL: Database passwords are no longer printed to the log when connecting.
@@ -114,6 +116,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Ruby: the plugin is skipped when the Ruby headers aren't found, instead of failing the build on `ruby.h`.
 - Race: favored enemy bonuses now use each race's `FavoredEnemyFeat` from racialtypes.2da, as the engine does, instead of a hardcoded list of the base races.
 - SQL: `ReadFullObjectInActiveRow()` no longer warns "Failed to 'acquire' deserialized item" when an item is read without an owner; it is created outside the world as documented.
+- SQL: PostgreSQL: code quality, memory leak and error handling fixes for the PostgreSQL target (crashes on failed queries and lost connections, reconnecting, parameter counting).
 - Core: Fixed a server crash, or the calling script silently stopping, after `AbortRunningScript()` in a script run with `ExecuteScript()` or `ExecuteScriptChunk()`. The caller now resumes as documented.
 - Player: Fixed `NWNX_Player_QBS_UseSpecialAbility()` making a slot of type `NWNX_PLAYER_QBS_TYPE_SPELL` instead of `NWNX_PLAYER_QBS_TYPE_SPELLLIKEABILITY`.
 - Item: Fixed `SetItemAppearance()` rejecting color 0 for `ITEM_APPR_WEAPON_COLOR_*`.
