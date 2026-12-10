@@ -12,14 +12,13 @@ else (MYSQL_FOUND)
     message(WARNING "Not compiling with MYSQL support, not found")
 endif (MYSQL_FOUND)
 
-find_package(PostgreSQL)
-if (POSTGRESQL_FOUND)
+include(Postgres/PgConnect.cmake)
+if (PGCONNECT_FOUND)
     add_definitions(-DNWNX_SQL_POSTGRESQL_SUPPORT)
-    target_include_directories(SQL PRIVATE "${POSTGRESQL_INCLUDE_DIR}")
-    target_link_libraries(SQL ${POSTGRESQL_LIBRARY})
-else (POSTGRESQL_FOUND)
+    target_link_libraries(SQL nwnx_pgconnect)
+else (PGCONNECT_FOUND)
     message(WARNING "Not compiling with PostgreSQL support, not found")
-endif (POSTGRESQL_FOUND)
+endif (PGCONNECT_FOUND)
 
 # The code likes to use variable length arrays which technically compile but aren't a
 # C++ feature. This will probably need to be refactored for Windows support.

@@ -84,6 +84,30 @@ __Example__
 export NWNX_SQL_DATABASE=mymodulename
 ```
 
+### NWNX_SQL_CONNINFO
+
+PostgreSQL only: a libpq connection string or URI (`host=db port=5432 user=nwn dbname=nwn` or
+`postgresql://nwn@db/nwn`). If set, `NWNX_SQL_HOST`, `PORT`, `USERNAME`, `PASSWORD`, `DATABASE` and `SSL_MODE` are
+ignored. With PostgreSQL, an unset `NWNX_SQL_USERNAME` or `NWNX_SQL_PASSWORD` falls back to libpq's defaults
+(`PGUSER`, `PGPASSWORD`, `.pgpass`).
+
+__Example__
+
+```
+export NWNX_SQL_CONNINFO="postgresql://nwn@db.example.com/nwn?sslmode=require"
+```
+
+### NWNX_SQL_CONNECT_TIMEOUT
+
+PostgreSQL only: seconds to wait for a connection before giving up (default 2; `0` waits as long as the OS does, as
+before). The connection also uses TCP keepalives, so a dead server is noticed between queries.
+
+__Example__
+
+```
+export NWNX_SQL_CONNECT_TIMEOUT=5
+```
+
 ### NWNX_SQL_LOG_SLOW_MS
 
 Logs a warning, `Slow SQL query`, for each query that takes at least this many milliseconds, so slow queries show even when the per-query INFO lines are off (it needs `NWNX_SQL_LOG_LEVEL` 4 or higher). Unset or `0`: off.

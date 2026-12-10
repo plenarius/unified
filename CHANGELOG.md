@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 
 ### Added
+- PostgresNWN: new plugin that calls stored functions in Postgres with json in and out, a hard time limit per call, and reconnecting off the main thread.
 - Item: added `NWNX_ITEM_ARMOR_AC_OVERRIDE` and `NWNX_Item_{Set|Get|Clear}ArmorClassOverride()` so an armour keeps its base AC (and with it max Dex, check penalty, spell failure, weight and cost) whatever chest part it shows.
 - NoStack: added `NWNX_NOSTACK_DAMAGE` so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting, on the character sheet too.
 - Profiler: added `NWNX_PROFILER_ENABLE_MEMORY` (default on), the server's resident memory, peak, heap in use and thread count as `Memory` every `NWNX_PROFILER_MEMORY_INTERVAL` seconds.
@@ -109,6 +110,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- SQL: the Postgres target no longer crashes on an unset `NWNX_SQL_USERNAME` or `NWNX_SQL_PASSWORD`, takes passwords with spaces or quotes, and has a connect timeout (`NWNX_SQL_CONNECT_TIMEOUT`, default 2 s) and TCP keepalives. It also reads `NWNX_SQL_CONNINFO`, a libpq connection string.
 - Redis: a Redis that stops answering no longer freezes the server: commands time out after `NWNX_REDIS_COMMAND_TIMEOUT_MS` (then fail at once for `NWNX_REDIS_FAILFAST_MS`), new connections are limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and pubsub messages waiting for the main thread are capped by `NWNX_REDIS_PUBSUB_QUEUE_MAX`.
 - Optimizations: `CACHE_SCRIPTS` and `CACHE_SCRIPT_CHUNKS` key their caches by script name and chunk text instead of a 32-bit hash, so two names can no longer run each other's code, and drop cached scripts when ResMan's sources change (folders, haks, NWSync, overrides, compiler writes, files changed in a folder).
 - Player: `PossessCreature()` with `bMindImmune = FALSE` now removes the possessor's mind immunity, and the immunity no longer stays after unpossessing when `PossessCreature()` was called from a spell script.

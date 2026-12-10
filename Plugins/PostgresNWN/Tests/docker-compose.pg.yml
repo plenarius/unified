@@ -1,0 +1,32 @@
+# Adds Postgres to an in-game test runner's compose project for the PostgresNWN tests (game/t_pgnwn_*.nss). The
+# runner's own file must define the "sealed" network and the "nwserver" service:
+#   docker compose -f RUNNER_COMPOSE_FILE -f this-file ...
+# PGNWN_SCHEMA is this folder's schema.sql (an absolute path: compose resolves relative paths from the first file).
+services:
+  postgres:
+    image: 'postgres:17'
+    networks: [sealed]
+    cgroup_parent: '${PGNWN_TEST_CGROUP_PARENT:-}'
+    environment:
+      POSTGRES_PASSWORD: admin
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8'
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - '${PGNWN_SCHEMA:?the path of Plugins/PostgresNWN/Tests/schema.sql}:/docker-entrypoint-initdb.d/schema.sql:ro'
+    healthcheck:
+      test: ['CMD-SHELL', "psql -h 127.0.0.1 -U postgres -tAc \"SELECT 1 FROM pg_proc WHERE proname = 'test_kill_self'\" | grep -q 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
+
+  nwserver:
+    environment:
+      NWNX_POSTGRESNWN_SKIP: 'n'
+      NWNX_POSTGRESNWN_HOST: postgres
+      NWNX_POSTGRESNWN_USERNAME: game_server
+      NWNX_POSTGRESNWN_PASSWORD: "pa ss'w\"rd x"
+      NWNX_POSTGRESNWN_DATABASE: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
