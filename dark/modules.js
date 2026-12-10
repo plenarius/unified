@@ -34,6 +34,7 @@ var modules =
     [ "Object", "group__object.html", "group__object" ],
     [ "Optimizations", "group__optimizations.html", "group__optimizations" ],
     [ "Player", "group__player.html", "group__player" ],
+    [ "PostgresNWN", "group__postgresnwn.html", "group__postgresnwn" ],
     [ "Profiler", "group__profiler.html", "group__profiler" ],
     [ "Race", "group__race.html", "group__race" ],
     [ "Redis", "group__redis.html", "group__redis" ],

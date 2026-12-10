@@ -108,6 +108,7 @@ Unreleased</h1>
 <h2><a class="anchor" id="autotoc_md11"></a>
 Added</h2>
 <ul>
+<li>PostgresNWN: new plugin that calls stored functions in Postgres with json in and out, a hard time limit per call, and reconnecting off the main thread.</li>
 <li>Item: added <code>NWNX_ITEM_ARMOR_AC_OVERRIDE</code> and <code>NWNX_Item_{Set|Get|Clear}ArmorClassOverride()</code> so an armour keeps its base AC (and with it max Dex, check penalty, spell failure, weight and cost) whatever chest part it shows.</li>
 <li>NoStack: added <code>NWNX_NOSTACK_DAMAGE</code> so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting, on the character sheet too.</li>
 <li>Profiler: added <code>NWNX_PROFILER_ENABLE_MEMORY</code> (default on), the server's resident memory, peak, heap in use and thread count as <code>Memory</code> every <code>NWNX_PROFILER_MEMORY_INTERVAL</code> seconds.</li>
@@ -221,6 +222,7 @@ Removed</h2>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Fixed</h2>
 <ul>
+<li>SQL: the Postgres target no longer crashes on an unset <code>NWNX_SQL_USERNAME</code> or <code>NWNX_SQL_PASSWORD</code>, takes passwords with spaces or quotes, and has a connect timeout (<code>NWNX_SQL_CONNECT_TIMEOUT</code>, default 2 s) and TCP keepalives. It also reads <code>NWNX_SQL_CONNINFO</code>, a libpq connection string.</li>
 <li>Redis: a Redis that stops answering no longer freezes the server: commands time out after <code>NWNX_REDIS_COMMAND_TIMEOUT_MS</code> (then fail at once for <code>NWNX_REDIS_FAILFAST_MS</code>), new connections are limited by <code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code>, and pubsub messages waiting for the main thread are capped by <code>NWNX_REDIS_PUBSUB_QUEUE_MAX</code>.</li>
 <li>Optimizations: <code>CACHE_SCRIPTS</code> and <code>CACHE_SCRIPT_CHUNKS</code> key their caches by script name and chunk text instead of a 32-bit hash, so two names can no longer run each other's code, and drop cached scripts when ResMan's sources change (folders, haks, NWSync, overrides, compiler writes, files changed in a folder).</li>
 <li>Player: <code>PossessCreature()</code> with <code>bMindImmune = FALSE</code> now removes the possessor's mind immunity, and the immunity no longer stays after unpossessing when <code>PossessCreature()</code> was called from a spell script.</li>
@@ -1812,7 +1814,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 10 2026 15:58:42 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 10 2026 23:32:49 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
