@@ -6,6 +6,7 @@
 #include "API/JsonEngineStructure.hpp"
 
 #include <memory>
+#include <optional>
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;
@@ -14,23 +15,39 @@ namespace {
 
 std::unique_ptr<PostgresNWN::Session> s_session;
 
+// Events before the module has loaded have no handlers yet: the latest is kept and signalled once it has.
+struct PendingEvent { std::string event, key, value; };
+bool s_moduleLoaded = false;
+std::optional<PendingEvent> s_pending;
+
 void Signal(const std::string& event, const std::string& key, const std::string& value)
 {
     auto* module = Utils::GetModule();
-    if (!module)
+    if (!s_moduleLoaded || !module)
+    {
+        s_pending = PendingEvent{event, key, value};
         return;
+    }
     MessageBus::Broadcast("NWNX_EVENT_PUSH_EVENT_DATA", {key, value});
     MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT", {event, Utils::ObjectIDToString(module->m_idSelf)});
 }
 
 void Init()
 {
+    if (!Config::Get<std::string>("CONNINFO") && !Config::Get<std::string>("HOST"))
+    {
+        LOG_NOTICE("Neither NWNX_POSTGRESNWN_HOST nor NWNX_POSTGRESNWN_CONNINFO is set: not connecting, every call fails with 'offline'");
+        return;
+    }
+
     PostgresNWN::Settings settings;
     settings.params = PgConnect::BuildParams([](const std::string& key) { return Config::Get<std::string>(key); });
     settings.schema = Config::Get<std::string>("SCHEMA", "api");
     settings.timeoutMs = std::max(Config::Get<int>("TIMEOUT_MS", 1500), 1);
     settings.lockTimeoutMs = std::max(Config::Get<int>("LOCK_TIMEOUT_MS", 500), 1);
     settings.reconnectMaxMs = std::max(Config::Get<int>("RECONNECT_MAX_MS", 10000), 250);
+    settings.deadlineSlackMs = std::max(
+        Config::Get<int>("DEADLINE_SLACK_MS", PostgresNWN::DefaultDeadlineSlackMs(settings.timeoutMs)), 0);
     PostgresNWN::ApplySessionOptions(settings, Config::Get<std::string>("APPLICATION_NAME", "nwserver"));
 
     if (!PostgresNWN::Session::ValidName(settings.schema))
@@ -66,10 +83,22 @@ void Init()
 
 const auto s_init = (Init(), 0);
 
-auto s_shutdown = MessageBus::Subscribe("NWNX_CORE_SIGNAL",
+auto s_signals = MessageBus::Subscribe("NWNX_CORE_SIGNAL",
     [](const std::vector<std::string>& message)
     {
-        if (message[0] == "ON_DESTROY_SERVER" && s_session)
+        if (message[0] == "ON_MODULE_LOAD_FINISH")
+        {
+            // Queued: runs once the load, OnModuleLoad included, is done and handlers are subscribed.
+            Tasks::QueueOnMainThread([]() {
+                s_moduleLoaded = true;
+                if (auto pending = std::move(s_pending))
+                {
+                    s_pending.reset();
+                    Signal(pending->event, pending->key, pending->value);
+                }
+            });
+        }
+        else if (message[0] == "ON_DESTROY_SERVER" && s_session)
         {
             s_session->Stop();
             s_session.reset();
@@ -91,9 +120,18 @@ NWNX_EXPORT ArgumentStack Call(ArgumentStack&& args)
     if (!s_session)
         return Failure("offline");
 
-    // NWScript json already holds UTF-8, so it goes to Postgres as it is.
-    const auto& in = argsJson.m_shared->m_json;
-    auto result = s_session->Call(function, in.dump());
+    // NWScript json already holds UTF-8, so it goes to Postgres as it is. A string that isn't valid UTF-8 can't be.
+    std::string text;
+    try
+    {
+        text = argsJson.m_shared->m_json.dump();
+    }
+    catch (const json::exception& e)
+    {
+        s_session->RecordRefused(function);
+        return Failure(std::string("bad argument: ") + e.what());
+    }
+    auto result = s_session->Call(function, text);
 
     if (result.outcome != PostgresNWN::Outcome::Ok)
     {
@@ -105,7 +143,10 @@ NWNX_EXPORT ArgumentStack Call(ArgumentStack&& args)
 
     auto parsed = json::parse(result.json, nullptr, false);
     if (parsed.is_discarded())
+    {
+        s_session->RecordBadResult(function);
         return Failure("bad result: not json");
+    }
     return JsonEngineStructure(std::move(parsed), CExoString(""));
 }
 

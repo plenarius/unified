@@ -47,12 +47,15 @@ PGconn* Params::Connect(std::string& error) const
 Params BuildParams(const Lookup& lookup, int connectTimeoutS)
 {
     Params p;
-    p.Set("connect_timeout", std::to_string(connectTimeoutS));
+    // CONNECT_TIMEOUT 0 waits as long as the OS does (libpq's own default).
+    const std::string timeout = lookup("CONNECT_TIMEOUT").value_or(std::to_string(connectTimeoutS));
+    p.Set("connect_timeout", timeout);
+    // A dead peer is noticed within about 25 s between queries (keepalives) and 10 s mid-query (unacknowledged data).
     p.Set("keepalives", "1");
     p.Set("keepalives_idle", "10");
     p.Set("keepalives_interval", "5");
     p.Set("keepalives_count", "3");
-    p.Set("tcp_user_timeout", std::to_string(connectTimeoutS * 5000));
+    p.Set("tcp_user_timeout", "10000");
 
     if (auto conninfo = lookup("CONNINFO"))
     {

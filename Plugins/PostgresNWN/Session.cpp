@@ -21,6 +21,8 @@ void ApplySessionOptions(Settings& settings, const std::string& applicationName)
 Session::Session(Settings settings, Post post, StateChange onChange, Logger log)
     : m_settings(std::move(settings)), m_post(std::move(post)), m_onChange(std::move(onChange)), m_log(std::move(log))
 {
+    if (m_settings.deadlineSlackMs < 0)
+        m_settings.deadlineSlackMs = DefaultDeadlineSlackMs(m_settings.timeoutMs);
     m_offlineSince = Clock::now();
 }
 
@@ -57,16 +59,8 @@ PGconn* Session::TryConnect(std::string& error)
 
 void Session::Start()
 {
-    std::string error;
-    if (PGconn* conn = TryConnect(error))
+    m_log(2, "Connecting: " + m_settings.params.described);
     {
-        m_conn = conn;
-        m_everOnline = true;
-        m_log(2, "Connected: " + m_settings.params.described);
-    }
-    else
-    {
-        m_log(0, "Could not connect (" + m_settings.params.described + "): " + error + "; calls fail with 'offline' until it does");
         std::lock_guard<std::mutex> lock(m_mutex);
         m_wantConnection = true;
     }
@@ -136,7 +130,10 @@ void Session::Adopt(PGconn* conn)
     PQfinish(m_conn);
     m_conn = conn;
     const auto downtime = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - m_offlineSince).count();
-    m_log(2, "Connected again after " + std::to_string(downtime) + " ms");
+    if (m_everOnline)
+        m_log(2, "Connected again after " + std::to_string(downtime) + " ms");
+    else
+        m_log(2, "Connected: " + m_settings.params.described);
     m_everOnline = true;
     m_onChange(true, "", downtime);
 }
@@ -180,13 +177,30 @@ CallResult Session::Call(const std::string& function, const std::string& argsJso
     CallResult result = Run(function, argsJson);
     result.micros = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
 
-    auto& stats = m_stats[ValidName(function) ? function : std::string("(bad name)")];
+    auto& stats = StatsFor(function);
     stats.calls++;
     if (result.outcome != Outcome::Ok)
         stats.errors++;
     stats.totalMicros += result.micros;
     stats.maxMicros = std::max<uint64_t>(stats.maxMicros, result.micros);
     return result;
+}
+
+FunctionStats& Session::StatsFor(const std::string& function)
+{
+    return m_stats[ValidName(function) ? function : std::string("(bad name)")];
+}
+
+void Session::RecordRefused(const std::string& function)
+{
+    auto& stats = StatsFor(function);
+    stats.calls++;
+    stats.errors++;
+}
+
+void Session::RecordBadResult(const std::string& function)
+{
+    StatsFor(function).errors++; // the call itself was counted by Call()
 }
 
 CallResult Session::Run(const std::string& function, const std::string& argsJson)

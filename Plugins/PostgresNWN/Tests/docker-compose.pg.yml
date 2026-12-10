@@ -1,11 +1,12 @@
-# Adds Postgres to nwn-module's test lane for the PostgresNWN in-game tests (game/t_pgnwn_*.nss):
-#   docker compose -f tests/docker-compose.yml -f <this file> ...
+# Adds Postgres to an in-game test runner's compose project for the PostgresNWN tests (game/t_pgnwn_*.nss). The
+# runner's own file must define the "sealed" network and the "nwserver" service:
+#   docker compose -f RUNNER_COMPOSE_FILE -f this-file ...
 # PGNWN_SCHEMA is this folder's schema.sql (an absolute path: compose resolves relative paths from the first file).
 services:
   postgres:
     image: 'postgres:17'
     networks: [sealed]
-    cgroup_parent: '${LAYONARA_TEST_CGROUP_PARENT:-}'
+    cgroup_parent: '${PGNWN_TEST_CGROUP_PARENT:-}'
     environment:
       POSTGRES_PASSWORD: admin
       POSTGRES_INITDB_ARGS: '--encoding=UTF8'

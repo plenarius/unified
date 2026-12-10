@@ -26,8 +26,8 @@ struct Params
 };
 
 // Reads CONNINFO (a libpq connection string or URI), or HOST, PORT, USERNAME, PASSWORD, DATABASE and SSL_MODE,
-// and adds a connect timeout and TCP keepalives. Values go to libpq as they are, so spaces and quotes are fine.
-// Keywords set later with Params::Set override the settings.
+// and adds a connect timeout (CONNECT_TIMEOUT seconds, default connectTimeoutS) and TCP keepalives. Values go to
+// libpq as they are, so spaces and quotes are fine. Keywords set later with Params::Set override the settings.
 Params BuildParams(const Lookup& lookup, int connectTimeoutS = 2);
 
 // True while the server hasn't closed the connection. Runs no query and never waits.

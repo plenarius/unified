@@ -24,8 +24,12 @@ struct Settings
     int timeoutMs = 1500;
     int lockTimeoutMs = 500;
     int reconnectMaxMs = 10000;
-    int deadlineSlackMs = 250;
+    // How long after timeoutMs the plugin gives up waiting for Postgres's own timeout error: it covers the network round
+    // trip and a pooler's queue. Below 0: DefaultDeadlineSlackMs(timeoutMs).
+    int deadlineSlackMs = -1;
 };
+
+inline int DefaultDeadlineSlackMs(int timeoutMs) { return 1000 + timeoutMs / 2; }
 
 // Adds the session settings (encoding, timeouts, application name) to the connection keywords.
 void ApplySessionOptions(Settings& settings, const std::string& applicationName);
@@ -38,7 +42,6 @@ enum class Outcome
     Timeout,       // statement or lock timeout; nothing was committed
     Indeterminate, // the connection was lost during the call; it may or may not have committed
     Server,        // the function raised an error; nothing was committed
-    BadResult,     // the function returned something that isn't json
 };
 
 struct CallResult
@@ -67,18 +70,22 @@ public:
     Session(Settings settings, Post post, StateChange onChange, Logger log);
     ~Session();
 
-    // Main thread. Tries one connection now (bounded by connect_timeout), then leaves reconnecting to the thread.
+    // Main thread. Starts offline; the thread makes every connection, the first included, so nothing here can block.
     void Start();
     void Stop();
 
     bool IsOnline() const { return m_conn != nullptr; }
     CallResult Call(const std::string& function, const std::string& argsJson);
     const std::map<std::string, FunctionStats>& Stats() const { return m_stats; }
+    // For failures found outside Call(): a call refused before it was sent, or a result the caller can't use.
+    void RecordRefused(const std::string& function);
+    void RecordBadResult(const std::string& function);
 
     static bool ValidName(const std::string& name);
 
 private:
     CallResult Run(const std::string& function, const std::string& argsJson);
+    FunctionStats& StatsFor(const std::string& function);
     void GoOffline(const std::string& reason);
     void Adopt(PGconn* conn);
     void ReconnectLoop();

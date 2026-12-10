@@ -7,8 +7,8 @@ const string NWNX_PostgresNWN = "NWNX_PostgresNWN"; ///< @private
 
 /// @brief Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb, and waits for its result.
 ///
-/// The call is bounded: Postgres ends it at NWNX_POSTGRESNWN_TIMEOUT_MS, and the plugin gives up 250 ms later if
-/// the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly. Note that the game's own
+/// The call is bounded: Postgres ends it at NWNX_POSTGRESNWN_TIMEOUT_MS, and the plugin gives up
+/// NWNX_POSTGRESNWN_DEADLINE_SLACK_MS later if the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly. Note that the game's own
 /// JsonGetString() turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into "?"; accented letters
 /// come back fine.
 /// @param sFunction The function's name: lower-case letters, digits and underscores, not starting with a digit.
@@ -19,6 +19,7 @@ const string NWNX_PostgresNWN = "NWNX_PostgresNWN"; ///< @private
 /// - "timeout": the statement or a lock wait took too long; nothing was committed.
 /// - "indeterminate: " and the reason: the connection was lost during the call; it may or may not have committed.
 /// - the SQLSTATE, ": " and the message: the function raised an error; nothing was committed (42883: no such function).
+/// - "bad argument: " and the reason: jArgs holds a string that isn't valid UTF-8; nothing was sent.
 /// - "bad result: not json".
 /// A function that returns SQL NULL gives a json null with no error.
 json NWNX_PostgresNWN_Call(string sFunction, json jArgs = JSON_NULL);

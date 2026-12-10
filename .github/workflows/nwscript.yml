@@ -104,7 +104,7 @@ jobs:
         run: |
           set -u
 
-          # Plugins/*/Tests/game/ are in-game tests for nwn-module's test runner; they need its includes.
+          # Plugins/*/Tests/game/ are tests for an in-game test runner; they need its includes.
           mapfile -t all < <(git ls-files '*.nss' ':!:Plugins/*/Tests/game/*')
           shipped=()
           tests=()
