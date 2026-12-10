@@ -1,12 +1,12 @@
 #if defined(NWNX_SQL_POSTGRESQL_SUPPORT)
 
 #include "nwnx.hpp"
-#include <poll.h>
 #include <iostream>
 #include <cstdlib>
 #include <memory>
 
 #include "PostgreSQL.hpp"
+#include "Postgres/PgConnect.hpp"
 using namespace NWNXLib;
 
 static bool s_nextQueryBinaryResults;
@@ -32,80 +32,31 @@ PostgreSQL::~PostgreSQL()
 
 void PostgreSQL::Connect()
 {
-    const std::string host = "host=" + Config::Get<std::string>("HOST", "localhost");
-    const std::string user = "user=" + *Config::Get<std::string>("USERNAME");
-    const std::string pass = "password=" + *Config::Get<std::string>("PASSWORD");
-    const std::string sslmode = "sslmode=" + Config::Get<std::string>("SSL_MODE", "disable");
-
-    // Database technically is optional.  If not given, it will connect to the default
-    // database of the given USERNAME.
-    const auto DB = Config::Get<std::string>("DATABASE");
-    if (DB)
-    {
-        LOG_DEBUG("DB set to %s", (*DB));
-    }
-    const std::string db   = DB ? "dbname=" + (*DB) : std::string();
-
-    const std::string port = "port=" + Config::Get<std::string>("PORT", "5432");
-
-    // Build the connection string. It is logged before the password is added.
-    std::string connectString = host + " " + port + " " + db + " " + user + " " + sslmode;
-
-    LOG_INFO("Connect String:  %s", connectString);
-
-    connectString += " " + pass;
-
-    // A reconnect replaces the old connection.
-    PQfinish(m_conn);
-
-    // Connect attempt
-    m_conn = PQconnectdb(connectString.c_str());
-
-    if (PQstatus(m_conn) != CONNECTION_OK)
-    {
-        // A failed attempt still returns a connection object, which holds the reason.
-        const std::string error = m_conn ? PQerrorMessage(m_conn) : "out of memory";
-        PQfinish(m_conn);
-        m_conn = nullptr;
-        throw std::runtime_error("Error connecting to Postgres DB: " + error);
-    }
-
-    s_nextQueryBinaryResults = false;
-
+    auto params = PgConnect::BuildParams([](const std::string& key) { return Config::Get<std::string>(key); });
     if (auto charset = Config::Get<std::string>("CHARACTER_SET"))
     {
         LOG_INFO("Connection character set is '%s'", *charset);
-        if (PQsetClientEncoding(m_conn, charset->c_str()) != 0)
-        {
-            // Don't keep a connection that has the wrong encoding.
-            const std::string error = PQerrorMessage(m_conn);
-            PQfinish(m_conn);
-            m_conn = nullptr;
-            throw std::runtime_error("unable to set connection character set: " + error);
-        }
+        params.Set("client_encoding", *charset);
     }
+
+    LOG_INFO("Connecting: %s", params.described);
+
+    // A reconnect replaces the old connection.
+    PQfinish(m_conn);
+    m_conn = nullptr;
+
+    std::string error;
+    m_conn = params.Connect(error);
+    if (m_conn == nullptr)
+        throw std::runtime_error("Error connecting to Postgres DB: " + error);
+
+    s_nextQueryBinaryResults = false;
 }
 
 bool PostgreSQL::IsConnected()
 {
-    /*
-     * This must not run a query: one between an unnamed prepare and its execute resets the
-     * unnamed statement. So look at the connection itself. Between queries the socket is only
-     * readable when the server has sent something on its own: a notice, or its goodbye when it
-     * closes the connection (a restart, an idle timeout, pg_terminate_backend). Read while there
-     * is something to read; PQconsumeInput() fails once it reaches the close. Nothing here waits.
-     */
-    bool bConnected = m_conn != nullptr && PQstatus(m_conn) == CONNECTION_OK;
-
-    while (bConnected)
-    {
-        pollfd pfd = { PQsocket(m_conn), POLLIN, 0 };
-        if (poll(&pfd, 1, 0) <= 0)
-            break;
-
-        bConnected = PQconsumeInput(m_conn) != 0 && PQstatus(m_conn) == CONNECTION_OK;
-    }
-
+    // Runs no query: one between an unnamed prepare and its execute would reset the unnamed statement.
+    const bool bConnected = PgConnect::IsAlive(m_conn);
     if (!bConnected)
     {
         LOG_WARNING("Disconnected state identified.");
