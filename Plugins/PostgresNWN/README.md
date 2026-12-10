@@ -2,7 +2,7 @@
 @ingroup postgresnwn
 
 Calls stored functions in a Postgres database from NWScript: `NWNX_PostgresNWN_Call("bank_deposit", jArgs)` runs
-`SELECT api.bank_deposit($1::jsonb)` and returns its jsonb result. The plugin knows nothing about what the functions do;
+`api.bank_deposit` with `jArgs` as jsonb and returns its jsonb result. The plugin knows nothing about what the functions do;
 the database's grants decide what the server may call. It runs beside NWNX_SQL, which can stay on another database.
 
 Off unless enabled (`NWNX_POSTGRESNWN_SKIP=n`). Needs libpq at build time and at run time (the NWNX images have it).
@@ -37,11 +37,13 @@ A call waits for its result on the main thread, so keep functions short. On fail
 | `offline`                | Not connected; nothing was sent. |
 | `bad function name`      | The name isn't `[a-z_][a-z0-9_]*`; nothing was sent. |
 | `timeout`                | Statement or lock timeout; nothing was committed. The connection stays. |
-| `indeterminate: <why>`   | The connection was lost during the call: it may or may not have committed. Give functions that change data an operation id they can be asked about later. |
-| `<SQLSTATE>: <message>`  | The function raised an error (`42883`: no such function, or no EXECUTE grant). Nothing was committed. |
+| `indeterminate: ` + why  | The connection was lost during the call: it may or may not have committed. Give functions that change data an operation id they can be asked about later. |
+| SQLSTATE `: ` message    | The function raised an error (`42883`: no such function, or no EXECUTE grant). Nothing was committed. |
 | `bad result: not json`   | |
 
-NWScript json holds UTF-8, so text crosses unchanged; error messages are converted to the game's code page.
+NWScript json holds UTF-8, so text reaches Postgres exactly; error messages are converted to the game's code page.
+The game's own `JsonGetString()` turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into `?`
+on the way back, whatever the plugin does; accented letters come back fine.
 
 ## Failing closed
 
