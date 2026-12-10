@@ -83,3 +83,4 @@ Enhancement Bonus or one of its vs. variants; any other weapon damage effect add
 filters, damage immunity and resistance (applied once to each damage type's total), critical hits (each bonus is rolled
 again per multiplier), maximized damage and the damage bonus limit work as in the engine. Spell damage bonuses
 (`EffectDamageIncrease`) already add and are unchanged.
+The character sheet lists the weapon damage bonuses the same way: the highest enhancement and every other bonus.

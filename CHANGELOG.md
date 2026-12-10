@@ -9,7 +9,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 
 ### Added
 - Item: added `NWNX_ITEM_ARMOR_AC_OVERRIDE` and `NWNX_Item_{Set|Get|Clear}ArmorClassOverride()` so an armour keeps its base AC (and with it max Dex, check penalty, spell failure, weight and cost) whatever chest part it shows.
-- NoStack: added `NWNX_NOSTACK_DAMAGE` so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting.
+- NoStack: added `NWNX_NOSTACK_DAMAGE` so a weapon's damage bonuses of one damage type add to its highest enhancement instead of only the highest counting, on the character sheet too.
 - Profiler: added `NWNX_PROFILER_ENABLE_MEMORY` (default on), the server's resident memory, peak, heap in use and thread count as `Memory` every `NWNX_PROFILER_MEMORY_INTERVAL` seconds.
 - Tweaks: added `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` so a player sitting on a seat can open and close their bags without standing up.
 - Tweaks: added `NWNX_TWEAKS_RESIST_ENERGY_STACKS_WITH_EPIC_ENERGY_RESISTANCE` to make Resist Energy feats stack with Epic Energy Resistance.
