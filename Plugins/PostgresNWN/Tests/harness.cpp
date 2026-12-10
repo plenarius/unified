@@ -7,7 +7,9 @@
 //   ping               exit 0 once Postgres takes connections
 //   ci                 every check that needs only Postgres (the fork's CI runs this)
 //   outage <seconds>   calls every 50 ms while the caller restarts Postgres; checks LOST, offline and RESTORED
-#include "Session.hpp"
+#include "Api.hpp"
+
+#include <dirent.h>
 
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -38,6 +40,18 @@ static std::string Env(const char* name, const char* def)
     return v && *v ? v : def;
 }
 
+static int ThreadCount()
+{
+    int n = 0;
+    if (DIR* d = opendir("/proc/self/task"))
+    {
+        while (dirent* e = readdir(d))
+            if (e->d_name[0] != '.') n++;
+        closedir(d);
+    }
+    return n;
+}
+
 static double MsSince(Clock::time_point t)
 {
     return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
@@ -63,6 +77,7 @@ struct Proxy
     int listenFd = -1;
     int port = 0;
     std::atomic<bool> frozen{false};
+    std::atomic<int> delayMs{0}; // each packet is held this long, each way: a slow network or a pooler's queue
     std::atomic<bool> stop{false};
     std::thread thread;
     std::string targetHost;
@@ -95,16 +110,19 @@ struct Proxy
         return fd;
     }
 
+    struct Held { Clock::time_point due; int to; std::string data; };
+
     void Run()
     {
         std::vector<std::pair<int, int>> pairs;
+        std::deque<Held> held;
         char buf[65536];
         while (!stop)
         {
             std::vector<pollfd> fds{ { listenFd, POLLIN, 0 } };
             if (!frozen)
                 for (auto& p : pairs) { fds.push_back({ p.first, POLLIN, 0 }); fds.push_back({ p.second, POLLIN, 0 }); }
-            poll(fds.data(), fds.size(), 20);
+            poll(fds.data(), fds.size(), held.empty() ? 20 : 2);
             if (fds[0].revents & POLLIN)
             {
                 int c = accept(listenFd, nullptr, nullptr);
@@ -123,10 +141,24 @@ struct Proxy
                 if (from < 0)
                     continue;
                 ssize_t n = read(from, buf, sizeof(buf));
-                if (n <= 0 || write(to, buf, n) != n)
+                if (n > 0)
                 {
-                    close(p.first); close(p.second); p.first = p.second = -1;
+                    held.push_back({ Clock::now() + std::chrono::milliseconds(delayMs.load()), to, std::string(buf, n) });
+                    continue;
                 }
+                const int a = p.first, b = p.second;
+                std::deque<Held> keepHeld;
+                for (auto& h : held) if (h.to != a && h.to != b) keepHeld.push_back(std::move(h));
+                held.swap(keepHeld);
+                close(a); close(b); p.first = p.second = -1;
+            }
+            // Packets leave in order once due (all are held equally long).
+            while (!held.empty() && held.front().due <= Clock::now())
+            {
+                auto& h = held.front();
+                if (write(h.to, h.data.data(), h.data.size()) != (ssize_t)h.data.size())
+                    std::printf("     [proxy] short write\n");
+                held.pop_front();
             }
             std::vector<std::pair<int, int>> keep;
             for (auto& p : pairs) if (p.first >= 0) keep.push_back(p);
@@ -356,6 +388,19 @@ static int RunCi()
         CHECK(hp.session->IsOnline(), "connects through the proxy");
         r = hp.session->Call("echo", "{}");
         CHECK(r.outcome == Outcome::Ok, "a call through the proxy");
+
+        // A slow network or pooler: 400 ms each way. Postgres's own timeout still arrives within the default slack,
+        // so it reads as a timeout and the connection stays.
+        proxy.delayMs = 400;
+        t = Clock::now();
+        r = hp.session->Call("sleep_ms", "{\"ms\":5000}");
+        ms = MsSince(t);
+        CHECK(r.outcome == Outcome::Timeout && r.error == "timeout", "400 ms each way: statement timeout is 'timeout' (%s, %.0f ms)", r.error.c_str(), ms);
+        CHECK(ms >= 2200, "...after the round trip: %.0f ms", ms);
+        CHECK(hp.lost == 0 && hp.session->IsOnline(), "...and the connection is kept (LOST %d)", hp.lost);
+        r = hp.session->Call("echo", "{\"slow\":1}");
+        CHECK(r.outcome == Outcome::Ok, "a normal call over the slow network: %s", r.error.c_str());
+        proxy.delayMs = 0;
         proxy.frozen = true;
         t = Clock::now();
         r = hp.session->Call("echo", big);
@@ -367,6 +412,57 @@ static int RunCi()
         proxy.frozen = false;
         CHECK(hp.WaitOnline(5000), "back online when the network is");
         hp.session->Stop();
+    }
+
+    // Opt-in: with neither HOST nor CONNINFO set, nothing starts and calls are offline.
+    {
+        const int before = ThreadCount();
+        std::string why;
+        bool posted = false;
+        auto none = StartSession([](const std::string&) { return std::optional<std::string>(); },
+            [&](std::function<void()>&&) { posted = true; }, [](bool, const std::string&, int64_t) {},
+            [](int, const std::string&) {}, why);
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        CHECK(none == nullptr && !why.empty(), "unconfigured: no session (%s)", why.c_str());
+        CHECK(ThreadCount() == before && !posted, "unconfigured: no thread started (%d before, %d after)", before, ThreadCount());
+        t = Clock::now();
+        auto jr = CallJson(none.get(), "echo", nlohmann::json::object());
+        ms = MsSince(t);
+        CHECK(jr.error == "offline" && jr.value.is_null() && ms < 50, "unconfigured: calls are offline at once (%.3f ms)", ms);
+
+        // The same path configured does start one thread: the check above can see one.
+        MainThread m;
+        auto some = StartSession([&](const std::string& key) -> std::optional<std::string> {
+                if (key == "HOST") return host;
+                if (key == "PORT") return port;
+                if (key == "USERNAME") return std::string("game_server");
+                if (key == "PASSWORD") return std::string("pa ss'w\"rd x");
+                if (key == "DATABASE") return Env("PGNWN_DB", "postgres");
+                return std::nullopt;
+            },
+            [&](std::function<void()>&& f) { m.Post(std::move(f)); }, [](bool, const std::string&, int64_t) {},
+            [](int, const std::string&) {}, why);
+        CHECK(some != nullptr && ThreadCount() == before + 1, "configured: one reconnect thread (%d)", ThreadCount() - before);
+
+        // An argument holding invalid UTF-8 is refused before sending, and counted.
+        for (int i = 0; i < 300 && some && !some->IsOnline(); i++)
+        {
+            m.Pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        CHECK(some && some->IsOnline(), "configured: online");
+        if (some)
+        {
+            nlohmann::json bad = { {"s", std::string("caf\xe9")} }; // cp1252 é, not UTF-8
+            jr = CallJson(some.get(), "echo", bad);
+            CHECK(jr.value.is_null() && jr.error.compare(0, 14, "bad argument: ") == 0, "invalid UTF-8: %s", jr.error.c_str());
+            CHECK(some->Stats().count("echo") && some->Stats().at("echo").calls == 1 && some->Stats().at("echo").errors == 1,
+                  "...counted as a call and an error");
+            jr = CallJson(some.get(), "echo", nlohmann::json{ {"s", "caf\xc3\xa9"} });
+            CHECK(jr.error.empty() && jr.value["s"] == "caf\xc3\xa9", "valid UTF-8 through CallJson");
+            CHECK(some->Stats().at("echo").calls == 2 && some->Stats().at("echo").errors == 1, "...counted as a call only");
+            some->Stop();
+        }
     }
 
     PQfinish(admin);

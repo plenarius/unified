@@ -1,6 +1,6 @@
 #include "nwnx.hpp"
 
-#include "Session.hpp"
+#include "Api.hpp"
 
 #include "API/CNWSModule.hpp"
 #include "API/JsonEngineStructure.hpp"
@@ -34,31 +34,9 @@ void Signal(const std::string& event, const std::string& key, const std::string&
 
 void Init()
 {
-    if (!Config::Get<std::string>("CONNINFO") && !Config::Get<std::string>("HOST"))
-    {
-        LOG_NOTICE("Neither NWNX_POSTGRESNWN_HOST nor NWNX_POSTGRESNWN_CONNINFO is set: not connecting, every call fails with 'offline'");
-        return;
-    }
-
-    PostgresNWN::Settings settings;
-    settings.params = PgConnect::BuildParams([](const std::string& key) { return Config::Get<std::string>(key); });
-    settings.schema = Config::Get<std::string>("SCHEMA", "api");
-    settings.timeoutMs = std::max(Config::Get<int>("TIMEOUT_MS", 1500), 1);
-    settings.lockTimeoutMs = std::max(Config::Get<int>("LOCK_TIMEOUT_MS", 500), 1);
-    settings.reconnectMaxMs = std::max(Config::Get<int>("RECONNECT_MAX_MS", 10000), 250);
-    settings.deadlineSlackMs = std::max(
-        Config::Get<int>("DEADLINE_SLACK_MS", PostgresNWN::DefaultDeadlineSlackMs(settings.timeoutMs)), 0);
-    PostgresNWN::ApplySessionOptions(settings, Config::Get<std::string>("APPLICATION_NAME", "nwserver"));
-
-    if (!PostgresNWN::Session::ValidName(settings.schema))
-    {
-        LOG_ERROR("NWNX_POSTGRESNWN_SCHEMA '%s' is not a plain lower-case name; every call fails with 'offline'",
-                  settings.schema);
-        return;
-    }
-
-    s_session = std::make_unique<PostgresNWN::Session>(
-        std::move(settings),
+    std::string why;
+    s_session = PostgresNWN::StartSession(
+        [](const std::string& key) { return Config::Get<std::string>(key); },
         [](std::function<void()>&& work) { Tasks::QueueOnMainThread(std::move(work)); },
         [](bool online, const std::string& reason, int64_t downtimeMs) {
             // A reconnect is handed over between scripts, so RESTORED fires as IsOnline() turns TRUE. A loss is found
@@ -77,8 +55,10 @@ void Init()
                 case 1: LOG_WARNING("%s", message); break;
                 default: LOG_NOTICE("%s", message); break;
             }
-        });
-    s_session->Start();
+        },
+        why);
+    if (!s_session)
+        LOG_NOTICE("Not connecting: %s; every call fails with 'offline'", why);
 }
 
 const auto s_init = (Init(), 0);
@@ -117,37 +97,13 @@ NWNX_EXPORT ArgumentStack Call(ArgumentStack&& args)
     const auto function = args.extract<std::string>();
     const auto argsJson = args.extract<JsonEngineStructure>();
 
-    if (!s_session)
-        return Failure("offline");
-
-    // NWScript json already holds UTF-8, so it goes to Postgres as it is. A string that isn't valid UTF-8 can't be.
-    std::string text;
-    try
+    auto result = PostgresNWN::CallJson(s_session.get(), function, argsJson.m_shared->m_json);
+    if (!result.error.empty())
     {
-        text = argsJson.m_shared->m_json.dump();
-    }
-    catch (const json::exception& e)
-    {
-        s_session->RecordRefused(function);
-        return Failure(std::string("bad argument: ") + e.what());
-    }
-    auto result = s_session->Call(function, text);
-
-    if (result.outcome != PostgresNWN::Outcome::Ok)
-    {
-        LOG_DEBUG("%s failed after %lld us: %s", function, (long long)result.micros, result.error);
+        LOG_DEBUG("%s failed: %s", function, result.error);
         return Failure(result.error);
     }
-    if (result.json.empty())
-        return JsonEngineStructure(json(), CExoString(""));
-
-    auto parsed = json::parse(result.json, nullptr, false);
-    if (parsed.is_discarded())
-    {
-        s_session->RecordBadResult(function);
-        return Failure("bad result: not json");
-    }
-    return JsonEngineStructure(std::move(parsed), CExoString(""));
+    return JsonEngineStructure(std::move(result.value), CExoString(""));
 }
 
 NWNX_EXPORT ArgumentStack IsOnline(ArgumentStack&&)
