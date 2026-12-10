@@ -139,7 +139,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Feat: Fixed removing an effect with two or more linked bonus feats that have feat modifiers leaving some of the bonus feats and their modifiers applied. Modifier removal now waits until the engine has finished removing the effect.
 - Player: `OpenInventory()` no longer opens the inventory of a target that isn't a creature, which crashed the server.
 - Core: Fixed codepage <-> UTF-8 conversion: cp1252 0x80-0x9F (€ ’ “ ” — … ™), cp1250/cp1251 characters above U+07FF, and U+0080-U+00FF on cp1250/cp1251 now convert correctly; malformed UTF-8 no longer corrupts the next character. Conversion is also several times faster.
-- Core: cp1252 conversion from UTF-8 reads U+0080-U+009F back as bytes 0x80-0x9F again, so text that older NWNX stored that way (e.g. ’ as U+0092 with `NWNX_SQL_USE_UTF8`) comes back intact instead of as `?`.
+- Core: cp1252 conversion from UTF-8 reads U+0080-U+009F back as bytes 0x80-0x9F again, so text that older NWNX stored that way (e.g. ’ as U+0092 with `NWNX_SQL_USE_UTF8`) comes back intact instead of as `?`. Genuine C1 control characters from other sources (HTTP, Redis) now become the cp1252 character with that byte too, e.g. U+0085 (NEL) becomes ….
 - Core: `NWNX_CORE_LOCALE` is now case-insensitive, accepts `cs` for Czech, and warns about unknown values.
 - HTTPClient: Fixed `RETRY_AFTER` missing from rate limited (429) responses that have no `Retry-After` header; it now falls back to common rate limit reset headers, or 5 seconds. A non-numeric `Retry-After` header no longer throws.
 - HTTPClient: Fixed the warning for a failed request sent during shutdown logging the request body as the host and the path as the status code.

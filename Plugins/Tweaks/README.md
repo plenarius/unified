@@ -160,4 +160,6 @@ The skill check message only has room for a DC up to 127 and a skill modifier fr
 
 The engine stores text as cp1252 and converts it to UTF-8 for json. The conversion to UTF-8 is correct, but the way back treats cp1252 as Latin-1: a character above U+00FF becomes `?`. That loses 27 characters cp1252 has at 0x80-0x9F, including ’ “ ” – — € and …. Everything that reads text from json is affected: JsonGetString(), JsonToObject() and NUI binds (JsonDump() escapes them and is not affected).
 
-The engine converts both ways correctly when the module has an `encoding.2da`. This tweak gives the engine the cp1252 table whenever there is no `encoding.2da` and the server's locale is cp1252. A module's own `encoding.2da` still takes precedence.
+The engine converts both ways correctly when the module has an `encoding.2da`. This tweak gives the engine the cp1252 table whenever there is no `encoding.2da` and the server's locale is cp1252. A module's own `encoding.2da` still takes precedence. The server log says which one is in use after each module load.
+
+Without the tweak, U+0080-U+009F come back as bytes 0x80-0x9F, and some tools write ’ as U+0092. With the tweak, they still come back as those bytes.
