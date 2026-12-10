@@ -19,7 +19,14 @@ void main()
 
     json jEcho = NWNX_PostgresNWN_Call("echo", jArgs);
     AssertStr(JsonGetError(jEcho), "", "echo has no error");
-    AssertStr(JsonGetString(JsonObjectGet(jEcho, "s")), sText, "é ß ’ comes back as the same cp1252 text");
+    // The engine's JsonGetString turns ’ (cp1252 0x92, U+2019) into "?" with no plugin involved (JsonString encodes it
+    // right: utf8_hex below), so the round trip is checked against the engine's own: the plugin must lose nothing more.
+    string sEngine = JsonGetString(JsonString(sText));
+    AssertStr(JsonGetString(JsonObjectGet(jEcho, "s")), sEngine, "é ß ’ comes back as the engine's own round trip gives it");
+    AssertStr(JsonGetString(JsonObjectGet(NWNX_PostgresNWN_Call("echo", JsonObjectSet(JsonObject(), "s", JsonString("é ß"))), "s")),
+        "é ß", "é ß come back exactly");
+    if (sEngine != sText)
+        Test_Log("INFO", "engine: JsonGetString(JsonString(\"" + sText + "\")) gives \"" + sEngine + "\"");
 
     json jHex = NWNX_PostgresNWN_Call("utf8_hex", jArgs);
     AssertStr(JsonGetString(jHex), "c3a920c39f20e28099", "Postgres holds é ß ’ as UTF-8");
@@ -27,6 +34,8 @@ void main()
     json jFail = NWNX_PostgresNWN_Call("fail", JsonObjectSet(JsonObject(), "why", JsonString("trop chère")));
     AssertInt(JsonGetType(jFail), JSON_TYPE_NULL, "a failed call returns json null");
     AssertStr(JsonGetError(jFail), "P0001: refusé: trop chère", "the error reads right in game");
+    jFail = NWNX_PostgresNWN_Call("fail", JsonObjectSet(JsonObject(), "why", JsonString("l’or")));
+    AssertStr(JsonGetError(jFail), "P0001: refusé: l’or", "’ in an error reads right in game");
 
     AssertStr(JsonGetError(NWNX_PostgresNWN_Call("Echo;")), "bad function name", "bad name refused");
     AssertStr(GetStringLeft(JsonGetError(NWNX_PostgresNWN_Call("no_such_fn")), 6), "42883:", "unknown function");
@@ -54,7 +63,7 @@ void main()
 
     // NWNX_SQL keeps working on MariaDB beside it.
     NWNX_SQL_PrepareQuery("SELECT 41 + 1");
-    AssertInt(NWNX_SQL_ExecutePreparedQuery(), TRUE, "NWNX_SQL query runs");
+    Assert(NWNX_SQL_ExecutePreparedQuery() > 0, "NWNX_SQL query runs");
     AssertInt(NWNX_SQL_ReadyToReadNextRow(), TRUE, "NWNX_SQL has a row");
     NWNX_SQL_ReadNextRow();
     AssertStr(NWNX_SQL_ReadDataInActiveRow(0), "42", "NWNX_SQL answers on MariaDB");

@@ -14,16 +14,13 @@ namespace {
 
 std::unique_ptr<PostgresNWN::Session> s_session;
 
-// Queued, so a loss found inside Call() runs its event scripts after the calling script, not nested in it.
 void Signal(const std::string& event, const std::string& key, const std::string& value)
 {
-    Tasks::QueueOnMainThread([event, key, value]() {
-        auto* module = Utils::GetModule();
-        if (!module)
-            return;
-        MessageBus::Broadcast("NWNX_EVENT_PUSH_EVENT_DATA", {key, value});
-        MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT", {event, Utils::ObjectIDToString(module->m_idSelf)});
-    });
+    auto* module = Utils::GetModule();
+    if (!module)
+        return;
+    MessageBus::Broadcast("NWNX_EVENT_PUSH_EVENT_DATA", {key, value});
+    MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT", {event, Utils::ObjectIDToString(module->m_idSelf)});
 }
 
 void Init()
@@ -47,10 +44,14 @@ void Init()
         std::move(settings),
         [](std::function<void()>&& work) { Tasks::QueueOnMainThread(std::move(work)); },
         [](bool online, const std::string& reason, int64_t downtimeMs) {
+            // A reconnect is handed over between scripts, so RESTORED fires as IsOnline() turns TRUE. A loss is found
+            // inside Call(): LOST waits until the calling script is done, so its handlers don't run nested in it.
             if (online)
                 Signal("NWNX_ON_POSTGRESNWN_CONNECTION_RESTORED", "DOWNTIME_MS", std::to_string(downtimeMs));
             else
-                Signal("NWNX_ON_POSTGRESNWN_CONNECTION_LOST", "REASON", String::FromUTF8(reason));
+                Tasks::QueueOnMainThread([reason = String::FromUTF8(reason)]() {
+                    Signal("NWNX_ON_POSTGRESNWN_CONNECTION_LOST", "REASON", reason);
+                });
         },
         [](int level, const std::string& message) {
             switch (level)
