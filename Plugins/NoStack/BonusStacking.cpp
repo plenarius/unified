@@ -591,6 +591,9 @@ static CExoArrayList<CGameEffect*>* CNWSCreature__GetFilteredEffectList(CExoArra
                 bEqual = pOther->GetInteger(n) == pEffect->GetInteger(n);
             if (!bEqual || (pOther->m_nSpellId != ~0u && pEffect->m_nSpellId != ~0u && pOther->m_nSpellId != pEffect->m_nSpellId))
                 continue;
+            // Combat adds every misc-slot effect without a spell id (GetTotalDamageBonus AddMisc), so the sheet lists each.
+            if (pEffect->GetInteger(5) == 0 && (pEffect->m_nSpellId == ~0u || pOther->m_nSpellId != pEffect->m_nSpellId))
+                continue;
 
             if (pDamageTable && GetRank(pEffect) > GetRank(pOther))
                 pList->element[j] = pEffect;
@@ -602,8 +605,12 @@ static CExoArrayList<CGameEffect*>* CNWSCreature__GetFilteredEffectList(CExoArra
 
         if (pList->num == pList->array_size)
         {
-            pList->array_size = pList->array_size ? pList->array_size * 2 : 16;
-            pList->element = static_cast<CGameEffect**>(realloc(pList->element, pList->array_size * sizeof(CGameEffect*)));
+            const int32_t nSize = pList->array_size ? pList->array_size * 2 : 16;
+            auto **pGrown = static_cast<CGameEffect**>(realloc(pList->element, nSize * sizeof(CGameEffect*)));
+            if (!pGrown)
+                break; // out of memory: list what fits
+            pList->element = pGrown;
+            pList->array_size = nSize;
         }
         pList->element[pList->num++] = pEffect;
         s_mergeable.push_back(bMergeable);
