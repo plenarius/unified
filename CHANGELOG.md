@@ -22,6 +22,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH` which fixes a server crash when an open inventory panel's owner is not (or no longer) a creature.
 - Tweaks: added `NWNX_TWEAKS_FIX_AOE_JUMP_WITHOUT_AREA_CRASH` which fixes a server crash when a creature jumps to another area while linked to an area of effect that is in no area.
 - Tweaks: added `NWNX_TWEAKS_FIX_TAKE_GOLD_NO_CALLER_CRASH` to make TakeGoldFromCreature() do nothing, instead of crashing the server, when OBJECT_SELF no longer exists.
+- Tweaks: added `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` so ’ “ ” € … and the rest of cp1252 0x80-0x9F survive the engine's UTF-8 conversion (JsonGetString(), JsonToObject(), NUI) instead of becoming `?`.
 - Tweaks: added `NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY` to show skill checks with a DC over 127 with the real DC in the combat log.
 - Events: Added events `NWNX_ON_ABILITY_CHANGE_{BEFORE|AFTER}` which fire when an ability of a player changes.
 - Events: Added `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE` messagebus message as a wrapper for the `InitOnFirstSubscribe` function. Broadcasts `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE_CALLBACK` message when a registered event gets subscribed to.
@@ -138,6 +139,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Feat: Fixed removing an effect with two or more linked bonus feats that have feat modifiers leaving some of the bonus feats and their modifiers applied. Modifier removal now waits until the engine has finished removing the effect.
 - Player: `OpenInventory()` no longer opens the inventory of a target that isn't a creature, which crashed the server.
 - Core: Fixed codepage <-> UTF-8 conversion: cp1252 0x80-0x9F (€ ’ “ ” — … ™), cp1250/cp1251 characters above U+07FF, and U+0080-U+00FF on cp1250/cp1251 now convert correctly; malformed UTF-8 no longer corrupts the next character. Conversion is also several times faster.
+- Core: cp1252 conversion from UTF-8 reads U+0080-U+009F back as bytes 0x80-0x9F again, so text that older NWNX stored that way (e.g. ’ as U+0092 with `NWNX_SQL_USE_UTF8`) comes back intact instead of as `?`.
 - Core: `NWNX_CORE_LOCALE` is now case-insensitive, accepts `cs` for Czech, and warns about unknown values.
 - HTTPClient: Fixed `RETRY_AFTER` missing from rate limited (429) responses that have no `Retry-After` header; it now falls back to common rate limit reset headers, or 5 seconds. A non-numeric `Retry-After` header no longer throws.
 - HTTPClient: Fixed the warning for a failed request sent during shutdown logging the request body as the host and the path as the status code.

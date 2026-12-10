@@ -66,6 +66,7 @@ Tweaks stuff. See below.
 | `NWNX_TWEAKS_FIX_AOE_JUMP_WITHOUT_AREA_CRASH` | true or false | A creature jumping to another area while linked to an area of effect that is in no area no longer crashes the server. |
 | `NWNX_TWEAKS_FIX_ITEM_PROPERTY_REMOVED_STALE_EFFECTS` | true or false | Removing an item property (e.g. unequipping a True Seeing or darkvision item while Darkness has left an inactive blindness) no longer frees one of its effects twice, which crashes the server. |
 | `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` | true or false | A player sitting on a seat can open and close the bags they carry without standing up. Not while paralysed, stunned, asleep, petrified or uncommandable. |
+| `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` | true or false | UTF-8 is converted to the whole cp1252 codepage, so ’ “ ” € … and the rest of 0x80-0x9F survive JsonString() -> JsonGetString(), JsonToObject() and NUI text instead of becoming `?`. See [here](https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_fix_cp1252_from_utf8). |
 
 ## Environment variable values
 
@@ -154,3 +155,9 @@ Warning: This tweak will disable savegame characters getting sent to the client.
 ## NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY
 
 The skill check message only has room for a DC up to 127 and a skill modifier from -128 to 127, so a lock or trap with DC 200 shows as DC 72 in the combat log. The check itself uses the real values. With this tweak, a skill check that doesn't fit is sent as feedback text built from the same TLK strings and name colours as the client's line, with the real numbers. All other skill checks are unchanged, and the Feedback plugin can still hide them.
+
+## NWNX_TWEAKS_FIX_CP1252_FROM_UTF8
+
+The engine stores text as cp1252 and converts it to UTF-8 for json. The conversion to UTF-8 is correct, but the way back treats cp1252 as Latin-1: a character above U+00FF becomes `?`. That loses 27 characters cp1252 has at 0x80-0x9F, including ’ “ ” – — € and …. Everything that reads text from json is affected: JsonGetString(), JsonToObject() and NUI binds (JsonDump() escapes them and is not affected).
+
+The engine converts both ways correctly when the module has an `encoding.2da`. This tweak gives the engine the cp1252 table whenever there is no `encoding.2da` and the server's locale is cp1252. A module's own `encoding.2da` still takes precedence.

@@ -11,6 +11,7 @@ add_plugin(Tweaks
     "DisableQuicksave.cpp"
     "DisplayNumAttacksOverrideInCharacterSheet.cpp"
     "FixAoEJumpWithoutAreaCrash.cpp"
+    "FixCp1252FromUTF8.cpp"
     "FixArmorDexBonusUnderOne.cpp"
     "FastItemRepositoryFindPosition.cpp"
     "FixDispelEffectLevels.cpp"

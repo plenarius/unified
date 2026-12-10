@@ -156,7 +156,16 @@ static constexpr Codepage MakeCodepage(const std::array<uint16_t, 128>& table)
     return codepage;
 }
 
-static constexpr Codepage s_codepages[] = { MakeCodepage(s_cp1250), MakeCodepage(s_cp1251), MakeCodepage(s_cp1252) };
+// Older NWNX wrote cp1252 0x80-0x9F as U+0080-U+009F (’ as U+0092), so read those back as the same byte.
+static constexpr Codepage MakeCp1252()
+{
+    Codepage codepage = MakeCodepage(s_cp1252);
+    for (uint32_t cp = 0x80; cp < 0xA0; cp++)
+        codepage.fromUnicode[cp] = static_cast<uint8_t>(cp);
+    return codepage;
+}
+
+static constexpr Codepage s_codepages[] = { MakeCodepage(s_cp1250), MakeCodepage(s_cp1251), MakeCp1252() };
 
 static const Codepage* GetCodepage(Locale locale)
 {
@@ -173,6 +182,16 @@ const std::array<UTF8Char, 128>& CodepageToUTF8(Locale locale)
 {
     const Codepage* codepage = GetCodepage(locale == Default ? GetDefaultLocale() : locale);
     return (codepage ? *codepage : s_codepages[2]).toUTF8;
+}
+
+const std::array<uint16_t, 128>& CodepageToUnicode(Locale locale)
+{
+    switch (locale == Default ? GetDefaultLocale() : locale)
+    {
+        case cp1250: return s_cp1250;
+        case cp1251: return s_cp1251;
+        default:     return s_cp1252;
+    }
 }
 
 static uint8_t FromUnicode(const Codepage& codepage, uint32_t cp)

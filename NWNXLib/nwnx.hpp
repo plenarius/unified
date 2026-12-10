@@ -180,6 +180,8 @@ namespace String
     };
     // The UTF-8 of bytes 0x80-0xFF in a codepage (cp1252 if unknown); undefined bytes map to their C1 controls.
     const std::array<UTF8Char, 128>& CodepageToUTF8(Locale locale);
+    // The Unicode code points of bytes 0x80-0xFF in a codepage (cp1252 if unknown).
+    const std::array<uint16_t, 128>& CodepageToUnicode(Locale locale);
 
     std::string ToBase64(const std::vector<uint8_t>& in);
     std::vector<uint8_t> FromBase64(const std::string &in);
