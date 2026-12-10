@@ -84,3 +84,5 @@ filters, damage immunity and resistance (applied once to each damage type's tota
 again per multiplier), maximized damage and the damage bonus limit work as in the engine. Spell damage bonuses
 (`EffectDamageIncrease`) already add and are unchanged.
 The character sheet lists the weapon damage bonuses the same way: the highest enhancement and every other bonus.
+It also lists every `EffectDamageIncrease` without a spell id on its own, as combat adds them; the engine's sheet showed
+only the highest.
