@@ -18,6 +18,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FAST_ITEM_REPOSITORY_FIND_POSITION` to find a free inventory spot in linear instead of quadratic time, which speeds up filling stores and large containers.
 - Tweaks: added `NWNX_TWEAKS_FIX_GRID_SEARCH_OUT_OF_BOUNDS` to keep the grid pathfinder (CNWSArea::PlotGridPath) from writing a searched mark outside its array, a heap overflow that crashes the server later, elsewhere.
 - Tweaks: added `NWNX_TWEAKS_FIX_NUI_EVENT_CRASH` which fixes a server crash when a NUI event holds invalid UTF-8.
+- Tweaks: added `NWNX_TWEAKS_FIX_MESSAGE_STRING_LENGTH` which fixes a server crash when a string in a client message is longer than the message.
 - Tweaks: added `NWNX_TWEAKS_FIX_SPLIT_ITEM_IN_FOREIGN_CONTAINER` which refuses to split a stack inside a container owned by another object, as the engine puts the new stack in the wrong inventory, and refuses splits of items with no owner.
 - Tweaks: added `NWNX_TWEAKS_FIX_STALE_ITEMS_IN_ITEM_REPOSITORY` which fixes a server crash when an inventory holds an item ID that no longer resolves to an item.
 - Tweaks: added `NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH` which fixes a server crash when an open inventory panel's owner is not (or no longer) a creature.
@@ -111,6 +112,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- Events: client message reads stop at the end of the message; the `NWNX_ON_CLIENT_SET_DEVICE_PROPERTY_*` events report the property name lowercased, as the game stores it, and don't fire for a message without a whole property name.
 - SQL: the Postgres target no longer crashes on an unset `NWNX_SQL_USERNAME` or `NWNX_SQL_PASSWORD`, takes passwords with spaces or quotes, and has a connect timeout (`NWNX_SQL_CONNECT_TIMEOUT`, default 2 s) and TCP keepalives. It also reads `NWNX_SQL_CONNINFO`, a libpq connection string.
 - Redis: a Redis that stops answering no longer freezes the server: commands time out after `NWNX_REDIS_COMMAND_TIMEOUT_MS` (then fail at once for `NWNX_REDIS_FAILFAST_MS`), new connections are limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and pubsub messages waiting for the main thread are capped by `NWNX_REDIS_PUBSUB_QUEUE_MAX`.
 - Optimizations: `CACHE_SCRIPTS` and `CACHE_SCRIPT_CHUNKS` key their caches by script name and chunk text instead of a 32-bit hash, so two names can no longer run each other's code, and drop cached scripts when ResMan's sources change (folders, haks, NWSync, overrides, compiler writes, files changed in a folder).

@@ -20,6 +20,7 @@ add_plugin(Tweaks
     "FixItemPropertyRemovedStaleEffects.cpp"
     "OpenBagsWhileSitting.cpp"
     "FixNuiEventCrash.cpp"
+    "FixMessageStringLength.cpp"
     "FixSkillCheckDisplay.cpp"
     "FixSplitItemInForeignContainer.cpp"
     "FixStaleItemsInItemRepository.cpp"
