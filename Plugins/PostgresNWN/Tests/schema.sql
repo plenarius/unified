@@ -8,8 +8,9 @@ END $$;
 ALTER ROLE game_server PASSWORD 'pa ss''w"rd x';
 REVOKE ALL ON SCHEMA public FROM game_server;
 CREATE SCHEMA api;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA api FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES IN SCHEMA api REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+-- Functions are executable by PUBLIC when created. Only the global form of this default takes that away: an
+-- IN SCHEMA default can add grants but never remove the global one, so it changes nothing.
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 GRANT USAGE ON SCHEMA api TO game_server;
 
 CREATE FUNCTION api.echo(args jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT args $$;
@@ -34,3 +35,6 @@ CREATE FUNCTION api.test_kill_self(args jsonb) RETURNS jsonb LANGUAGE plpgsql AS
 $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$;
 
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA api TO game_server;
+
+-- Created after the grants: the game role may not call it.
+CREATE FUNCTION api.not_granted(args jsonb) RETURNS jsonb LANGUAGE sql AS $$ SELECT args $$;

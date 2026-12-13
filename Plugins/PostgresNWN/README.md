@@ -47,7 +47,24 @@ A call waits for its result on the main thread, so keep functions short. On fail
 
 NWScript json holds UTF-8, so text reaches Postgres exactly; error messages are converted to the game's code page.
 The game's own `JsonGetString()` turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into `?`
-on the way back, whatever the plugin does; accented letters come back fine.
+on the way back, whatever the plugin does, unless `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` is on; accented letters
+come back fine.
+
+## Permissions
+
+Postgres lets PUBLIC, so every role, execute a new function. Take that away with the global default, for the role
+that will own the functions, before creating any:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE fn_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA api FROM PUBLIC;  -- the ones that already exist
+GRANT USAGE ON SCHEMA api TO game_server;
+GRANT EXECUTE ON FUNCTION api.bank_deposit(jsonb) TO game_server;  -- each function the game may call
+```
+
+`ALTER DEFAULT PRIVILEGES IN SCHEMA api REVOKE ... FROM PUBLIC` looks the same but does nothing: a per-schema default
+can only add grants to the global one. With it, a function added later (an admin or import function in `api`) is
+callable by the game's role. `Tests/schema.sql` checks this with a function it never grants.
 
 ## Failing closed
 

@@ -318,6 +318,9 @@ static int RunCi()
     r = h.session->Call("no_such_function", "{}");
     CHECK(r.outcome == Outcome::Server && r.error.compare(0, 5, "42883") == 0, "unknown function is 42883: %s", r.error.c_str());
 
+    r = h.session->Call("not_granted", "{}");
+    CHECK(r.outcome == Outcome::Server && r.error.compare(0, 5, "42501") == 0, "a function without a grant is 42501: %s", r.error.c_str());
+
     r = h.session->Call("Echo; drop", "{}");
     CHECK(r.outcome == Outcome::BadName && r.error == "bad function name", "bad name refused: %s", r.error.c_str());
 
