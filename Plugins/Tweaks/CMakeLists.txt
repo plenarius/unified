@@ -21,6 +21,7 @@ add_plugin(Tweaks
     "OpenBagsWhileSitting.cpp"
     "FixNuiEventCrash.cpp"
     "FixMessageStringLength.cpp"
+    "FixSanctuaryTurnedHostile.cpp"
     "FixSkillCheckDisplay.cpp"
     "FixSplitItemInForeignContainer.cpp"
     "FixStaleItemsInItemRepository.cpp"
