@@ -178,3 +178,12 @@ export NWNX_SQL_CHARACTER_SET=WIN1252
 ```
 
 (see https://www.postgresql.org/docs/current/multibyte.html for list)
+
+## Transactions and reconnects
+
+A dropped connection takes its open transaction with it: the server rolls it back. When the plugin reconnects with a
+transaction open, it refuses every statement until the script sends `ROLLBACK` (which succeeds) or `COMMIT` (which
+fails), so the rest of the transaction can't commit piece by piece. `NWNX_SQL_GetTransactionLost()` tells a script
+its transaction is gone. A script that ends without either is let go at the end of the server frame.
+
+Tests against real servers: `Plugins/SQL/Tests/run.sh` (build the `SqlTxHarness` target first).

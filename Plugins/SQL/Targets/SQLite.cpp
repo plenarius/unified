@@ -14,6 +14,7 @@ SQLite::SQLite()
     m_stmt = nullptr;
     m_lastError = "";
     m_paramCount = 0;
+    m_dbConn = nullptr;
 }
 
 SQLite::~SQLite()
@@ -34,6 +35,15 @@ void SQLite::Connect()
     // Save the database file to UserDirectory/database
     static std::string dbPath = Globals::ExoBase()->m_sUserDirectory.CStr() + std::string("/database/")
             + m_dbName + std::string(".sqlite3nwnxee");
+
+    // A reconnect replaces the old handle: left open, it would keep its transaction and the write lock.
+    if (m_dbConn)
+    {
+        sqlite3_finalize(m_stmt);
+        m_stmt = nullptr;
+        sqlite3_close_v2(m_dbConn);
+        m_dbConn = nullptr;
+    }
 
     if (sqlite3_open(dbPath.c_str(), &m_dbConn))
     {
@@ -222,6 +232,11 @@ void SQLite::DestroyPreparedQuery()
     // Force deallocation
     std::vector<std::optional<std::string>>().swap(m_paramValues);
     m_paramCount = 0;
+}
+
+std::optional<bool> SQLite::InTransaction()
+{
+    return m_dbConn && !sqlite3_get_autocommit(m_dbConn);
 }
 
 }

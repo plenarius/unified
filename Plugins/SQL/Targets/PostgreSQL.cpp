@@ -323,5 +323,16 @@ void PostgreSQL::DestroyPreparedQuery()
     s_nextQueryBinaryResults = false;
 }
 
+
+std::optional<bool> PostgreSQL::InTransaction()
+{
+    switch (PQtransactionStatus(m_conn))
+    {
+        case PQTRANS_IDLE:    return false;
+        case PQTRANS_UNKNOWN: return std::nullopt; // the connection is bad
+        default:              return true;         // INTRANS, INERROR, ACTIVE
+    }
+}
+
 }
 #endif

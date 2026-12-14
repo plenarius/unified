@@ -89,6 +89,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Encounter: Set{Min|Max}NumSpawned()
 - Log: Debug(), Info(), Notice(), Warning(), Error(), Write(), IsEnabled(), Bind(), Unbind(), GetBindings(), SetLogger(), SetGlobal(), Rotate()
 - Creature: SetItemVisibleWhileCasting()
+- SQL: GetTransactionLost()
 
 ### Changed
 - Creature: added a `bypass` parameter to `LevelUp()` to skip class prerequisites, alignment restrictions or all class requirements.
@@ -113,6 +114,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until `ROLLBACK` (succeeds) or `COMMIT` (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.
 - Events: client message reads stop at the end of the message; the `NWNX_ON_CLIENT_SET_DEVICE_PROPERTY_*` events report the property name lowercased, as the game stores it, and don't fire for a message without a whole property name.
 - SQL: the Postgres target no longer crashes on an unset `NWNX_SQL_USERNAME` or `NWNX_SQL_PASSWORD`, takes passwords with spaces or quotes, and has a connect timeout (`NWNX_SQL_CONNECT_TIMEOUT`, default 2 s) and TCP keepalives. It also reads `NWNX_SQL_CONNINFO`, a libpq connection string.
 - Redis: a Redis that stops answering no longer freezes the server: commands time out after `NWNX_REDIS_COMMAND_TIMEOUT_MS` (then fail at once for `NWNX_REDIS_FAILFAST_MS`), new connections are limited by `NWNX_REDIS_CONNECT_TIMEOUT_MS`, and pubsub messages waiting for the main thread are capped by `NWNX_REDIS_PUBSUB_QUEUE_MAX`.

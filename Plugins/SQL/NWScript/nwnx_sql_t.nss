@@ -243,6 +243,8 @@ void main()
         NWNX_Tests_Report("NWNX_SQL", "ReadFullObject", obj == OBJECT_INVALID);
     }
 
+    NWNX_Tests_Report("NWNX_SQL", "GetTransactionLost", !NWNX_SQL_GetTransactionLost());
+
     cleanup();
     WriteTimestampedLogEntry("Testing database " + db_type + " complete.");
     WriteTimestampedLogEntry("NWNX_SQL unit tests end.");

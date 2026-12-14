@@ -111,6 +111,13 @@ int NWNX_SQL_GetPreparedQueryParamCount();
 /// @note This is ONLY needed on PostgreSQL, and ONLY if you want to deserialize raw bytea in NWNX_SQL_ReadFullObjectInActiveRow with base64=FALSE.
 void NWNX_SQL_PostgreSQL_SetNextQueryResultsBinaryMode();
 
+/// @brief Whether the open transaction was lost to a dropped database connection.
+/// @remark The server rolled it back. Until the script sends ROLLBACK (which succeeds) or COMMIT (which fails),
+/// every other statement fails, so none of them commits on its own. A script that ends without either is let go
+/// at the end of the server's frame.
+/// @return TRUE if the transaction is lost and not yet ended.
+int NWNX_SQL_GetTransactionLost();
+
 /// @}
 
 int NWNX_SQL_PrepareQuery(string query)
@@ -246,4 +253,10 @@ int NWNX_SQL_GetPreparedQueryParamCount()
 void NWNX_SQL_PostgreSQL_SetNextQueryResultsBinaryMode()
 {
     NWNXCall(NWNX_SQL, "PostgreSQL_SetNextQueryResultsBinaryMode");
+}
+
+int NWNX_SQL_GetTransactionLost()
+{
+    NWNXCall(NWNX_SQL, "GetTransactionLost");
+    return NWNXPopInt();
 }

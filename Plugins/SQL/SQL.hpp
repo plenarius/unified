@@ -2,6 +2,7 @@
 
 #include "nwnx.hpp"
 #include "Targets/ITarget.hpp"
+#include "TxGuard.hpp"
 
 #include <memory>
 
@@ -32,6 +33,7 @@ public:
     ArgumentStack DestroyPreparedQuery          (ArgumentStack&& args);
     ArgumentStack GetLastError                  (ArgumentStack&& args);
     ArgumentStack GetPreparedQueryParamCount    (ArgumentStack&& args);
+    ArgumentStack GetTransactionLost            (ArgumentStack&& args);
 
     ITarget* GetTarget() { return m_target.get(); }
 
@@ -50,6 +52,8 @@ private:
     bool m_queryPrepared;
     bool m_utf8;
     std::string m_databaseType;
+    TxGuard m_tx;
+    std::string m_txError;
 };
 
 }
