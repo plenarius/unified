@@ -1,5 +1,8 @@
 var NAVTREEINDEX20 =
 {
+"structNWNX__Area__TileInfo.html#af58eb65e41d9b1cec04ba3af9ff11025":[0,6,2,1],
+"structNWNX__Creature__MemorisedSpell.html":[3,2],
+"structNWNX__Creature__MemorisedSpell.html#a3d9cd596f9cd780ae69f4a497a90a335":[3,2,2],
 "structNWNX__Creature__MemorisedSpell.html#aa08e4d7e4f0f2b8b8c639e152670329a":[3,2,0],
 "structNWNX__Creature__MemorisedSpell.html#aa4c41f82a0cc4321ef229bf99d9e303b":[3,2,3],
 "structNWNX__Creature__MemorisedSpell.html#adc7177afc73856b1ac6b2481c250418b":[3,2,1],
@@ -246,8 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Tileset__CustomTileData.html#a031372788579109aea15190cc9f669e1":[0,48,6,3],
 "structNWNX__Tileset__CustomTileData.html#a03d7816f7820a8a5ce99e487c490da55":[0,48,6,2],
 "structNWNX__Tileset__CustomTileData.html#a1aed6d385d1dabe3ebd93d34db2b471b":[0,48,6,4],
-"structNWNX__Tileset__CustomTileData.html#a1bee0e1c334d3b979be6aca7649c7151":[0,48,6,0],
-"structNWNX__Tileset__CustomTileData.html#a30505568a8b8de5ae31632768738ff65":[0,48,6,1],
-"structNWNX__Tileset__CustomTileData.html#a72f43f39bfe435c2271885f34db1478d":[0,48,6,9],
-"structNWNX__Tileset__CustomTileData.html#a800fec1c59fd92234fa6d7cf4e4b3964":[0,48,6,8]
+"structNWNX__Tileset__CustomTileData.html#a1bee0e1c334d3b979be6aca7649c7151":[0,48,6,0]
 };

@@ -193,6 +193,7 @@ New NWScript Functions</h4>
 <li>Encounter: Set{Min|Max}NumSpawned()</li>
 <li>Log: Debug(), Info(), Notice(), Warning(), Error(), Write(), IsEnabled(), Bind(), Unbind(), GetBindings(), SetLogger(), SetGlobal(), Rotate()</li>
 <li>Creature: SetItemVisibleWhileCasting()</li>
+<li>SQL: GetTransactionLost()</li>
 </ul>
 <h2><a class="anchor" id="autotoc_md14"></a>
 Changed</h2>
@@ -225,6 +226,7 @@ Removed</h2>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Fixed</h2>
 <ul>
+<li>SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until <code>ROLLBACK</code> (succeeds) or <code>COMMIT</code> (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.</li>
 <li>Events: client message reads stop at the end of the message; the <code>NWNX_ON_CLIENT_SET_DEVICE_PROPERTY_*</code> events report the property name lowercased, as the game stores it, and don't fire for a message without a whole property name.</li>
 <li>SQL: the Postgres target no longer crashes on an unset <code>NWNX_SQL_USERNAME</code> or <code>NWNX_SQL_PASSWORD</code>, takes passwords with spaces or quotes, and has a connect timeout (<code>NWNX_SQL_CONNECT_TIMEOUT</code>, default 2 s) and TCP keepalives. It also reads <code>NWNX_SQL_CONNINFO</code>, a libpq connection string.</li>
 <li>Redis: a Redis that stops answering no longer freezes the server: commands time out after <code>NWNX_REDIS_COMMAND_TIMEOUT_MS</code> (then fail at once for <code>NWNX_REDIS_FAILFAST_MS</code>), new connections are limited by <code>NWNX_REDIS_CONNECT_TIMEOUT_MS</code>, and pubsub messages waiting for the main thread are capped by <code>NWNX_REDIS_PUBSUB_QUEUE_MAX</code>.</li>
@@ -1819,7 +1821,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sun Dec 13 2026 21:50:28 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Dec 14 2026 13:19:19 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

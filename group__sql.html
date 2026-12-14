@@ -196,7 +196,11 @@ NWNX_SQL_CHARACTER_SET</h3>
 <div class="line">export NWNX_SQL_CHARACTER_SET=cp1251</div>
 </div><!-- fragment --><p><b>Examples (PostgreSQL)</b></p>
 <div class="fragment"><div class="line">export NWNX_SQL_CHARACTER_SET=WIN1252</div>
-</div><!-- fragment --><p>(see <a href="https://www.postgresql.org/docs/current/multibyte.html">https://www.postgresql.org/docs/current/multibyte.html</a> for list) </p>
+</div><!-- fragment --><p>(see <a href="https://www.postgresql.org/docs/current/multibyte.html">https://www.postgresql.org/docs/current/multibyte.html</a> for list)</p>
+<h2><a class="anchor" id="autotoc_md725"></a>
+Transactions and reconnects</h2>
+<p>A dropped connection takes its open transaction with it: the server rolls it back. When the plugin reconnects with a transaction open, it refuses every statement until the script sends <code>ROLLBACK</code> (which succeeds) or <code>COMMIT</code> (which fails), so the rest of the transaction can't commit piece by piece. <code><a class="el" href="group__sql.html#ga858d609acb0cddada24062b4920c11c8" title="Whether the open transaction was lost to a dropped database connection.">NWNX_SQL_GetTransactionLost()</a></code> tells a script its transaction is gone. A script that ends without either is let go at the end of the server frame.</p>
+<p>Tests against real servers: <code>Plugins/SQL/Tests/run.sh</code> (build the <code>SqlTxHarness</code> target first). </p>
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
@@ -261,6 +265,9 @@ Functions</h2></td></tr>
 <tr class="memitem:gace46d42e89cb992a5f6b8f0d8b6fd6c4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__sql.html#gace46d42e89cb992a5f6b8f0d8b6fd6c4">NWNX_SQL_PostgreSQL_SetNextQueryResultsBinaryMode</a> ()</td></tr>
 <tr class="memdesc:gace46d42e89cb992a5f6b8f0d8b6fd6c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the next query to return full binary results <b>ON THE FIRST COLUMN ONLY</b>.  <a href="group__sql.html#gace46d42e89cb992a5f6b8f0d8b6fd6c4">More...</a><br /></td></tr>
 <tr class="separator:gace46d42e89cb992a5f6b8f0d8b6fd6c4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga858d609acb0cddada24062b4920c11c8"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__sql.html#ga858d609acb0cddada24062b4920c11c8">NWNX_SQL_GetTransactionLost</a> ()</td></tr>
+<tr class="memdesc:ga858d609acb0cddada24062b4920c11c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the open transaction was lost to a dropped database connection.  <a href="group__sql.html#ga858d609acb0cddada24062b4920c11c8">More...</a><br /></td></tr>
+<tr class="separator:ga858d609acb0cddada24062b4920c11c8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="gae2e0e27014d82accfe4a0e510720515f"></a>
@@ -289,7 +296,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if the query was successfully prepared. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00116">116</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00123">123</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -311,7 +318,7 @@ Functions</h2></td></tr>
 <p>Executes a query which has been prepared. </p>
 <dl class="section return"><dt>Returns</dt><dd>The ID of this query if successful, else FALSE. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00123">123</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00130">130</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -335,7 +342,7 @@ Functions</h2></td></tr>
 <dl class="section note"><dt>Note</dt><dd>Clears previously prepared query states. </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>The ID of this query if successful, else FALSE. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00129">129</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00136">136</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -355,7 +362,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <p><a class="anchor" id="sql_rtrnr"></a></p><dl class="section return"><dt>Returns</dt><dd>TRUE if one or more rows are ready, FALSE otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00142">142</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00149">149</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -377,7 +384,7 @@ Functions</h2></td></tr>
 <p>Reads the next row of returned data. </p>
 <p><a class="anchor" id="sql_rnr"></a></p><dl class="section remark"><dt>Remarks</dt><dd>Should only be called after a successful call to <a class="el" href="group__sql.html#sql_rtrnr">NWNX_SQL_ReadyToReadNextRow()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00148">148</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00155">155</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -405,7 +412,7 @@ Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>Data at the nth (0-based) column of the active row. </dd></dl>
 <dl class="section remark"><dt>Remarks</dt><dd>Should only be called after a successful call to <a class="el" href="group__sql.html#sql_rnr">NWNX_SQL_ReadNextRow()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00153">153</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00160">160</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -444,7 +451,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00161">161</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00168">168</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -483,7 +490,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00167">167</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00174">174</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -522,7 +529,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00173">173</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00180">180</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -561,7 +568,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00179">179</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00186">186</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -607,7 +614,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00185">185</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00192">192</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -635,7 +642,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00192">192</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00199">199</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -674,7 +681,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00197">197</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00204">204</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -746,7 +753,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The deserialized object. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00205">205</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00212">212</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -769,7 +776,7 @@ Functions</h2></td></tr>
 <dl class="section remark"><dt>Remarks</dt><dd>This command is for non-row-based statements like INSERT, UPDATE, DELETE, etc. </dd></dl>
 <dl class="section return"><dt>Returns</dt><dd>Number of rows affected by SQL statement or -1 if the query was not non-row-based. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00217">217</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00224">224</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -790,7 +797,7 @@ Functions</h2></td></tr>
 <p>Gets the database type. </p><dl class="section return"><dt>Returns</dt><dd>The database type we're interacting with. </dd></dl>
 <dl class="section remark"><dt>Remarks</dt><dd>This is the same value as the value of NWNX_SQL_TYPE environment variable. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00223">223</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00230">230</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -812,7 +819,7 @@ Functions</h2></td></tr>
 <p>Free any resources attached to an existing prepared query. </p>
 <dl class="section remark"><dt>Remarks</dt><dd>Resources are automatically freed when a new query is prepared, so calling this isn't necessary. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00229">229</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00236">236</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -832,7 +839,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>The last error message generated by the database. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00234">234</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00241">241</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -854,7 +861,7 @@ Functions</h2></td></tr>
 <p>Gets the number of parameters expected by a prepared query. </p>
 <dl class="section return"><dt>Returns</dt><dd>Returns the number of parameters expected by the prepared query or -1 if no query is prepared. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00240">240</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00247">247</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -876,7 +883,30 @@ Functions</h2></td></tr>
 <p>Set the next query to return full binary results <b>ON THE FIRST COLUMN ONLY</b>. </p>
 <dl class="section note"><dt>Note</dt><dd>This is ONLY needed on PostgreSQL, and ONLY if you want to deserialize raw bytea in NWNX_SQL_ReadFullObjectInActiveRow with base64=FALSE. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00246">246</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00253">253</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga858d609acb0cddada24062b4920c11c8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga858d609acb0cddada24062b4920c11c8">&#9670;&nbsp;</a></span>NWNX_SQL_GetTransactionLost()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int NWNX_SQL_GetTransactionLost </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Whether the open transaction was lost to a dropped database connection. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>The server rolled it back. Until the script sends ROLLBACK (which succeeds) or COMMIT (which fails), every other statement fails, so none of them commits on its own. A script that ends without either is let go at the end of the server's frame. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>TRUE if the transaction is lost and not yet ended. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__sql_8nss_source.html#l00258">258</a> of file <a class="el" href="nwnx__sql_8nss_source.html">nwnx_sql.nss</a>.</p>
 
 </div>
 </div>
@@ -886,7 +916,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sun Dec 13 2026 21:50:28 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Dec 14 2026 13:19:19 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

@@ -20,5 +20,6 @@ var nwnx__sql_8nss =
     [ "NWNX_SQL_GetLastError", "group__sql.html#gae466d7b9d1eaa42f683115d6aa94f27b", null ],
     [ "NWNX_SQL_GetPreparedQueryParamCount", "group__sql.html#ga20bd6aab821d657863d4ae05758536d3", null ],
     [ "NWNX_SQL_PostgreSQL_SetNextQueryResultsBinaryMode", "group__sql.html#gace46d42e89cb992a5f6b8f0d8b6fd6c4", null ],
+    [ "NWNX_SQL_GetTransactionLost", "group__sql.html#ga858d609acb0cddada24062b4920c11c8", null ],
     [ "NWNX_SQL", "group__sql.html#ga66d8b47aa6f6afd6f90bfc9b16a9a474", null ]
 ];
