@@ -11,6 +11,7 @@
 #include <chrono>
 #include <thread>
 #include <cstring>
+#include <utility>
 
 using namespace NWNXLib;
 
@@ -51,6 +52,7 @@ SQL::SQL(Services::ProxyServiceList* services)
     REGISTER(DestroyPreparedQuery);
     REGISTER(GetLastError);
     REGISTER(GetPreparedQueryParamCount);
+    REGISTER(GetTransactionLost);
 
 #undef REGISTER
 
@@ -107,6 +109,21 @@ SQL::~SQL()
 bool SQL::Reconnect(int32_t attempts)
 {
     LOG_WARNING("Database connection lost. Reconnecting..");
+
+    if (m_tx.ConnectionLost())
+    {
+        LOG_WARNING("A transaction was open on the lost connection: the server rolled it back. "
+                    "Statements are refused until the script sends ROLLBACK or COMMIT.");
+        // A script that never ends it mustn't lock out the scripts after it.
+        Tasks::QueueOnMainThread([this]
+        {
+            if (m_tx.Lost())
+            {
+                LOG_WARNING("The script ended without ending its lost transaction; statements run again.");
+                m_tx.Clear();
+            }
+        });
+    }
 
     for (int32_t i = 0; i < attempts; i++)
     {
@@ -187,6 +204,25 @@ ArgumentStack SQL::ExecutePreparedQuery(ArgumentStack&&)
         }
     }
 
+    m_txError.clear();
+    const auto verdict = m_tx.Admit(m_activeQuery);
+    if (verdict == TxGuard::Verdict::SkipRollback)
+    {
+        // Nothing to roll back on the new connection, and SQLite would call it an error.
+        m_activeResults = ResultSet();
+        LOG_NOTICE("ROLLBACK of the lost transaction: statements run again.");
+        return ++m_nextQueryId;
+    }
+    if (verdict != TxGuard::Verdict::Run)
+    {
+        m_activeResults = ResultSet();
+        m_txError = verdict == TxGuard::Verdict::RefuseCommit
+            ? "COMMIT failed: the transaction was lost when the database connection dropped, and nothing in it was saved."
+            : "Refused: the transaction was lost when the database connection dropped. Send ROLLBACK first.";
+        LOG_WARNING("%s Query: '%s'", m_txError, m_activeQuery);
+        return 0;
+    }
+
     const int32_t queryId = ++m_nextQueryId;
 
     // Always timed: a steady_clock read is nothing next to a database round trip.
@@ -214,6 +250,7 @@ ArgumentStack SQL::ExecutePreparedQuery(ArgumentStack&&)
     }
 
     const bool querySucceeded = query.has_value();
+    m_tx.Observe(m_target->InTransaction());
 
     m_activeResults = query.value_or(ResultSet());
 
@@ -443,12 +480,20 @@ ArgumentStack SQL::DestroyPreparedQuery(ArgumentStack&&)
 
 ArgumentStack SQL::GetLastError(ArgumentStack&&)
 {
-    return m_target->GetLastError(true);
+    std::string error = m_target->GetLastError(true);
+    if (!m_txError.empty())
+        error = std::exchange(m_txError, {});
+    return error;
 }
 
 ArgumentStack SQL::GetPreparedQueryParamCount(ArgumentStack&&)
 {
     return m_queryPrepared ? m_target->GetPreparedQueryParamCount() : -1;
+}
+
+ArgumentStack SQL::GetTransactionLost(ArgumentStack&&)
+{
+    return m_tx.Lost() ? 1 : 0;
 }
 
 }

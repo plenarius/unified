@@ -292,6 +292,14 @@ void MySQL::DestroyPreparedQuery()
     }
 }
 
+
+std::optional<bool> MySQL::InTransaction()
+{
+    // Every OK packet carries the status, prepared statements' too. Autocommit off counts: a reconnect turns it back on.
+    const auto status = m_mysql.server_status;
+    return (status & SERVER_STATUS_IN_TRANS) || !(status & SERVER_STATUS_AUTOCOMMIT);
+}
+
 }
 
 #endif

@@ -30,6 +30,8 @@ struct ITarget
     virtual std::string GetLastError(bool bClear = false) = 0;
     virtual int32_t GetPreparedQueryParamCount() = 0;
     virtual void DestroyPreparedQuery() = 0;
+    // Whether the session has an open transaction, as of the last statement; nullopt when it can't tell.
+    virtual std::optional<bool> InTransaction() = 0;
 
 };
 

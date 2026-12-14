@@ -24,6 +24,7 @@ public:
     virtual std::string GetLastError(bool bClear = false) override;
     virtual int32_t GetPreparedQueryParamCount() override;
     virtual void DestroyPreparedQuery() override;
+    virtual std::optional<bool> InTransaction() override;
 
 
 private:
