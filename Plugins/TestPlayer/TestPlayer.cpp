@@ -25,11 +25,15 @@
 #include "API/CNWSCreature.hpp"
 #include "API/CNWSCreatureStats.hpp"
 #include "API/CNWLevelStats.hpp"
+#include "API/CExoBase.hpp"
+#include "API/CExoAliasList.hpp"
+#include "API/CServerInfo.hpp"
 #include "API/CFactionManager.hpp"
 #include "API/CNWSFaction.hpp"
 
 #include <unordered_map>
 #include <unordered_set>
+#include <sys/stat.h>
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;
@@ -363,9 +367,23 @@ NWNX_EXPORT ArgumentStack SetSaveable(ArgumentStack&& args)
     const auto bSave = args.extract<int32_t>();
     if (!pPlayer)
         return false;
+    // CServerExoAppInternal::ExportPlayer writes a server vault file only for character types 3
+    // and 4 (a server vault character); a new player's type sends the character to the client.
+    // The vault folder is made at a real login: make it here, or the file can't be written.
     if (bSave)
+    {
         s_saveable.insert(pPlayer->m_nPlayerID);
+        pPlayer->m_nCharacterType = 4;
+        auto* pInfo = Server()->GetNetLayer()->GetPlayerInfo(pPlayer->m_nPlayerID);
+        const std::string sFolder = Server()->GetServerInfo()->m_PersistantWorldOptions.bServerVaultByPlayerName
+            ? pInfo->m_sPlayerName.CStr() : pInfo->m_cCDKey.sPublic.CStr();
+        const std::string sVault = CExoString(Globals::ExoBase()->m_pcExoAliasList->GetAliasPath("SERVERVAULT", 0)).CStr();
+        mkdir((sVault + sFolder).c_str(), 0755);
+    }
     else
+    {
         s_saveable.erase(pPlayer->m_nPlayerID);
+        pPlayer->m_nCharacterType = 0;
+    }
     return true;
 }
