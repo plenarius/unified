@@ -1,5 +1,7 @@
 var NAVTREEINDEX19 =
 {
+"nwnx__redis__short_8nss.html#a1cd5be519900d2093a0ade3c72c65755":[4,0,3,34,1,3,132],
+"nwnx__redis__short_8nss.html#a1d162b7dd324dca3c21d57371101abae":[4,0,3,34,1,3,173],
 "nwnx__redis__short_8nss.html#a1d4664d3ea2e8f8bec2f95044fea1259":[4,0,3,34,1,3,161],
 "nwnx__redis__short_8nss.html#a1e432e478644b80a2c800e37d151bf43":[4,0,3,34,1,3,26],
 "nwnx__redis__short_8nss.html#a1e5b60c3f73cf5ad6682455329028646":[4,0,3,34,1,3,27],
@@ -247,7 +249,5 @@ var NAVTREEINDEX19 =
 "structNWNX__Area__AreaWind.html#ad703008e4250d2752b1c49c3a73116ef":[0,6,3,0],
 "structNWNX__Area__TileInfo.html":[0,6,2],
 "structNWNX__Area__TileInfo.html#a2272f4e3492d04d21fd90b15fe1db78d":[0,6,2,0],
-"structNWNX__Area__TileInfo.html#a3d62c52ed6d20acdfd5468396e6d62a1":[0,6,2,2],
-"structNWNX__Area__TileInfo.html#a8f251dcba2c20218ca755ad14ac30bf6":[0,6,2,3],
-"structNWNX__Area__TileInfo.html#a9401d512230306a66f9896d24847f2f2":[0,6,2,4]
+"structNWNX__Area__TileInfo.html#a3d62c52ed6d20acdfd5468396e6d62a1":[0,6,2,2]
 };
