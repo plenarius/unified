@@ -356,7 +356,7 @@ NWNX_EXPORT ArgumentStack GiveReputation(ArgumentStack&& args)
 
 // SetSaveable(object oCreature, int bSave) -> TRUE if it had a fake player.
 // Lets ExportSingleCharacter (and autosaves) write the fake player's character to the server vault,
-// servervault/<its CD key>/, so a test can read what a saved character keeps.
+// servervault/ (in the folder of its CD key), so a test can read what a saved character keeps.
 NWNX_EXPORT ArgumentStack SetSaveable(ArgumentStack&& args)
 {
     auto* pPlayer = FindFakeByCreature(args.extract<ObjectID>());
