@@ -24,10 +24,12 @@
 #include "API/CNWSMessage.hpp"
 #include "API/CNWSCreature.hpp"
 #include "API/CNWSCreatureStats.hpp"
+#include "API/CNWLevelStats.hpp"
 #include "API/CFactionManager.hpp"
 #include "API/CNWSFaction.hpp"
 
 #include <unordered_map>
+#include <unordered_set>
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;
@@ -36,6 +38,7 @@ static constexpr uint32_t MAX_PLAYER_ID = 0xfe;   // NWN_MAX_PLAYERS - 1
 static constexpr uint32_t MIN_FAKE_ID   = 0xc0;   // real clients get the low slots
 
 static std::unordered_map<uint32_t, CNWSPlayer*> s_fakePlayers;   // player id -> player
+static std::unordered_set<uint32_t> s_saveable;                     // fake player ids SetSaveable let save
 // player id -> (major << 8 | minor) -> number of messages sent to that fake player
 static std::unordered_map<uint32_t, std::unordered_map<uint16_t, uint32_t>> s_messages;
 static Hooks::Hook s_SendServerToPlayerMessageHook;
@@ -47,6 +50,42 @@ static Hooks::Hook s_SaveServerCharacterHook;
 static CServerExoApp* Server() { return Globals::AppManager()->m_pServerExoApp; }
 
 static bool IsFake(uint32_t nPlayerId) { return s_fakePlayers.count(nPlayerId) != 0; }
+
+// A PC's save writes one level-up record per level (CNWSCreatureStats::SaveClassInfo reads
+// GetLevelStats(0 .. level-1) and dereferences each); a creature made from a blueprint has none,
+// which is what crashed. Give it empty ones, in its classes' order, so the save has a record to write.
+static void FillLevelStats(CNWSCreature* pCreature)
+{
+    auto* pStats = pCreature->m_pStats;
+    const uint8_t nLevel = pStats->GetLevel(false);
+    uint8_t nAt = 0;
+    for (uint8_t c = 0; c < pStats->m_nNumMultiClasses; c++)
+    {
+        const uint8_t nClass = pStats->GetClass(c);
+        for (uint8_t i = pStats->GetClassLevel(c, false, false); i > 0 && nAt < nLevel; i--, nAt++)
+        {
+            if (nAt < pStats->m_lstLevelStats.num)
+                continue;
+            auto* pLevel = new CNWLevelStats();
+            pLevel->m_nClass = nClass;
+            pStats->m_lstLevelStats.Add(pLevel);
+        }
+    }
+}
+
+// Whether a fake player's character may be saved: only after SetSaveable, and then with its
+// level records filled.
+static bool MaySave(CNWSPlayer* pPlayer)
+{
+    if (!s_saveable.count(pPlayer->m_nPlayerID))
+        return false;
+    if (auto* pCreature = Utils::AsNWSCreature(Utils::GetGameObject(pPlayer->m_oidNWSObject)))
+    {
+        FillLevelStats(pCreature);
+        return true;
+    }
+    return false;
+}
 
 static void Init() __attribute__((constructor));
 static void Init()
@@ -83,15 +122,15 @@ static void Init()
             return s_DisconnectPlayerHook->CallOriginal<BOOL>(pThis, nPlayerId, nStrRef, bCDAuthFail, sReason);
         }, Hooks::Order::Earliest);
 
-    // Never save a fake player's character (ExportSingleCharacter, autosave, shutdown): there is
-    // no vault to save to, and a creature made from an NPC blueprint lacks the per-level data a
-    // real character has, which crashes the engine in CNWSCreatureStats::SaveClassInfo.
-    // (CServerExoAppInternal::ExportPlayer can't be hooked; this is what it calls to pack
-    // the character.)
+    // Never save a fake player's character (ExportSingleCharacter, autosave, shutdown) unless a
+    // test asked for it (SetSaveable): a creature made from an NPC blueprint lacks the per-level
+    // data a real character has, which crashes the engine in CNWSCreatureStats::SaveClassInfo
+    // (MaySave fills it in). (CServerExoAppInternal::ExportPlayer can't be hooked; this is what
+    // it calls to pack the character.)
     s_ExportReplyHook = Hooks::HookFunction(&CNWSMessage::SendServerToPlayerModule_ExportReply,
         +[](CNWSMessage* pThis, CNWSPlayer* pPlayer) -> BOOL
         {
-            if (pPlayer && IsFake(pPlayer->m_nPlayerID))
+            if (pPlayer && IsFake(pPlayer->m_nPlayerID) && !MaySave(pPlayer))
                 return true;
             return s_ExportReplyHook->CallOriginal<BOOL>(pThis, pPlayer);
         }, Hooks::Order::Earliest);
@@ -99,7 +138,7 @@ static void Init()
     s_SaveServerCharacterHook = Hooks::HookFunction(&CNWSPlayer::SaveServerCharacter,
         +[](CNWSPlayer* pThis, BOOL bBackupPlayer) -> BOOL
         {
-            if (IsFake(pThis->m_nPlayerID))
+            if (IsFake(pThis->m_nPlayerID) && !MaySave(pThis))
                 return true;
             return s_SaveServerCharacterHook->CallOriginal<BOOL>(pThis, bBackupPlayer);
         }, Hooks::Order::Earliest);
@@ -193,6 +232,7 @@ NWNX_EXPORT ArgumentStack Attach(ArgumentStack&& args)
     Server()->m_pcExoAppInternal->m_lstPlayerList.Add(pPlayer);
     s_fakePlayers[nPlayerId] = pPlayer;
     s_messages.erase(nPlayerId);
+    s_saveable.erase(nPlayerId);
 
     LOG_INFO("Attached fake player %u (%s) to %x", nPlayerId, sPlayerName.c_str(), oid);
     return (int32_t)nPlayerId;
@@ -205,6 +245,7 @@ static void DetachPlayer(CNWSPlayer* pPlayer)
     Server()->m_pcExoAppInternal->m_lstPlayerList.Remove(pPlayer);
     s_fakePlayers.erase(nPlayerId);
     s_messages.erase(nPlayerId);
+    s_saveable.erase(nPlayerId);
 
     if (auto* pCreature = Utils::AsNWSCreature(Utils::GetGameObject(oid)))
     {
@@ -310,5 +351,21 @@ NWNX_EXPORT ArgumentStack GiveReputation(ArgumentStack&& args)
     if (!pCreature->m_pReputation)
         pCreature->m_pReputation = Server()->m_pcExoAppInternal->m_pFactionManager->GetDefaultPCReputation();
     new CNWSFaction(oid); // registers itself with the faction manager and moves the creature in
+    return true;
+}
+
+// SetSaveable(object oCreature, int bSave) -> TRUE if it had a fake player.
+// Lets ExportSingleCharacter (and autosaves) write the fake player's character to the server vault,
+// servervault/<its CD key>/, so a test can read what a saved character keeps.
+NWNX_EXPORT ArgumentStack SetSaveable(ArgumentStack&& args)
+{
+    auto* pPlayer = FindFakeByCreature(args.extract<ObjectID>());
+    const auto bSave = args.extract<int32_t>();
+    if (!pPlayer)
+        return false;
+    if (bSave)
+        s_saveable.insert(pPlayer->m_nPlayerID);
+    else
+        s_saveable.erase(pPlayer->m_nPlayerID);
     return true;
 }

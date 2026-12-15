@@ -51,6 +51,13 @@ int NWNX_TestPlayer_SetInventoryOpen(object oCreature, int bOpen = TRUE);
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_GiveReputation(object oCreature);
 
+/// @brief Let a fake player's character be saved (ExportSingleCharacter, autosave) to the server vault, as a .bic in
+/// servervault/<its CD key>/, so a test can check what a saved character keeps. Off for every fake player until set.
+/// @remark A creature made from a blueprint gets an empty level-up record for each level it lacks one for (a saved PC
+/// needs one per level).
+/// @return TRUE if oCreature had a fake player.
+int NWNX_TestPlayer_SetSaveable(object oCreature, int bSave = TRUE);
+
 /// @}
 
 int NWNX_TestPlayer_Attach(object oCreature, string sPlayerName, string sCDKey)
@@ -117,5 +124,13 @@ int NWNX_TestPlayer_GiveReputation(object oCreature)
 {
     NWNXPushObject(oCreature);
     NWNXCall(NWNX_TestPlayer, "GiveReputation");
+    return NWNXPopInt();
+}
+
+int NWNX_TestPlayer_SetSaveable(object oCreature, int bSave = TRUE)
+{
+    NWNXPushInt(bSave);
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_TestPlayer, "SetSaveable");
     return NWNXPopInt();
 }
