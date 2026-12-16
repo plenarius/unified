@@ -206,6 +206,7 @@ var NAVTREEINDEX5 =
 "group__encounter.html#gaebb72d10375b99be9531fbbd848dccf1":[4,0,3,13,0,0,20],
 "group__events.html":[0,18],
 "group__events.html#autotoc_md452":[23],
+"group__events.html#autotoc_md453":[24],
 "group__events.html#events":[0,18,0],
 "group__events.html#ga00231fae1e9ed700339999b0ea5742af":[0,18,319],
 "group__events.html#ga00231fae1e9ed700339999b0ea5742af":[4,0,3,14,0,0,318],
@@ -248,6 +249,5 @@ var NAVTREEINDEX5 =
 "group__events.html#ga0d3311fdfe75108802ba580f6f3ffecf":[0,18,296],
 "group__events.html#ga0d3311fdfe75108802ba580f6f3ffecf":[4,0,3,14,0,0,295],
 "group__events.html#ga0d78fe55cb45c8ded58b34a67cef4bb7":[0,18,196],
-"group__events.html#ga0d78fe55cb45c8ded58b34a67cef4bb7":[4,0,3,14,0,0,195],
-"group__events.html#ga0f2fa537afa0fee07859635991d4eeb9":[0,18,360]
+"group__events.html#ga0d78fe55cb45c8ded58b34a67cef4bb7":[4,0,3,14,0,0,195]
 };

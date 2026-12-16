@@ -1,5 +1,6 @@
 var NAVTREEINDEX18 =
 {
+"nwnx__nostack_8nss.html":[4,0,3,26,0,0],
 "nwnx__nostack_8nss_source.html":[4,0,3,26,0,0],
 "nwnx__nwsqliteext_8nss.html":[4,0,3,27,0,0],
 "nwnx__nwsqliteext_8nss_source.html":[4,0,3,27,0,0],
@@ -248,6 +249,5 @@ var NAVTREEINDEX18 =
 "nwnx__redis__ps_8nss.html":[4,0,3,34,1,2],
 "nwnx__redis__ps_8nss.html#a64b6374c703673f57977a0473ec6f52c":[4,0,3,34,1,2,1],
 "nwnx__redis__ps_8nss_source.html":[4,0,3,34,1,2],
-"nwnx__redis__short_8nss.html":[4,0,3,34,1,3],
-"nwnx__redis__short_8nss.html#a02c9479d34b11b3a3f30a0bc085b7e17":[4,0,3,34,1,3,62]
+"nwnx__redis__short_8nss.html":[4,0,3,34,1,3]
 };

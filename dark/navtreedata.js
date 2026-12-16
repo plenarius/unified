@@ -52,19 +52,19 @@ var NAVTREEINDEX =
 "group__events.html#ga0f2fa537afa0fee07859635991d4eeb9",
 "group__events.html#ga5d03b1995b847c42ebada3584301ee7f",
 "group__events.html#gaa6709965917ee340a59ccf7f7465c661",
-"group__events.html#gaf325f9d6db5a6e650d857d85bb0493b7",
+"group__events.html#gaf2969195d8ec56fd43963709dadc8d42",
 "group__feedback.html#ga2375466c9b455df92c32321455d83cfb",
 "group__feedback.html#ga9ba2e77869a8d341cbf5694c38cf13c3",
 "group__httpclient.html#ga3dafa443a24d90a53de5ed161e9b8f80",
-"group__object.html#ga17a51ea00eeb440f5b68c286dab83c39",
-"group__player.html#ga4296c4e6ee94f4aa6b2a64157fa1f917",
-"group__race.html#autotoc_md633",
+"group__object.html#ga16d6d0bacd964e083fe6522d32061373",
+"group__player.html#ga4231fe2be956d6093163f6ba7eab07d3",
+"group__race.html#autotoc_md631",
 "group__sql.html#gad05cc905c0fdb37b4a91b169ee37b250",
 "group__util.html#gadfdd32feae60ad5d4835d455a6990c38",
-"nwnx__nostack_8nss_source.html",
-"nwnx__redis__short_8nss.html#a0345d498ec3c04bcf6fc66da3e849eac",
-"nwnx__walklayers_8nss_source.html",
-"structNWNX__Player__QuickBarSlot.html#ac2d3d25a10df51071e634dbe68aa3cfe"
+"nwnx__nostack_8nss.html",
+"nwnx__redis__short_8nss.html#a02c9479d34b11b3a3f30a0bc085b7e17",
+"nwnx__walklayers_8nss.html",
+"structNWNX__Player__QuickBarSlot.html#a6a017ab874ff47027808370fbc0b571e"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

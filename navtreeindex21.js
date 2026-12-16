@@ -1,5 +1,6 @@
 var NAVTREEINDEX21 =
 {
+"structNWNX__Player__QuickBarSlot.html#a6a017ab874ff47027808370fbc0b571e":[0,33,3,12],
 "structNWNX__Player__QuickBarSlot.html#ac2d3d25a10df51071e634dbe68aa3cfe":[0,33,3,3],
 "structNWNX__Player__QuickBarSlot.html#ac9251f3b6703b0113937c30477ea0d56":[0,33,3,11],
 "structNWNX__Player__QuickBarSlot.html#ad973e77c76a8bff61f210e4c88c3847a":[0,33,3,10],

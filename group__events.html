@@ -164,7 +164,15 @@ Custom Item Property Example Script</h2>
 <div class="ttc" id="agroup__events_html_ga3dd3ccd8df389359c21d5ca3f681718b"><div class="ttname"><a href="group__events.html#ga3dd3ccd8df389359c21d5ca3f681718b">NWNX_Events_GetCurrentEvent</a></div><div class="ttdeci">string NWNX_Events_GetCurrentEvent()</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__events_8nss_source.html#l02580">nwnx_events.nss:2580</a></div></div>
 <div class="ttc" id="agroup__events_html_gad74d90c308e190da8d49b1db0aa2f1b6"><div class="ttname"><a href="group__events.html#gad74d90c308e190da8d49b1db0aa2f1b6">NWNX_Events_GetEventData</a></div><div class="ttdeci">string NWNX_Events_GetEventData(string tag)</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__events_8nss_source.html#l02555">nwnx_events.nss:2555</a></div></div>
 <div class="ttc" id="agroup__events_html_gafe379f5be8fb94c52cfeb5bda6ce51be"><div class="ttname"><a href="group__events.html#gafe379f5be8fb94c52cfeb5bda6ce51be">NWNX_Events_SkipEvent</a></div><div class="ttdeci">void NWNX_Events_SkipEvent()</div><div class="ttdef"><b>Definition:</b> <a href="nwnx__events_8nss_source.html#l02569">nwnx_events.nss:2569</a></div></div>
-</div><!-- fragment --> </div><table class="memberdecls">
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md453"></a>
+For C++ plugins</h2>
+<p>A plugin can receive an event's data without a script subscribing, through the MessageBus:</p>
+<ul>
+<li>Send <code>NWNX_EVENT_SUBSCRIBE_EVENT_DATA</code> with <code>{ eventName }</code> once plugins are loaded (on <code>NWNX_CORE_SIGNAL</code> <code>ON_NWNX_LOADED</code> or later). It runs the event's init, installing its hooks, as a script subscription would. <code>NWNX_EVENT_UNSUBSCRIBE_EVENT_DATA</code> with the same name undoes one subscription.</li>
+<li>Every signal of that event then broadcasts <code>NWNX_EVENT_EVENT_DATA</code> after the scripts have run and before the data is dropped: <code>{ eventName, targetObjectId (hex), result, skipped ("0"/"1"), key1, value1, key2, value2, ... }</code>.</li>
+</ul>
+<p>Scripts see no difference: events nobody subscribed to this way are signalled as before. </p>
+</div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
 <tr class="memitem:nwnx__events_8nss"><td class="memItemLeft" align="right" valign="top">file &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="nwnx__events_8nss.html">nwnx_events.nss</a></td></tr>
@@ -7345,7 +7353,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 16 2026 18:56:53 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Wed Dec 16 2026 18:57:23 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
