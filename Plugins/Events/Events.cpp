@@ -25,6 +25,7 @@ static uint8_t s_eventDepth;
 static std::unordered_map<std::string, std::function<void(void)>> s_initList;
 static std::unordered_map<std::string, std::set<ObjectID>> s_dispatchList;
 static std::unordered_map<std::string, std::set<int32_t>> s_idWhitelist;
+static std::unordered_map<std::string, uint32_t> s_dataSubscribers; // {EventName} -> number of C++ subscribers
 
 static auto s_idSignal = MessageBus::Subscribe("NWNX_EVENT_SIGNAL_EVENT",
     [](const std::vector<std::string> &message)
@@ -49,10 +50,30 @@ static auto s_idInitOnFirstSubscribe = MessageBus::Subscribe("NWNX_EVENT_INIT_ON
         });
     });
 
+static void RunEventInit(const std::string& eventName);
+
+// C++ plugins: get every signal of an event, with its data, as NWNX_EVENT_EVENT_DATA. Runs the event's init (installs
+// its hooks) as a script subscription would. Send it once plugins are loaded (NWNX_CORE_SIGNAL ON_NWNX_LOADED or later).
+static auto s_idSubscribeData = MessageBus::Subscribe("NWNX_EVENT_SUBSCRIBE_EVENT_DATA",
+    [](const std::vector<std::string> &message)
+    {
+        ASSERT(message.size() == 1);
+        RunEventInit(message[0]);
+        s_dataSubscribers[message[0]]++;
+    });
+
+static auto s_idUnsubscribeData = MessageBus::Subscribe("NWNX_EVENT_UNSUBSCRIBE_EVENT_DATA",
+    [](const std::vector<std::string> &message)
+    {
+        ASSERT(message.size() == 1);
+        auto it = s_dataSubscribers.find(message[0]);
+        if (it != s_dataSubscribers.end() && --it->second == 0)
+            s_dataSubscribers.erase(it);
+    });
+
 static std::string GetEventData(const std::string& tag);
 static bool PeekEventData(const std::string& tag);
 static void CreateNewEventDataIfNeeded();
-static void RunEventInit(const std::string& eventName);
 
 void PushEventData(const std::string& tag, const std::string& data)
 {
@@ -155,6 +176,21 @@ bool SignalEvent(const std::string& eventName, const ObjectID target, std::strin
         {
             DispatchEvent();
         }
+    }
+
+    // Only events a C++ plugin asked for: building the message costs a copy of the data.
+    if (!s_dataSubscribers.empty() && s_dataSubscribers.count(eventName))
+    {
+        const auto& top = s_eventData.top();
+        std::vector<std::string> message;
+        message.reserve(4 + top.m_EventDataMap.size() * 2);
+        message.insert(message.end(), { eventName, Utils::ObjectIDToString(target), top.m_Result, skipped ? "1" : "0" });
+        for (const auto& [key, value] : top.m_EventDataMap)
+        {
+            message.push_back(key);
+            message.push_back(value);
+        }
+        MessageBus::Broadcast("NWNX_EVENT_EVENT_DATA", message);
     }
 
     MessageBus::Broadcast("NWNX_EVENT_SIGNAL_EVENT_RESULT",  { eventName, s_eventData.top().m_Result});
