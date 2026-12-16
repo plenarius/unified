@@ -13,7 +13,9 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <set>
 #include <thread>
+#include <vector>
 
 namespace PostgresNWN {
 
@@ -52,6 +54,13 @@ struct CallResult
     int64_t micros = 0;
 };
 
+struct Notification
+{
+    std::string channel;
+    std::string payload; // UTF-8
+    int pid = 0;         // the notifying backend
+};
+
 struct FunctionStats
 {
     uint64_t calls = 0;
@@ -74,8 +83,17 @@ public:
     void Start();
     void Stop();
 
-    bool IsOnline() const { return m_conn != nullptr; }
+    // Any thread.
+    bool IsOnline() const { return m_online.load(std::memory_order_relaxed); }
     CallResult Call(const std::string& function, const std::string& argsJson);
+
+    // LISTEN on a channel (a name as ValidName takes). The channel is kept while offline and listened to again on every
+    // new connection. Returns "" when listening now, "offline" when it will be once connected, else why it failed.
+    std::string Listen(const std::string& channel);
+    std::string Unlisten(const std::string& channel); // "" or why; the channel is dropped either way
+    // Reads what the server sent without waiting and appends the notifications. Does nothing unless a channel is
+    // listened to. A connection found dead here goes offline as in Call().
+    void Poll(std::vector<Notification>& out);
     const std::map<std::string, FunctionStats>& Stats() const { return m_stats; }
     // For failures found outside Call(): a call refused before it was sent, or a result the caller can't use.
     void RecordRefused(const std::string& function);
@@ -85,11 +103,15 @@ public:
 
 private:
     CallResult Run(const std::string& function, const std::string& argsJson);
+    // Sends sql and waits for its result within the deadline. On a lost connection it goes offline and returns false
+    // with why; otherwise *res holds the result (the caller clears it).
+    bool Execute(const std::string& sql, int nParams, const char* const* values, PGresult** res, std::string& lostWhy);
+    std::string RunListen(const std::string& verb, const std::string& channel);
     FunctionStats& StatsFor(const std::string& function);
     void GoOffline(const std::string& reason);
-    void Adopt(PGconn* conn);
+    void Adopt(PGconn* conn, const std::set<std::string>& listened);
     void ReconnectLoop();
-    PGconn* TryConnect(std::string& error);
+    PGconn* TryConnect(const std::set<std::string>& channels, std::string& error);
 
     Settings m_settings;
     Post m_post;
@@ -98,6 +120,8 @@ private:
 
     // Main thread only.
     PGconn* m_conn = nullptr;
+    std::atomic<bool> m_online{false};
+    std::set<std::string> m_channels;
     std::chrono::steady_clock::time_point m_offlineSince;
     bool m_everOnline = false;
     std::map<std::string, FunctionStats> m_stats;
@@ -107,6 +131,7 @@ private:
     std::condition_variable m_cv;
     bool m_wantConnection = false;
     bool m_stopping = false;
+    std::set<std::string> m_channelsShared; // m_channels, for the reconnect thread
     std::shared_ptr<std::atomic<bool>> m_alive = std::make_shared<std::atomic<bool>>(true);
     std::thread m_thread;
 };

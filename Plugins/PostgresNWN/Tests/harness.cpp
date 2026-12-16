@@ -247,6 +247,190 @@ static std::string AdminValue(PGconn* c, const std::string& sql)
     return v;
 }
 
+// Polls like the plugin's frame loop until n notifications came or ms passed.
+static std::vector<Notification> PollFor(Harness& h, size_t n, int ms)
+{
+    std::vector<Notification> got;
+    const auto t = Clock::now();
+    while (got.size() < n && MsSince(t) < ms)
+    {
+        h.main.Pump();
+        h.session->Poll(got);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return got;
+}
+
+static void RunListen(const std::string& host, const std::string& port, PGconn* admin)
+{
+    Harness h;
+    h.Open(h.MakeSettings(host, port, "pgnwn-harness-listen"));
+    CHECK(h.session->IsOnline(), "listen: online");
+    if (!h.session->IsOnline())
+        return;
+
+    CHECK(h.session->Listen("Bad-Name") == "bad channel name", "listen: bad channel name refused");
+    CHECK(h.session->Listen("pgnwn_one") == "", "listen: LISTEN pgnwn_one");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_one', 'caf\xc3\xa9')::text");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_other', 'not listened')::text");
+    auto got = PollFor(h, 1, 2000);
+    CHECK(got.size() == 1 && got[0].channel == "pgnwn_one" && got[0].payload == "caf\xc3\xa9" && got[0].pid > 0,
+          "listen: a notification with its UTF-8 payload (%zu)", got.size());
+
+    // Sent by a function on the same connection: delivered at commit, read by the next poll.
+    auto r = h.session->Call("test_notify", "{\"channel\":\"pgnwn_one\",\"payload\":\"from a call\"}");
+    got = PollFor(h, 1, 2000);
+    CHECK(r.outcome == Outcome::Ok && got.size() == 1 && got[0].payload == "from a call", "listen: notified by a call");
+
+    // Many at once come in order.
+    AdminValue(admin, "SELECT count(pg_notify('pgnwn_one', i::text))::text FROM generate_series(1, 500) i");
+    got = PollFor(h, 500, 3000);
+    CHECK(got.size() == 500 && got.front().payload == "1" && got.back().payload == "500", "listen: 500 in order (%zu)", got.size());
+
+    // The connection dies while idle: the poll finds it, and the reconnect listens again, to a channel added meanwhile too.
+    AdminValue(admin, "SELECT pg_terminate_backend(pid)::text FROM pg_stat_activity WHERE application_name = 'pgnwn-harness-listen'");
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::vector<Notification> none;
+    h.session->Poll(none);
+    CHECK(h.lost == 1 && !h.session->IsOnline(), "listen: a dead idle connection is found by the poll (LOST %d)", h.lost);
+    CHECK(h.session->Listen("pgnwn_two") == "offline", "listen: LISTEN while offline says offline");
+    CHECK(h.WaitOnline(3000) && h.restored == 1, "listen: reconnected");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_one', 'after')::text");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_two', 'added offline')::text");
+    got = PollFor(h, 2, 2000);
+    CHECK(got.size() == 2 && got[0].payload == "after" && got[1].channel == "pgnwn_two",
+          "listen: both channels listened to again after the reconnect (%zu)", got.size());
+
+    CHECK(h.session->Unlisten("pgnwn_one") == "", "listen: UNLISTEN");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_one', 'gone')::text");
+    AdminValue(admin, "SELECT pg_notify('pgnwn_two', 'still')::text");
+    got = PollFor(h, 2, 500);
+    CHECK(got.size() == 1 && got[0].payload == "still", "listen: an unlistened channel is quiet (%zu)", got.size());
+    r = h.session->Call("echo", "{\"after\":\"listen\"}");
+    CHECK(r.outcome == Outcome::Ok, "listen: calls work beside it");
+    h.session->Stop();
+}
+
+static void RunAsync(const std::string& host, const std::string& port, PGconn* admin)
+{
+    Harness hs; // a sync session beside it
+    hs.Open(hs.MakeSettings(host, port, "pgnwn-harness-sync"));
+
+    std::mutex mutex;
+    std::vector<std::pair<uint64_t, CallResult>> done;
+    auto onDone = [&](uint64_t id, const std::string&, CallResult&& r) {
+        std::lock_guard<std::mutex> l(mutex);
+        done.emplace_back(id, std::move(r));
+    };
+    auto waitDone = [&](size_t n, int ms) {
+        const auto t = Clock::now();
+        for (;;)
+        {
+            { std::lock_guard<std::mutex> l(mutex); if (done.size() >= n) return true; }
+            if (MsSince(t) > ms) return false;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    };
+    auto log = [](int level, const std::string& m) { std::printf("     [async %d] %s\n", level, m.c_str()); };
+
+    AsyncRunner runner(hs.MakeSettings(host, port, "pgnwn-harness-async", 3000), log, onDone);
+    runner.Start();
+    for (int i = 0; i < 500 && !runner.IsOnline(); i++)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(runner.IsOnline(), "async: online");
+
+    std::string why;
+    const uint64_t slow = runner.Submit("sleep_ms", "{\"ms\":1000}", why);
+    std::string big = "{\"rows\":[";
+    for (int i = 0; i < 256; i++)
+        big += std::string(i ? "," : "") + "{\"id\":" + std::to_string(i) + ",\"uti\":\"" + std::string(1680, 'x') + "\"}";
+    big += "]}";
+    const uint64_t bigId = runner.Submit("echo", big, why);
+    CHECK(slow == 1 && bigId == 2, "async: ids from 1 (%llu, %llu)", (unsigned long long)slow, (unsigned long long)bigId);
+
+    // The game's own calls don't wait behind it.
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    auto t = Clock::now();
+    auto r = hs.session->Call("echo", "{}");
+    double ms = MsSince(t);
+    CHECK(r.outcome == Outcome::Ok && ms < 100, "async: a sync call while an async one sleeps takes %.1f ms", ms);
+    CHECK(waitDone(2, 5000), "async: both done");
+    {
+        std::lock_guard<std::mutex> l(mutex);
+        CHECK(done.size() == 2 && done[0].first == slow && done[0].second.outcome == Outcome::Ok &&
+              done[1].first == bigId && done[1].second.json.size() > 400000, "async: results in order, 435 KB back");
+        done.clear();
+    }
+
+    // Its own statement timeout (3000 here), longer than the sync one.
+    t = Clock::now();
+    runner.Submit("sleep_ms", "{\"ms\":2000}", why);
+    runner.Submit("sleep_ms", "{\"ms\":9000}", why);
+    CHECK(waitDone(2, 8000), "async: slow calls done");
+    ms = MsSince(t);
+    {
+        std::lock_guard<std::mutex> l(mutex);
+        CHECK(done.size() == 2 && done[0].second.outcome == Outcome::Ok && done[1].second.outcome == Outcome::Timeout,
+              "async: 2 s fits its timeout, 9 s doesn't (%.0f ms)", ms);
+        done.clear();
+    }
+
+    CHECK(runner.Submit("Bad;", "{}", why) == 0 && why == "bad function name", "async: bad name refused at once");
+
+    // A lost connection: the call is indeterminate, and the runner reconnects.
+    runner.Submit("sleep_ms", "{\"ms\":2000}", why);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    AdminValue(admin, "SELECT pg_terminate_backend(pid)::text FROM pg_stat_activity WHERE application_name = 'pgnwn-harness-async'");
+    CHECK(waitDone(1, 5000), "async: killed call done");
+    {
+        std::lock_guard<std::mutex> l(mutex);
+        CHECK(!done.empty() && done[0].second.outcome == Outcome::Indeterminate, "async: killed mid-call is indeterminate: %s",
+              done.empty() ? "" : done[0].second.error.c_str());
+        done.clear();
+    }
+    CHECK(hs.session->IsOnline(), "async: its loss leaves the sync connection alone");
+    for (int i = 0; i < 300 && !runner.IsOnline(); i++)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(runner.IsOnline() && runner.Submit("echo", "{}", why) != 0 && waitDone(1, 3000), "async: reconnected and working");
+    { std::lock_guard<std::mutex> l(mutex); done.clear(); }
+
+    // A full queue refuses at once.
+    {
+        AsyncRunner small(hs.MakeSettings(host, port, "pgnwn-harness-async2", 3000), log, onDone, 2);
+        small.Start();
+        for (int i = 0; i < 500 && !small.IsOnline(); i++)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        const bool a = small.Submit("sleep_ms", "{\"ms\":300}", why) != 0;
+        const bool b = small.Submit("sleep_ms", "{\"ms\":300}", why) != 0;
+        const bool c = small.Submit("sleep_ms", "{\"ms\":300}", why) != 0;
+        CHECK(a && b && !c && why == "queue full", "async: the third of a 2-call queue is refused: %s", why.c_str());
+        small.Stop(); // with a call still queued: dropped, no crash
+    }
+    runner.Stop();
+    { std::lock_guard<std::mutex> l(mutex); done.clear(); }
+
+    // Offline: nothing to connect to, so every call is refused at once.
+    {
+        AsyncRunner off(hs.MakeSettings("127.0.0.1", "1", "pgnwn-harness-off", 3000), log, onDone);
+        off.Start();
+        t = Clock::now();
+        const auto id = off.Submit("echo", "{}", why);
+        ms = MsSince(t);
+        CHECK(id == 0 && why == "offline" && ms < 5, "async: offline refused at once (%.3f ms)", ms);
+        off.Stop();
+    }
+
+    // Off by setting.
+    std::string whyOff;
+    auto none = StartAsync([&](const std::string& key) -> std::optional<std::string> {
+            if (key == "HOST") return host;
+            if (key == "ASYNC") return std::string("n");
+            return std::nullopt;
+        }, log, onDone, whyOff);
+    CHECK(none == nullptr && whyOff == "NWNX_POSTGRESNWN_ASYNC is off", "async: NWNX_POSTGRESNWN_ASYNC=n starts nothing");
+    hs.session->Stop();
+}
+
 static int RunCi()
 {
     const std::string host = Env("PGNWN_HOST", "localhost"), port = Env("PGNWN_PORT", "5432");
@@ -464,6 +648,9 @@ static int RunCi()
             some->Stop();
         }
     }
+
+    RunListen(host, port, admin);
+    RunAsync(host, port, admin);
 
     PQfinish(admin);
     std::printf("%s: %d failure(s)\n", s_failures ? "FAILED" : "PASSED", s_failures);

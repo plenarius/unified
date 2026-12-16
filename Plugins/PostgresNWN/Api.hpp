@@ -3,7 +3,7 @@
 // What the NWScript functions do, without NWNX: building the session from settings, and a call from json to json.
 // The plugin wraps these; the harness tests them directly.
 
-#include "Session.hpp"
+#include "AsyncRunner.hpp"
 
 #include "External/json/json.hpp"
 
@@ -25,5 +25,15 @@ struct JsonResult
 
 // A null session is offline. Failures are counted in the session's stats.
 JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args);
+
+// The async connection, from the same settings plus ASYNC (default on), ASYNC_TIMEOUT_MS (default 30000) and
+// ASYNC_QUEUE_MAX (default 10000). Null, with why, when off or not configured.
+std::unique_ptr<AsyncRunner> StartAsync(const PgConnect::Lookup& lookup, Session::Logger log, AsyncRunner::Done done,
+                                        std::string& why);
+
+// The pieces of CallJson, for async calls: args as text ("" and error set when it can't be sent), and a result as
+// json (a bad result is counted in session's stats when there is one).
+std::string DumpArgs(const nlohmann::json& args, std::string& error);
+JsonResult ParseResult(Session* session, const std::string& function, CallResult&& result);
 
 }

@@ -30,7 +30,66 @@ int NWNX_PostgresNWN_IsOnline();
 
 /// @brief Counts per function name since the server started.
 /// @return A json object with an entry per function name, each with "calls", "errors", "total_ms" and "max_ms".
+/// Async calls are counted apart, as the name followed by " (async)".
 json NWNX_PostgresNWN_GetStats();
+
+/// @brief Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own, without waiting.
+///
+/// The result comes later in NWNX_ON_POSTGRESNWN_ASYNC_RESULT (data ID, FUNCTION, ERROR), signalled on the module, and
+/// to sScript, run on the module, if one is given. Both read it with NWNX_PostgresNWN_GetAsyncResult(). Results come in
+/// the order the calls were made. Postgres ends the call at NWNX_POSTGRESNWN_ASYNC_TIMEOUT_MS (default 30000).
+/// @param sFunction The function's name, as for NWNX_PostgresNWN_Call().
+/// @param jArgs The argument, sent as jsonb.
+/// @param sScript A script to run with the result, or "".
+/// @return The call's ID as a json integer, or, refused at once with nothing sent, a json null with JsonGetError() set
+/// to "offline" (the async connection is down or turned off), "bad function name", "bad argument: ..." or "queue full".
+json NWNX_PostgresNWN_CallAsync(string sFunction, json jArgs = JSON_NULL, string sScript = "");
+
+/// @brief The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call's script.
+/// @return As NWNX_PostgresNWN_Call() would have returned it: the result, or a json null with JsonGetError() set.
+json NWNX_PostgresNWN_GetAsyncResult();
+
+/// @brief The ID of the async call being delivered, as NWNX_PostgresNWN_CallAsync() returned it; 0 outside one.
+int NWNX_PostgresNWN_GetAsyncId();
+
+/// @brief Whether the async connection is up. Makes no network call.
+int NWNX_PostgresNWN_IsAsyncOnline();
+
+/// @brief Listens to a Postgres NOTIFY channel: each notification signals NWNX_ON_POSTGRESNWN_NOTIFY on the module
+/// with data CHANNEL, PAYLOAD and PID (the notifying backend). The channel is listened to again after every reconnect;
+/// notifications sent while disconnected are lost.
+/// @param sChannel The channel: lower-case letters, digits and underscores, not starting with a digit.
+/// @return "" when listening now; "offline" when it will be once connected; else why it failed ("bad channel name").
+string NWNX_PostgresNWN_Listen(string sChannel);
+
+/// @brief Stops listening to sChannel.
+/// @return "" or why it failed; the channel is dropped either way.
+string NWNX_PostgresNWN_Unlisten(string sChannel);
+
+/// @brief Stores an object with one call: sFunction gets {"key": jKey, "object": ObjectToJson(oObject)}.
+/// @param oObject The object, as ObjectToJson() takes it.
+/// @param sFunction The stored function that keeps it.
+/// @param jKey Whatever identifies it for that function.
+/// @param bSaveObjectState Passed to ObjectToJson(): local variables, effects and the like too.
+/// @return sFunction's result, or a json null with JsonGetError() set, as NWNX_PostgresNWN_Call() gives it.
+json NWNX_PostgresNWN_StoreObject(object oObject, string sFunction, json jKey, int bSaveObjectState = FALSE);
+
+/// @brief Loads an object with one call: sFunction gets {"key": jKey} and returns the object's json as
+/// ObjectToJson() made it, or SQL NULL when there is none.
+///
+/// An object whose UUID is already in use gets a new UUID, as JsonToObject() does. A stackable item loaded into an
+/// owner can merge into a stack there: the object returned is then that stack.
+/// @param sFunction The stored function that returns it.
+/// @param jKey Whatever identifies it for that function.
+/// @param locLocation Where to create it, as JsonToObject() takes it.
+/// @param oOwner The creature or placeable to create an item in, or OBJECT_INVALID.
+/// @param bLoadObjectState Passed to JsonToObject().
+/// @return The object, or OBJECT_INVALID with why in NWNX_PostgresNWN_GetLoadError().
+object NWNX_PostgresNWN_LoadObject(string sFunction, json jKey, location locLocation, object oOwner = OBJECT_INVALID, int bLoadObjectState = FALSE);
+
+/// @brief Why the last NWNX_PostgresNWN_LoadObject() returned OBJECT_INVALID: the call's error, "not found" or
+/// "not an object"; "" after a success.
+string NWNX_PostgresNWN_GetLoadError();
 
 /// @}
 
@@ -52,4 +111,78 @@ json NWNX_PostgresNWN_GetStats()
 {
     NWNXCall(NWNX_PostgresNWN, "GetStats");
     return NWNXPopJson();
+}
+
+json NWNX_PostgresNWN_CallAsync(string sFunction, json jArgs = JSON_NULL, string sScript = "")
+{
+    NWNXPushString(sScript);
+    NWNXPushJson(jArgs);
+    NWNXPushString(sFunction);
+    NWNXCall(NWNX_PostgresNWN, "CallAsync");
+    return NWNXPopJson();
+}
+
+json NWNX_PostgresNWN_GetAsyncResult()
+{
+    NWNXCall(NWNX_PostgresNWN, "GetAsyncResult");
+    return NWNXPopJson();
+}
+
+int NWNX_PostgresNWN_GetAsyncId()
+{
+    NWNXCall(NWNX_PostgresNWN, "GetAsyncId");
+    return NWNXPopInt();
+}
+
+int NWNX_PostgresNWN_IsAsyncOnline()
+{
+    NWNXCall(NWNX_PostgresNWN, "IsAsyncOnline");
+    return NWNXPopInt();
+}
+
+string NWNX_PostgresNWN_Listen(string sChannel)
+{
+    NWNXPushString(sChannel);
+    NWNXCall(NWNX_PostgresNWN, "Listen");
+    return NWNXPopString();
+}
+
+string NWNX_PostgresNWN_Unlisten(string sChannel)
+{
+    NWNXPushString(sChannel);
+    NWNXCall(NWNX_PostgresNWN, "Unlisten");
+    return NWNXPopString();
+}
+
+json NWNX_PostgresNWN_StoreObject(object oObject, string sFunction, json jKey, int bSaveObjectState = FALSE)
+{
+    json jArgs = JsonObjectSet(JsonObject(), "key", jKey);
+    return NWNX_PostgresNWN_Call(sFunction, JsonObjectSet(jArgs, "object", ObjectToJson(oObject, bSaveObjectState)));
+}
+
+object NWNX_PostgresNWN_LoadObject(string sFunction, json jKey, location locLocation, object oOwner = OBJECT_INVALID, int bLoadObjectState = FALSE)
+{
+    json j = NWNX_PostgresNWN_Call(sFunction, JsonObjectSet(JsonObject(), "key", jKey));
+    string sError = JsonGetError(j);
+    object o = OBJECT_INVALID;
+    if (sError == "")
+    {
+        if (JsonGetType(j) == JSON_TYPE_NULL)
+            sError = "not found";
+        else
+        {
+            o = JsonToObject(j, locLocation, oOwner, bLoadObjectState);
+            if (!GetIsObjectValid(o))
+                sError = "not an object";
+        }
+    }
+    NWNXPushString(sError);
+    NWNXCall(NWNX_PostgresNWN, "SetLoadError");
+    return o;
+}
+
+string NWNX_PostgresNWN_GetLoadError()
+{
+    NWNXCall(NWNX_PostgresNWN, "GetLoadError");
+    return NWNXPopString();
 }
