@@ -58,3 +58,15 @@ void main()
     }
 }
 ```
+
+## For C++ plugins
+
+A plugin can receive an event's data without a script subscribing, through the MessageBus:
+
+- Send `NWNX_EVENT_SUBSCRIBE_EVENT_DATA` with `{ eventName }` once plugins are loaded (on `NWNX_CORE_SIGNAL`
+  `ON_NWNX_LOADED` or later). It runs the event's init, installing its hooks, as a script subscription would.
+  `NWNX_EVENT_UNSUBSCRIBE_EVENT_DATA` with the same name undoes one subscription.
+- Every signal of that event then broadcasts `NWNX_EVENT_EVENT_DATA` after the scripts have run and before the data
+  is dropped: `{ eventName, targetObjectId (hex), result, skipped ("0"/"1"), key1, value1, key2, value2, ... }`.
+
+Scripts see no difference: events nobody subscribed to this way are signalled as before.
