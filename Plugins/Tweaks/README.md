@@ -45,6 +45,7 @@ Tweaks stuff. See below.
 | `NWNX_TWEAKS_CANUSEITEM_CHECK_ILR_FOR_HENCHMEN` | true or false | The CNWSCreature::CanUseItem() function will also check ILR for Henchmen. |
 | `NWNX_TWEAKS_FIX_TRIGGER_ENTER_DETECTION` | true or false | Adds an additional bounds check for triggers to fix a trigger detection bug. |
 | `NWNX_TWEAKS_FIX_TRIGGER_POINT_TEST` | true or false | Fixes the test of whether a point is inside a trigger for points straight south of a trigger corner. See [here](https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_fix_trigger_point_test). |
+| `NWNX_TWEAKS_DRIVE_START_MAX_DISTANCE` | Metres, e.g. 5.0 | A WASD move starts from the server's position when the client's start is further away than this. See [here](https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_drive_start_max_distance). |
 | `NWNX_TWEAKS_FIX_TAKE_GOLD_NO_CALLER_CRASH` | true or false | TakeGoldFromCreature() does nothing instead of crashing the server when OBJECT_SELF no longer exists (e.g. ExecuteScript() on a destroyed object). |
 | `NWNX_TWEAKS_FIX_GRID_SEARCH_OUT_OF_BOUNDS` | true or false | The grid pathfinder (CNWSArea::PlotGridPath) no longer writes a searched mark outside its array, a heap overflow when a move's range is larger than the distance left (e.g. a spell cast at a spot well below the caster) that crashes the server later, elsewhere. |
 | `NWNX_TWEAKS_UNCAP_DAMAGE_RESISTANCE_DAMAGE_FLAGS` | true or false | Uncaps the compounded damage flags of EffectDamageResistance. |
@@ -149,6 +150,12 @@ Finding a free spot for an item in a store, container or inventory is quadratic 
 The game decides whether a point is inside a trigger by counting how often a line going north from the point crosses the trigger's edges. A corner exactly on that line can be counted twice, so a point straight south of a corner (same x) can get the wrong answer: outside a trigger below its bottom corner reads as inside, inside it below its top corner reads as outside. The game uses this test when creatures walk into and out of triggers and for use ranges, and `NWNX_Object_GetPositionIsInTrigger()` uses it too.
 
 This tweak replaces the test with one that counts every corner correctly, and is two to three times faster. Other points get the same answer as before, apart from points within float rounding of an edge.
+
+## NWNX_TWEAKS_DRIVE_START_MAX_DISTANCE
+
+When a player moves with the keyboard (WASD), the client sends where its character starts, and the server moves the character there if it is over 0.5 m from where the server has it, with no limit on the distance. Right after an area change the client can send the spot it left the old area from; when that spot is inside a transition in the new area, the character is sent on through it.
+
+With this tweak, a start further than this many metres from the server's position is ignored and the move starts where the server has the character. Each ignored start is logged. Unset or 0 leaves the game's behaviour.
 
 ## NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE
 

@@ -26,6 +26,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FIX_TAKE_GOLD_NO_CALLER_CRASH` to make TakeGoldFromCreature() do nothing, instead of crashing the server, when OBJECT_SELF no longer exists.
 - Tweaks: added `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` so ’ “ ” € … and the rest of cp1252 0x80-0x9F survive the engine's UTF-8 conversion (JsonGetString(), JsonToObject(), NUI) instead of becoming `?`.
 - Tweaks: added `NWNX_TWEAKS_FIX_SANCTUARY_TURNED_HOSTILE` so sanctuary hides its target from creatures that saw it before turning hostile.
+- Tweaks: added `NWNX_TWEAKS_DRIVE_START_MAX_DISTANCE` so a WASD move ignores a client start position further than this from the server's, such as a stale one from the previous area that drops the character into a transition.
 - Tweaks: added `NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY` to show skill checks with a DC over 127 with the real DC in the combat log.
 - Events: Added events `NWNX_ON_ABILITY_CHANGE_{BEFORE|AFTER}` which fire when an ability of a player changes.
 - Events: Added `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE` messagebus message as a wrapper for the `InitOnFirstSubscribe` function. Broadcasts `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE_CALLBACK` message when a registered event gets subscribed to.
