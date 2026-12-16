@@ -27,6 +27,7 @@ add_plugin(Tweaks
     "FixStaleItemsInItemRepository.cpp"
     "FixTriggerEnterDetection.cpp"
     "FixTriggerPointTest.cpp"
+    "LimitDriveStartCorrection.cpp"
     "FixUnlimitedPotionsBug.cpp"
     "FixTakeGoldNoCallerCrash.cpp"
     "FixGridSearchOutOfBounds.cpp"
