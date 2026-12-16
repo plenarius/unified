@@ -77,7 +77,8 @@ json NWNX_PostgresNWN_StoreObject(object oObject, string sFunction, json jKey, i
 /// @brief Loads an object with one call: sFunction gets {"key": jKey} and returns the object's json as
 /// ObjectToJson() made it, or SQL NULL when there is none.
 ///
-/// An object whose UUID is already in use gets a new UUID, as JsonToObject() does.
+/// An object whose UUID is already in use gets a new UUID, as JsonToObject() does. A stackable item loaded into an
+/// owner can merge into a stack there: the object returned is then that stack.
 /// @param sFunction The stored function that returns it.
 /// @param jKey Whatever identifies it for that function.
 /// @param locLocation Where to create it, as JsonToObject() takes it.
@@ -175,11 +176,13 @@ object NWNX_PostgresNWN_LoadObject(string sFunction, json jKey, location locLoca
                 sError = "not an object";
         }
     }
-    SetLocalString(GetModule(), "NWNX_POSTGRESNWN_LOAD_ERROR", sError);
+    NWNXPushString(sError);
+    NWNXCall(NWNX_PostgresNWN, "SetLoadError");
     return o;
 }
 
 string NWNX_PostgresNWN_GetLoadError()
 {
-    return GetLocalString(GetModule(), "NWNX_POSTGRESNWN_LOAD_ERROR");
+    NWNXCall(NWNX_PostgresNWN, "GetLoadError");
+    return NWNXPopString();
 }

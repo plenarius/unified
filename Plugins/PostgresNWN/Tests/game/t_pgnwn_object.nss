@@ -27,14 +27,18 @@ void main()
     AssertStr(JsonGetError(jStored), "", "StoreObject has no error");
     AssertStr(JsonGetString(JsonObjectGet(jStored, "stored")), "t_obj_1", "the function's result comes back");
 
-    object oLoaded = NWNX_PostgresNWN_LoadObject("test_load_object", JsonString("t_obj_1"), GetStartingLocation(), oChest, TRUE);
+    // Into an empty chest: gems stack, and in the same chest the copy would merge into the original.
+    object oChest2 = CreateObject(OBJECT_TYPE_PLACEABLE, "plc_chest1", GetStartingLocation());
+    object oLoaded = NWNX_PostgresNWN_LoadObject("test_load_object", JsonString("t_obj_1"), GetStartingLocation(), oChest2, TRUE);
     AssertStr(NWNX_PostgresNWN_GetLoadError(), "", "LoadObject has no error");
     Assert(GetIsObjectValid(oLoaded), "the object is created");
     AssertInt(GetObjectType(oLoaded), OBJECT_TYPE_ITEM, "an item");
-    Assert(GetItemPossessor(oLoaded) == oChest, "in the owner given");
+    Assert(oLoaded != oItem && GetItemPossessor(oLoaded) == oChest2, "a new object in the owner given");
     AssertStr(GetName(oLoaded), "Pierre chère", "its name, è included");
     AssertInt(GetLocalInt(oLoaded, "PGNWN_T_VAR"), 42, "its local variables, with the object state");
     Assert(GetObjectUUID(oLoaded) != sUuid, "a new UUID while the original exists");
+    Assert(GetObjectByUUID(sUuid) == oItem, "the original keeps its UUID");
+    Assert(GetObjectByUUID(GetObjectUUID(oLoaded)) == oLoaded, "the copy is found by its own");
 
     object oNone = NWNX_PostgresNWN_LoadObject("test_load_object", JsonString("t_obj_missing"), GetStartingLocation());
     Assert(!GetIsObjectValid(oNone), "a missing key creates nothing");
@@ -45,4 +49,5 @@ void main()
     DestroyObject(oLoaded);
     DestroyObject(oItem);
     DestroyObject(oChest);
+    DestroyObject(oChest2);
 }

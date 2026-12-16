@@ -303,3 +303,17 @@ NWNX_EXPORT ArgumentStack Unlisten(ArgumentStack&& args)
     const auto channel = args.extract<std::string>();
     return String::FromUTF8(s_session ? s_session->Unlisten(channel) : "");
 }
+
+// LoadObject's error, kept here so the script side leaves nothing on the module.
+static std::string s_loadError;
+
+NWNX_EXPORT ArgumentStack SetLoadError(ArgumentStack&& args)
+{
+    s_loadError = args.extract<std::string>();
+    return {};
+}
+
+NWNX_EXPORT ArgumentStack GetLoadError(ArgumentStack&&)
+{
+    return s_loadError;
+}

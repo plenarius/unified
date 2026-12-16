@@ -76,7 +76,8 @@ are listened to again after a reconnect; notifications sent while it was down ar
 
 `NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)` sends `{"key": jKey, "object": ObjectToJson(oItem)}` to
 `store_fn`; `NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)` creates the object `load_fn` returns. An object
-whose UUID is in use already gets a new one when loaded.
+whose UUID is in use already gets a new one when loaded, and a stackable item loaded into an owner can merge into a
+stack there.
 
 ## Events
 

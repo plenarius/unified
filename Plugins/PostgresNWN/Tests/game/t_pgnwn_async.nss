@@ -44,7 +44,7 @@ void Check(int nTry = 0)
     AssertStr(JsonGetString(JsonObjectGet(jFail, "result_error")), "P0001: refusé: trop chère", "...and in GetAsyncResult");
 
     json jBig = JsonArrayGet(jEvents, 2);
-    AssertInt(JsonGetInt(JsonObjectGet(jBig, "rows")), 256, "a big read comes back whole");
+    AssertInt(JsonGetInt(JsonObjectGet(JsonObjectGet(jBig, "result"), "rows")), 256, "a big read comes back whole");
 
     // The script callback ran for the call that named it, with the same result.
     json jCb = JsonArrayGet(jScript, 0);
