@@ -58,13 +58,13 @@ var NAVTREEINDEX =
 "group__httpclient.html#ga3dafa443a24d90a53de5ed161e9b8f80",
 "group__object.html#ga17a51ea00eeb440f5b68c286dab83c39",
 "group__player.html#ga4296c4e6ee94f4aa6b2a64157fa1f917",
-"group__race.html#ga4a698ce24f3f663775a8d418131edaeb",
-"group__store.html#gab3144f1d90359ffd4fe9feab9ba0bc61",
-"group__visibility.html#ga5b2573bd4362436cd1c49422e042ae52",
-"nwnx__redis_8nss.html#a00c788c75da2f2880a2b6134c3cbea12",
-"nwnx__redis__short_8nss.html#a1b0dbeebc1457524f2dc71277b469c86",
-"structNWNX__Area__TileInfo.html#a3d62c52ed6d20acdfd5468396e6d62a1",
-"structNWNX__Tileset__CustomTileData.html#a03d7816f7820a8a5ce99e487c490da55"
+"group__race.html#autotoc_md633",
+"group__sql.html#gad05cc905c0fdb37b4a91b169ee37b250",
+"group__util.html#gadfdd32feae60ad5d4835d455a6990c38",
+"nwnx__nostack_8nss_source.html",
+"nwnx__redis__short_8nss.html#a0345d498ec3c04bcf6fc66da3e849eac",
+"nwnx__walklayers_8nss_source.html",
+"structNWNX__Player__QuickBarSlot.html#ac2d3d25a10df51071e634dbe68aa3cfe"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
