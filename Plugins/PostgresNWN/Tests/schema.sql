@@ -34,3 +34,20 @@ CREATE FUNCTION api.test_kill_self(args jsonb) RETURNS jsonb LANGUAGE plpgsql AS
 $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$;
 
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA api TO game_server;
+
+-- LISTEN/NOTIFY: the game role notifies through a function, as a real API would.
+CREATE FUNCTION api.test_notify(args jsonb) RETURNS jsonb LANGUAGE sql AS
+$$ SELECT to_jsonb(true) FROM (SELECT pg_notify(args->>'channel', args->>'payload')) s $$;
+
+-- Objects stored as ObjectToJson by key; the functions own the table, the game role only calls them.
+CREATE TABLE api.test_objects (key text PRIMARY KEY, object jsonb NOT NULL);
+REVOKE ALL ON api.test_objects FROM PUBLIC;
+CREATE FUNCTION api.test_store_object(args jsonb) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = api AS $$
+    INSERT INTO api.test_objects (key, object) VALUES (args->>'key', args->'object')
+    ON CONFLICT (key) DO UPDATE SET object = EXCLUDED.object
+    RETURNING jsonb_build_object('stored', key)
+$$;
+CREATE FUNCTION api.test_load_object(args jsonb) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = api AS
+$$ SELECT object FROM api.test_objects WHERE key = args->>'key' $$;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA api FROM PUBLIC;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA api TO game_server;

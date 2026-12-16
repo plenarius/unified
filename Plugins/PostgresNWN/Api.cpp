@@ -17,34 +17,59 @@ static int IntSetting(const PgConnect::Lookup& lookup, const std::string& key, i
     }
 }
 
-std::unique_ptr<Session> StartSession(const PgConnect::Lookup& lookup, Session::Post post, Session::StateChange onChange,
-                                      Session::Logger log, std::string& why)
+// Settings for both connections; false with why when there's nothing to connect to or SCHEMA is invalid.
+static bool BuildSettings(const PgConnect::Lookup& lookup, int timeoutMs, const std::string& appSuffix, Settings& settings,
+                          std::string& why)
 {
     if (!lookup("CONNINFO") && !lookup("HOST"))
     {
         why = "neither NWNX_POSTGRESNWN_HOST nor NWNX_POSTGRESNWN_CONNINFO is set";
-        return nullptr;
+        return false;
     }
-
-    Settings settings;
     settings.params = PgConnect::BuildParams(lookup);
     settings.schema = lookup("SCHEMA").value_or("api");
-    settings.timeoutMs = std::max(IntSetting(lookup, "TIMEOUT_MS", 1500), 1);
+    settings.timeoutMs = std::max(timeoutMs, 1);
     settings.lockTimeoutMs = std::max(IntSetting(lookup, "LOCK_TIMEOUT_MS", 500), 1);
     settings.reconnectMaxMs = std::max(IntSetting(lookup, "RECONNECT_MAX_MS", 10000), 250);
     settings.deadlineSlackMs =
         std::max(IntSetting(lookup, "DEADLINE_SLACK_MS", DefaultDeadlineSlackMs(settings.timeoutMs)), 0);
-    ApplySessionOptions(settings, lookup("APPLICATION_NAME").value_or("nwserver"));
+    ApplySessionOptions(settings, lookup("APPLICATION_NAME").value_or("nwserver") + appSuffix);
 
     if (!Session::ValidName(settings.schema))
     {
         why = "NWNX_POSTGRESNWN_SCHEMA '" + settings.schema + "' is not a plain lower-case name";
-        return nullptr;
+        return false;
     }
+    return true;
+}
 
+std::unique_ptr<Session> StartSession(const PgConnect::Lookup& lookup, Session::Post post, Session::StateChange onChange,
+                                      Session::Logger log, std::string& why)
+{
+    Settings settings;
+    if (!BuildSettings(lookup, IntSetting(lookup, "TIMEOUT_MS", 1500), "", settings, why))
+        return nullptr;
     auto session = std::make_unique<Session>(std::move(settings), std::move(post), std::move(onChange), std::move(log));
     session->Start();
     return session;
+}
+
+std::unique_ptr<AsyncRunner> StartAsync(const PgConnect::Lookup& lookup, Session::Logger log, AsyncRunner::Done done,
+                                        std::string& why)
+{
+    const auto enabled = lookup("ASYNC");
+    if (enabled && !enabled->empty() && (*enabled)[0] != 'y' && *enabled != "1" && *enabled != "true")
+    {
+        why = "NWNX_POSTGRESNWN_ASYNC is off";
+        return nullptr;
+    }
+    Settings settings;
+    if (!BuildSettings(lookup, IntSetting(lookup, "ASYNC_TIMEOUT_MS", 30000), "-async", settings, why))
+        return nullptr;
+    auto runner = std::make_unique<AsyncRunner>(std::move(settings), std::move(log), std::move(done),
+                                                std::max(IntSetting(lookup, "ASYNC_QUEUE_MAX", 10000), 1));
+    runner->Start();
+    return runner;
 }
 
 JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args)
@@ -64,7 +89,24 @@ JsonResult CallJson(Session* session, const std::string& function, const nlohman
         return { nullptr, std::string("bad argument: ") + e.what() };
     }
 
-    auto result = session->Call(function, text);
+    return ParseResult(session, function, session->Call(function, text));
+}
+
+std::string DumpArgs(const nlohmann::json& args, std::string& error)
+{
+    try
+    {
+        return args.dump();
+    }
+    catch (const nlohmann::json::exception& e)
+    {
+        error = std::string("bad argument: ") + e.what();
+        return "";
+    }
+}
+
+JsonResult ParseResult(Session* session, const std::string& function, CallResult&& result)
+{
     if (result.outcome != Outcome::Ok)
         return { nullptr, result.error };
     if (result.json.empty())
@@ -73,7 +115,8 @@ JsonResult CallJson(Session* session, const std::string& function, const nlohman
     auto parsed = nlohmann::json::parse(result.json, nullptr, false);
     if (parsed.is_discarded())
     {
-        session->RecordBadResult(function);
+        if (session)
+            session->RecordBadResult(function);
         return { nullptr, "bad result: not json" };
     }
     return { std::move(parsed), "" };

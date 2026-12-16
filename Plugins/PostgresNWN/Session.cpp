@@ -45,9 +45,21 @@ bool Session::ValidName(const std::string& name)
     return true;
 }
 
-PGconn* Session::TryConnect(std::string& error)
+PGconn* Session::TryConnect(const std::set<std::string>& channels, std::string& error)
 {
     PGconn* conn = m_settings.params.Connect(error);
+    for (auto it = channels.begin(); conn && it != channels.end(); ++it)
+    {
+        PGresult* res = PQexec(conn, ("LISTEN " + *it).c_str());
+        if (PQresultStatus(res) != PGRES_COMMAND_OK)
+        {
+            error = "LISTEN " + *it + ": " + PgConnect::ErrorText(res, conn);
+            PQclear(res);
+            PQfinish(conn);
+            return nullptr;
+        }
+        PQclear(res);
+    }
     if (conn && PQsetnonblocking(conn, 1) != 0)
     {
         error = PgConnect::ErrorText(nullptr, conn);
@@ -79,6 +91,7 @@ void Session::Stop()
         m_thread.join();
     PQfinish(m_conn);
     m_conn = nullptr;
+    m_online = false;
 }
 
 void Session::ReconnectLoop()
@@ -91,9 +104,10 @@ void Session::ReconnectLoop()
         if (m_stopping)
             return;
 
+        const auto channels = m_channelsShared;
         lock.unlock();
         std::string error;
-        PGconn* conn = TryConnect(error);
+        PGconn* conn = TryConnect(channels, error);
         lock.lock();
 
         if (m_stopping)
@@ -106,9 +120,9 @@ void Session::ReconnectLoop()
             m_wantConnection = false;
             backoffMs = 250;
             auto alive = m_alive;
-            m_post([this, alive, conn]() {
+            m_post([this, alive, conn, channels]() {
                 if (*alive)
-                    Adopt(conn);
+                    Adopt(conn, channels);
                 else
                     PQfinish(conn);
             });
@@ -125,10 +139,11 @@ void Session::ReconnectLoop()
     }
 }
 
-void Session::Adopt(PGconn* conn)
+void Session::Adopt(PGconn* conn, const std::set<std::string>& listened)
 {
     PQfinish(m_conn);
     m_conn = conn;
+    m_online = true;
     const auto downtime = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - m_offlineSince).count();
     if (m_everOnline)
         m_log(2, "Connected again after " + std::to_string(downtime) + " ms");
@@ -136,6 +151,14 @@ void Session::Adopt(PGconn* conn)
         m_log(2, "Connected: " + m_settings.params.described);
     m_everOnline = true;
     m_onChange(true, "", downtime);
+
+    // Channels changed while the thread connected. A loss here is signalled after RESTORED, as any other.
+    for (const auto& channel : m_channels)
+        if (m_conn && !listened.count(channel))
+            RunListen("LISTEN", channel);
+    for (const auto& channel : listened)
+        if (m_conn && !m_channels.count(channel))
+            RunListen("UNLISTEN", channel);
 }
 
 void Session::GoOffline(const std::string& reason)
@@ -143,6 +166,7 @@ void Session::GoOffline(const std::string& reason)
     // No PQcancel: on a dead network it would block too. Closing the socket ends our side.
     PQfinish(m_conn);
     m_conn = nullptr;
+    m_online = false;
     m_offlineSince = Clock::now();
     m_log(0, "Connection lost: " + reason);
     {
@@ -217,19 +241,55 @@ CallResult Session::Run(const std::string& function, const std::string& argsJson
         return { Outcome::Offline, "", "offline", 0 };
     }
 
-    auto lost = [&](const std::string& why) {
-        const std::string reason = why.empty() ? PgConnect::ErrorText(nullptr, m_conn) : why;
-        GoOffline(reason);
-        return CallResult{ Outcome::Indeterminate, "", "indeterminate: " + reason, 0 };
-    };
-
     const std::string sql = "SELECT " + m_settings.schema + "." + function + "($1::jsonb)::text";
     const char* values[1] = { argsJson.c_str() };
+    PGresult* res = nullptr;
+    std::string why;
+    if (!Execute(sql, 1, values, &res, why))
+        return CallResult{ Outcome::Indeterminate, "", "indeterminate: " + why, 0 };
+
+    switch (PgConnect::Classify(res, m_conn))
+    {
+        case PgConnect::ErrorClass::None:
+            out.outcome = Outcome::Ok;
+            if (PQntuples(res) == 1 && PQnfields(res) == 1 && !PQgetisnull(res, 0, 0))
+                out.json.assign(PQgetvalue(res, 0, 0), PQgetlength(res, 0, 0));
+            break;
+        case PgConnect::ErrorClass::Timeout:
+            out.outcome = Outcome::Timeout;
+            out.error = "timeout";
+            break;
+        case PgConnect::ErrorClass::Server:
+            out.outcome = Outcome::Server;
+            out.error = PgConnect::SqlState(res) + ": " + PgConnect::ErrorText(res, m_conn);
+            break;
+        case PgConnect::ErrorClass::ConnectionLost:
+        {
+            const std::string reason = PgConnect::ErrorText(res, m_conn);
+            PQclear(res);
+            GoOffline(reason);
+            return CallResult{ Outcome::Indeterminate, "", "indeterminate: " + reason, 0 };
+        }
+    }
+    PQclear(res);
+    if (PQstatus(m_conn) != CONNECTION_OK)
+        GoOffline(PgConnect::ErrorText(nullptr, m_conn));
+    return out;
+}
+
+bool Session::Execute(const std::string& sql, int nParams, const char* const* values, PGresult** out, std::string& lostWhy)
+{
+    auto lost = [&](const std::string& why) {
+        lostWhy = why.empty() ? PgConnect::ErrorText(nullptr, m_conn) : why;
+        GoOffline(lostWhy);
+        return false;
+    };
+
     // Postgres's statement_timeout ends a slow call first; the deadline only covers a hung network.
     const auto deadline = Clock::now() + std::chrono::milliseconds(m_settings.timeoutMs + m_settings.deadlineSlackMs);
     const std::string late = "no answer within " + std::to_string(m_settings.timeoutMs + m_settings.deadlineSlackMs) + " ms";
 
-    if (!PQsendQueryParams(m_conn, sql.c_str(), 1, nullptr, values, nullptr, nullptr, 0))
+    if (!PQsendQueryParams(m_conn, sql.c_str(), nParams, nullptr, values, nullptr, nullptr, 0))
         return lost("");
 
     // Big arguments don't fit the socket buffer: keep flushing, and read meanwhile so the server can't stall on us.
@@ -279,33 +339,85 @@ CallResult Session::Run(const std::string& function, const std::string& argsJson
             return lost(w == 0 ? late : "");
         }
     }
+    *out = res;
+    return true;
+}
 
+std::string Session::RunListen(const std::string& verb, const std::string& channel)
+{
+    PGresult* res = nullptr;
+    std::string why;
+    if (!Execute(verb + " " + channel, 0, nullptr, &res, why))
+        return "indeterminate: " + why;
+    std::string error;
     switch (PgConnect::Classify(res, m_conn))
     {
-        case PgConnect::ErrorClass::None:
-            out.outcome = Outcome::Ok;
-            if (PQntuples(res) == 1 && PQnfields(res) == 1 && !PQgetisnull(res, 0, 0))
-                out.json.assign(PQgetvalue(res, 0, 0), PQgetlength(res, 0, 0));
-            break;
-        case PgConnect::ErrorClass::Timeout:
-            out.outcome = Outcome::Timeout;
-            out.error = "timeout";
-            break;
-        case PgConnect::ErrorClass::Server:
-            out.outcome = Outcome::Server;
-            out.error = PgConnect::SqlState(res) + ": " + PgConnect::ErrorText(res, m_conn);
-            break;
+        case PgConnect::ErrorClass::None: break;
+        case PgConnect::ErrorClass::Timeout: error = "timeout"; break;
+        case PgConnect::ErrorClass::Server: error = PgConnect::SqlState(res) + ": " + PgConnect::ErrorText(res, m_conn); break;
         case PgConnect::ErrorClass::ConnectionLost:
-        {
-            const std::string reason = PgConnect::ErrorText(res, m_conn);
+            error = PgConnect::ErrorText(res, m_conn);
             PQclear(res);
-            return lost(reason);
-        }
+            GoOffline(error);
+            return "indeterminate: " + error;
     }
     PQclear(res);
     if (PQstatus(m_conn) != CONNECTION_OK)
         GoOffline(PgConnect::ErrorText(nullptr, m_conn));
-    return out;
+    return error;
+}
+
+std::string Session::Listen(const std::string& channel)
+{
+    if (!ValidName(channel))
+        return "bad channel name";
+    m_channels.insert(channel);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_channelsShared = m_channels;
+    }
+    if (m_conn == nullptr)
+        return "offline";
+    // Lost now: the reconnect listens to it, so only a server error means it isn't kept.
+    const auto error = RunListen("LISTEN", channel);
+    if (!error.empty() && error.compare(0, 14, "indeterminate:") != 0)
+    {
+        m_channels.erase(channel);
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_channelsShared = m_channels;
+    }
+    return m_conn ? error : "offline";
+}
+
+std::string Session::Unlisten(const std::string& channel)
+{
+    if (!ValidName(channel))
+        return "bad channel name";
+    m_channels.erase(channel);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_channelsShared = m_channels;
+    }
+    if (m_conn == nullptr)
+        return "";
+    const auto error = RunListen("UNLISTEN", channel);
+    return error.compare(0, 14, "indeterminate:") == 0 ? "" : error; // a new connection doesn't listen to it
+}
+
+void Session::Poll(std::vector<Notification>& out)
+{
+    if (m_conn == nullptr || m_channels.empty())
+        return;
+    // Reads everything waiting, up to the server's goodbye; what came before it is still delivered.
+    const bool alive = PgConnect::IsAlive(m_conn);
+    while (PGnotify* n = PQnotifies(m_conn))
+    {
+        if (m_channels.count(n->relname))
+            out.push_back({ n->relname, n->extra ? n->extra : "", n->be_pid });
+        PQfreemem(n);
+    }
+    if (!alive)
+        GoOffline(PgConnect::ErrorText(nullptr, m_conn));
 }
 
 }

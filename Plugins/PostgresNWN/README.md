@@ -25,7 +25,10 @@ every call then fails with `offline`. Needs libpq at build time and at run time 
 | `NWNX_POSTGRESNWN_DEADLINE_SLACK_MS`  | int    | 1000 + TIMEOUT_MS / 2 | How much longer the plugin waits for Postgres's own timeout error before it calls the network hung (`indeterminate`, offline). Covers the network round trip and a pooler's queue; raise it behind a busy pgbouncer. |
 | `NWNX_POSTGRESNWN_LOCK_TIMEOUT_MS`    | int    | 500         | Postgres `lock_timeout`, advisory locks included. |
 | `NWNX_POSTGRESNWN_RECONNECT_MAX_MS`   | int    | 10000       | Reconnect attempts start 250 ms apart and double up to this. |
-| `NWNX_POSTGRESNWN_APPLICATION_NAME`   | string | `nwserver`  | Shown in `pg_stat_activity`. |
+| `NWNX_POSTGRESNWN_APPLICATION_NAME`   | string | `nwserver`  | Shown in `pg_stat_activity`; the async connection adds `-async`. |
+| `NWNX_POSTGRESNWN_ASYNC`              | bool   | `y`         | Opens the second connection `CallAsync` uses. `n`: `CallAsync` fails with `offline`. |
+| `NWNX_POSTGRESNWN_ASYNC_TIMEOUT_MS`   | int    | 30000       | `statement_timeout` of the async connection. |
+| `NWNX_POSTGRESNWN_ASYNC_QUEUE_MAX`    | int    | 10000       | Async calls waiting at most; more fail at once with `queue full`. |
 
 The connection always uses `client_encoding=UTF8`, TCP keepalives and
 `idle_in_transaction_session_timeout=5s`.
@@ -55,6 +58,26 @@ While the connection is down every call fails at once with `offline`; a thread o
 never waits on DNS or a connect, at startup either: the plugin starts offline and its first connection is made by that
 thread, normally within moments. If Postgres is down at startup, the plugin still loads and comes online later.
 
+## Async calls
+
+`NWNX_PostgresNWN_CallAsync` sends a call on a second connection, from a thread of the plugin's own, and returns its ID
+at once: a long read never holds up the game, the sync calls or other plugins' async work. Results come back in order
+on the main thread as `NWNX_ON_POSTGRESNWN_ASYNC_RESULT`, and to the call's script if it named one; both read the
+result with `NWNX_PostgresNWN_GetAsyncResult()`, which has the same errors as `Call`. While that connection is down
+`CallAsync` fails at once with `offline`; a call queued when it drops gets `offline` or `indeterminate` like a sync one.
+
+## LISTEN/NOTIFY
+
+`NWNX_PostgresNWN_Listen(sChannel)` listens on the sync connection. Once a frame, and only while a channel is
+listened to, the plugin reads what that connection received without waiting, and signals each notification. Channels
+are listened to again after a reconnect; notifications sent while it was down are lost, as Postgres keeps none.
+
+## Objects
+
+`NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)` sends `{"key": jKey, "object": ObjectToJson(oItem)}` to
+`store_fn`; `NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)` creates the object `load_fn` returns. An object
+whose UUID is in use already gets a new one when loaded.
+
 ## Events
 
 Signalled on the module through NWNX_Events, once per change of state. The first connection counts as one
@@ -64,6 +87,11 @@ Signalled on the module through NWNX_Events, once per change of state. The first
 | ----------------------------------------- | ---- |
 | `NWNX_ON_POSTGRESNWN_CONNECTION_LOST`     | `REASON` |
 | `NWNX_ON_POSTGRESNWN_CONNECTION_RESTORED` | `DOWNTIME_MS` |
+| `NWNX_ON_POSTGRESNWN_NOTIFY`              | `CHANNEL`, `PAYLOAD`, `PID` |
+| `NWNX_ON_POSTGRESNWN_ASYNC_RESULT`        | `ID`, `FUNCTION`, `ERROR` (empty on success) |
+
+Notifications and async results that arrive before the module has loaded are all kept, in order, and delivered once
+it has.
 
 ## Tests
 
