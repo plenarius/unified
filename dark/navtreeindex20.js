@@ -1,5 +1,12 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__tileset_8nss_source.html":[4,0,3,47,0,0],
+"nwnx__time_8nss.html":[4,0,0,5],
+"nwnx__time_8nss_source.html":[4,0,0,5],
+"nwnx__util_8nss.html":[4,0,3,50,0,0],
+"nwnx__util_8nss_source.html":[4,0,3,50,0,0],
+"nwnx__visibility_8nss.html":[4,0,3,51,0,0],
+"nwnx__visibility_8nss_source.html":[4,0,3,51,0,0],
 "nwnx__walklayers_8nss.html":[4,0,3,52,0,0],
 "nwnx__walklayers_8nss_source.html":[4,0,3,52,0,0],
 "nwnx__watchcat_8nss.html":[4,0,3,53,0,0],
@@ -242,12 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Player__JournalEntry.html#af3e36f4de033d6498448b90746774144":[0,33,4,5],
 "structNWNX__Player__JournalEntry.html#af5d0d937f35c5cd9b5e869aad9f241db":[0,33,4,7],
 "structNWNX__Player__QuickBarSlot.html":[0,33,3],
-"structNWNX__Player__QuickBarSlot.html#a0600666ebc53dcf8978fdc705307a4b1":[0,33,3,2],
-"structNWNX__Player__QuickBarSlot.html#a16178af44fbc703b996ee7d42d73980b":[0,33,3,9],
-"structNWNX__Player__QuickBarSlot.html#a31a5b37e0c667832ae3fa57c97314b4e":[0,33,3,7],
-"structNWNX__Player__QuickBarSlot.html#a3b862612c9ef99a31327bc4eff325f60":[0,33,3,6],
-"structNWNX__Player__QuickBarSlot.html#a3d5171dd8c13dae789950a3e988619a5":[0,33,3,1],
-"structNWNX__Player__QuickBarSlot.html#a4816df98ce85830f382648ad536f1e59":[0,33,3,8],
-"structNWNX__Player__QuickBarSlot.html#a5585423c0ef44fe9baa1d6e256b16250":[0,33,3,5],
-"structNWNX__Player__QuickBarSlot.html#a56dcb644edf9084c265a2d701e59362a":[0,33,3,4]
+"structNWNX__Player__QuickBarSlot.html#a0600666ebc53dcf8978fdc705307a4b1":[0,33,3,2]
 };

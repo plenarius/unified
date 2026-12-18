@@ -6,7 +6,7 @@ var searchData=
   ['changelog_2emd_78',['CHANGELOG.md',['../CHANGELOG_8md.html',1,'']]],
   ['channel_79',['channel',['../structNWNX__Redis__PubSubMessageData.html#a778deff645dba834b490c9ef2b99fcfa',1,'NWNX_Redis_PubSubMessageData']]],
   ['chat_80',['Chat',['../group__chat.html',1,'']]],
-  ['check_81',['Check',['../t__pgnwn__offline_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_offline.nss'],['../t__pgnwn__async_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_async.nss'],['../t__pgnwn__listen_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_listen.nss']]],
+  ['check_81',['Check',['../t__pgnwn__offline_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_offline.nss'],['../t__pgnwn__async_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_async.nss'],['../t__pgnwn__listen_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_listen.nss'],['../t__pgnwn__rows_8nss.html#a04d7b394ad2decf23acfa96d55947719',1,'Check(int nTry=0):&#160;t_pgnwn_rows.nss']]],
   ['chess_82',['Chess',['../group__chess.html',1,'']]],
   ['chunk_83',['Chunk',['../t__pgnwn__offline_8nss.html#a2c265106dd3778fd012392ec0d54a9e9',1,'t_pgnwn_offline.nss']]],
   ['client_5fgetname_84',['CLIENT_GETNAME',['../nwnx__redis__short_8nss.html#ab64b40849418004caad0d9800375dec6',1,'nwnx_redis_short.nss']]],

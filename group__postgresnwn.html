@@ -178,9 +178,21 @@ Async calls</h2>
 LISTEN/NOTIFY</h2>
 <p><code>NWNX_PostgresNWN_Listen(sChannel)</code> listens on the sync connection. Once a frame, and only while a channel is listened to, the plugin reads what that connection received without waiting, and signals each notification. Channels are listened to again after a reconnect; notifications sent while it was down are lost, as Postgres keeps none.</p>
 <h2><a class="anchor" id="autotoc_md558"></a>
-Objects</h2>
-<p><code>NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)</code> sends <code>{"key": jKey, "object": ObjectToJson(oItem)}</code> to <code>store_fn</code>; <code>NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)</code> creates the object <code>load_fn</code> returns. An object whose UUID is in use already gets a new one when loaded, and a stackable item loaded into an owner can merge into a stack there.</p>
+Rows</h2>
+<p><code>NWNX_PostgresNWN_CallRows("kit_claim", jArgs)</code> runs <code>SELECT * FROM api.kit_claim(jArgs)</code> and returns every row as a json array of objects, column name to value. Columns keep their type: <code>bool</code> is a json boolean (not <code>t</code>/<code>f</code>), integers, floats and <code>numeric</code> are numbers, <code>json</code>/<code>jsonb</code> are json, <code>bytea</code> is an object (below), NULL is null, and anything else is its text.</p>
+<p>The row count is how a function reports what it changed. A once-only payout:</p>
+<div class="fragment"><div class="line"><span class="keyword">CREATE</span> <span class="keyword">FUNCTION</span> api.kit_claim(args jsonb) <span class="keyword">RETURNS</span> SETOF <span class="keywordtype">bigint</span> <span class="keyword">LANGUAGE</span> <span class="keyword">sql</span> <span class="keyword">AS</span> $$</div>
+<div class="line">    <span class="keyword">INSERT</span> <span class="keyword">INTO</span> kit_claims (pc, kit) <span class="keyword">VALUES</span> (<span class="keyword">CAST</span>(args-&gt;&gt;<span class="stringliteral">&#39;pc&#39;</span> <span class="keyword">AS</span> <span class="keywordtype">bigint</span>), args-&gt;&gt;<span class="stringliteral">&#39;kit&#39;</span>)</div>
+<div class="line">    <span class="keyword">ON</span> CONFLICT DO NOTHING RETURNING pc</div>
+<div class="line">$$;</div>
+</div><!-- fragment --><p><code>JsonGetLength(NWNX_PostgresNWN_CallRows("kit_claim", jArgs))</code> is 1 when the row was inserted and 0 when it was there already. <code>CallRowsAsync</code> does the same on the async connection.</p>
 <h2><a class="anchor" id="autotoc_md559"></a>
+Objects</h2>
+<p>Objects travel as <code>bytea</code>, in the binary format NWNX_SQL stores (the object's GFF with its local variables and effects), so blobs copied from NWNX_SQL tables load as they are. Every call takes <code>jObjects</code>, a json array of <code>ObjectToString()</code> values; with it the function gets a second argument of type <code>bytea[]</code> holding them, in order, sent in Postgres's binary format (no escaping):</p>
+<div class="fragment"><div class="line"><span class="keyword">CREATE</span> <span class="keyword">FUNCTION</span> api.bank_deposit(args jsonb, objects bytea[]) <span class="keyword">RETURNS</span> jsonb ...</div>
+</div><!-- fragment --><p>A <code>bytea</code> column in a <code>CallRows</code> result holds an index instead: <code>NWNX_PostgresNWN_GetObject(n, lLoc, oOwner)</code> creates that object, an item in <code>oOwner</code> (or at <code>lLoc</code> if the owner can't take it), anything else at <code>lLoc</code>. The cells stay until the next <code>CallRows</code>; during an async rows result they are that result's. Creatures, items, placeables, waypoints, stores, doors and triggers can be sent; anything else fails with <code>bad argument</code> and nothing is sent.</p>
+<p><code>NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)</code> and <code>NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)</code> do the same through <code>ObjectToJson</code> as <code>jsonb</code>, for tables that want to read the object's fields. An object whose UUID is in use already gets a new one when loaded, and a stackable item loaded into an owner can merge into a stack there.</p>
+<h2><a class="anchor" id="autotoc_md560"></a>
 Events</h2>
 <p>Signalled on the module through NWNX_Events, once per change of state. The first connection counts as one (<code>CONNECTION_RESTORED</code>). A change before the module has loaded is held, and the latest one is signalled once it has.</p>
 <table class="markdownTable">
@@ -196,7 +208,7 @@ Events</h2>
 <td class="markdownTableBodyNone"><code>NWNX_ON_POSTGRESNWN_ASYNC_RESULT</code>   </td><td class="markdownTableBodyNone"><code>ID</code>, <code>FUNCTION</code>, <code>ERROR</code> (empty on success)   </td></tr>
 </table>
 <p>Notifications and async results that arrive before the module has loaded are all kept, in order, and delivered once it has.</p>
-<h2><a class="anchor" id="autotoc_md560"></a>
+<h2><a class="anchor" id="autotoc_md561"></a>
 Tests</h2>
 <p><code>Tests/run.sh</code> runs the standalone harness against a throwaway <code>postgres:17</code> (the fork's CI runs its <code>ci</code> part with a Postgres service). <code>Tests/game/</code> holds tests for an in-game test runner with <code>Tests/docker-compose.pg.yml</code> added to its compose files. </p>
 </div><table class="memberdecls">
@@ -207,23 +219,32 @@ Files</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:gab34bf5af2a4ba8488bf6a150a22f027a"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a">NWNX_PostgresNWN_Call</a> (string sFunction, json jArgs=JSON_NULL)</td></tr>
-<tr class="memdesc:gab34bf5af2a4ba8488bf6a150a22f027a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb, and waits for its result.  <a href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a">More...</a><br /></td></tr>
-<tr class="separator:gab34bf5af2a4ba8488bf6a150a22f027a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gae9ec2bc5e67b9d6554e77c108a981bcb"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb">NWNX_PostgresNWN_Call</a> (string sFunction, json jArgs=JSON_NULL, json jObjects=JSON_NULL)</td></tr>
+<tr class="memdesc:gae9ec2bc5e67b9d6554e77c108a981bcb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb, and waits for its result.  <a href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb">More...</a><br /></td></tr>
+<tr class="separator:gae9ec2bc5e67b9d6554e77c108a981bcb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga31508e5016a52f0a465bcca09acbe9a2"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2">NWNX_PostgresNWN_CallRows</a> (string sFunction, json jArgs=JSON_NULL, json jObjects=JSON_NULL)</td></tr>
+<tr class="memdesc:ga31508e5016a52f0a465bcca09acbe9a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calls sFunction like <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, as SELECT * FROM the function, and returns every row it gives.  <a href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2">More...</a><br /></td></tr>
+<tr class="separator:ga31508e5016a52f0a465bcca09acbe9a2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gab82d28356ab0f77a5b5e1d5c1a163bed"><td class="memItemLeft" align="right" valign="top">object&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed">NWNX_PostgresNWN_GetObject</a> (int nObject, location locLocation, object oOwner=OBJECT_INVALID)</td></tr>
+<tr class="memdesc:gab82d28356ab0f77a5b5e1d5c1a163bed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates an object from a bytea cell of the latest <a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a> result, or of the async rows result being delivered: the bytes NWNX_SQL or jObjects stored.  <a href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed">More...</a><br /></td></tr>
+<tr class="separator:gab82d28356ab0f77a5b5e1d5c1a163bed"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga2ad2db4908e091a3a5367b8802262838"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga2ad2db4908e091a3a5367b8802262838">NWNX_PostgresNWN_IsOnline</a> ()</td></tr>
 <tr class="memdesc:ga2ad2db4908e091a3a5367b8802262838"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the plugin holds a connection. Makes no network call.  <a href="group__postgresnwn.html#ga2ad2db4908e091a3a5367b8802262838">More...</a><br /></td></tr>
 <tr class="separator:ga2ad2db4908e091a3a5367b8802262838"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gafbffe97fa6fc5875e8e42fbbcf0ad2cd"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gafbffe97fa6fc5875e8e42fbbcf0ad2cd">NWNX_PostgresNWN_GetStats</a> ()</td></tr>
 <tr class="memdesc:gafbffe97fa6fc5875e8e42fbbcf0ad2cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Counts per function name since the server started.  <a href="group__postgresnwn.html#gafbffe97fa6fc5875e8e42fbbcf0ad2cd">More...</a><br /></td></tr>
 <tr class="separator:gafbffe97fa6fc5875e8e42fbbcf0ad2cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga3d71ddc62dea852d75de45be20bca4bf"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga3d71ddc62dea852d75de45be20bca4bf">NWNX_PostgresNWN_CallAsync</a> (string sFunction, json jArgs=JSON_NULL, string sScript=&quot;&quot;)</td></tr>
-<tr class="memdesc:ga3d71ddc62dea852d75de45be20bca4bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calls sFunction like <a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, on a connection and thread of its own, without waiting.  <a href="group__postgresnwn.html#ga3d71ddc62dea852d75de45be20bca4bf">More...</a><br /></td></tr>
-<tr class="separator:ga3d71ddc62dea852d75de45be20bca4bf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gade13231353a1b30b7e67f2f46f9bfd36"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36">NWNX_PostgresNWN_CallAsync</a> (string sFunction, json jArgs=JSON_NULL, string sScript=&quot;&quot;, json jObjects=JSON_NULL)</td></tr>
+<tr class="memdesc:gade13231353a1b30b7e67f2f46f9bfd36"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calls sFunction like <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, on a connection and thread of its own, without waiting.  <a href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36">More...</a><br /></td></tr>
+<tr class="separator:gade13231353a1b30b7e67f2f46f9bfd36"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga92ea33aacf09fb098775687d68e655be"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga92ea33aacf09fb098775687d68e655be">NWNX_PostgresNWN_CallRowsAsync</a> (string sFunction, json jArgs=JSON_NULL, string sScript=&quot;&quot;, json jObjects=JSON_NULL)</td></tr>
+<tr class="memdesc:ga92ea33aacf09fb098775687d68e655be"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a> without waiting, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> does it. The rows come with <a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a>, and <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> creates their objects while they are delivered.  <a href="group__postgresnwn.html#ga92ea33aacf09fb098775687d68e655be">More...</a><br /></td></tr>
+<tr class="separator:ga92ea33aacf09fb098775687d68e655be"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gad51cb8536a5333de3527396e6c0846f8"><td class="memItemLeft" align="right" valign="top">json&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8">NWNX_PostgresNWN_GetAsyncResult</a> ()</td></tr>
 <tr class="memdesc:gad51cb8536a5333de3527396e6c0846f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call's script.  <a href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8">More...</a><br /></td></tr>
 <tr class="separator:gad51cb8536a5333de3527396e6c0846f8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga7ebe2db4d0ee97d36aaf5c139a7fcd12"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga7ebe2db4d0ee97d36aaf5c139a7fcd12">NWNX_PostgresNWN_GetAsyncId</a> ()</td></tr>
-<tr class="memdesc:ga7ebe2db4d0ee97d36aaf5c139a7fcd12"><td class="mdescLeft">&#160;</td><td class="mdescRight">The ID of the async call being delivered, as <a class="el" href="group__postgresnwn.html#ga3d71ddc62dea852d75de45be20bca4bf" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> returned it; 0 outside one.  <a href="group__postgresnwn.html#ga7ebe2db4d0ee97d36aaf5c139a7fcd12">More...</a><br /></td></tr>
+<tr class="memdesc:ga7ebe2db4d0ee97d36aaf5c139a7fcd12"><td class="mdescLeft">&#160;</td><td class="mdescRight">The ID of the async call being delivered, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> returned it; 0 outside one.  <a href="group__postgresnwn.html#ga7ebe2db4d0ee97d36aaf5c139a7fcd12">More...</a><br /></td></tr>
 <tr class="separator:ga7ebe2db4d0ee97d36aaf5c139a7fcd12"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gad8d8cf54ef78bbdb129dc909fe98bceb"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#gad8d8cf54ef78bbdb129dc909fe98bceb">NWNX_PostgresNWN_IsAsyncOnline</a> ()</td></tr>
 <tr class="memdesc:gad8d8cf54ef78bbdb129dc909fe98bceb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the async connection is up. Makes no network call.  <a href="group__postgresnwn.html#gad8d8cf54ef78bbdb129dc909fe98bceb">More...</a><br /></td></tr>
@@ -241,12 +262,12 @@ Functions</h2></td></tr>
 <tr class="memdesc:ga01b790717904cf2283185cc533db397c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loads an object with one call: sFunction gets {"key": jKey} and returns the object's json as ObjectToJson() made it, or SQL NULL when there is none.  <a href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c">More...</a><br /></td></tr>
 <tr class="separator:ga01b790717904cf2283185cc533db397c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga914e4f34efcba4112c30dd2f5d67ab15"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15">NWNX_PostgresNWN_GetLoadError</a> ()</td></tr>
-<tr class="memdesc:ga914e4f34efcba4112c30dd2f5d67ab15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why the last <a class="el" href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c" title="Loads an object with one call: sFunction gets {&quot;key&quot;: jKey} and returns the object&#39;s json as ObjectTo...">NWNX_PostgresNWN_LoadObject()</a> returned OBJECT_INVALID: the call's error, "not found" or "not an object"; "" after a success.  <a href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15">More...</a><br /></td></tr>
+<tr class="memdesc:ga914e4f34efcba4112c30dd2f5d67ab15"><td class="mdescLeft">&#160;</td><td class="mdescRight">Why the last <a class="el" href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c" title="Loads an object with one call: sFunction gets {&quot;key&quot;: jKey} and returns the object&#39;s json as ObjectTo...">NWNX_PostgresNWN_LoadObject()</a> or <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> returned OBJECT_INVALID: the call's error, "not found", "not an object", "no such object" or "no place for it"; "" after a success.  <a href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15">More...</a><br /></td></tr>
 <tr class="separator:ga914e4f34efcba4112c30dd2f5d67ab15"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
-<a id="gab34bf5af2a4ba8488bf6a150a22f027a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gab34bf5af2a4ba8488bf6a150a22f027a">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_Call()</h2>
+<a id="gae9ec2bc5e67b9d6554e77c108a981bcb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gae9ec2bc5e67b9d6554e77c108a981bcb">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_Call()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -261,7 +282,13 @@ Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">json&#160;</td>
-          <td class="paramname"><em>jArgs</em> = <code>JSON_NULL</code>&#160;</td>
+          <td class="paramname"><em>jArgs</em> = <code>JSON_NULL</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jObjects</em> = <code>JSON_NULL</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -276,6 +303,7 @@ Functions</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">sFunction</td><td>The function's name: lower-case letters, digits and underscores, not starting with a digit. </td></tr>
     <tr><td class="paramname">jArgs</td><td>The argument, sent as jsonb. </td></tr>
+    <tr><td class="paramname">jObjects</td><td>Objects to send, as a json array of ObjectToString() values, or JSON_NULL for none. With objects the function is called with a second argument of type bytea[]: each object in the binary format NWNX_SQL stores (the object's GFF, local variables and effects included). Creatures, items, placeables, waypoints, stores, doors and triggers can be sent. </td></tr>
   </table>
   </dd>
 </dl>
@@ -285,12 +313,107 @@ Functions</h2></td></tr>
 <li>"timeout": the statement or a lock wait took too long; nothing was committed.</li>
 <li>"indeterminate: " and the reason: the connection was lost during the call; it may or may not have committed.</li>
 <li>the SQLSTATE, ": " and the message: the function raised an error; nothing was committed (42883: no such function).</li>
-<li>"bad argument: " and the reason: jArgs holds a string that isn't valid UTF-8; nothing was sent.</li>
+<li>"bad argument: " and the reason: jArgs holds a string that isn't valid UTF-8, or an object in jObjects can't be sent; nothing was sent.</li>
 <li>"bad result: not json". A function that returns SQL NULL gives a json null with no error. </li>
 </ul>
 </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00096">96</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00135">135</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga31508e5016a52f0a465bcca09acbe9a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga31508e5016a52f0a465bcca09acbe9a2">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_CallRows()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">json NWNX_PostgresNWN_CallRows </td>
+          <td>(</td>
+          <td class="paramtype">string&#160;</td>
+          <td class="paramname"><em>sFunction</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jArgs</em> = <code>JSON_NULL</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jObjects</em> = <code>JSON_NULL</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Calls sFunction like <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, as SELECT * FROM the function, and returns every row it gives. </p>
+<p>The number of rows is how a function reports what it changed: a function RETURNS SETOF ... with INSERT ... ON CONFLICT DO NOTHING RETURNING ... gives one row when it inserted and none when the row was there already, so JsonGetLength() of the result is the rows affected. A scalar function gives one row with one column named after the function. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sFunction</td><td>The function's name, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </td></tr>
+    <tr><td class="paramname">jArgs</td><td>The argument, sent as jsonb. </td></tr>
+    <tr><td class="paramname">jObjects</td><td>Objects to send, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A json array with a json object per row, column name to value: bool columns as json booleans, integer, floating point and numeric columns as json numbers, json and jsonb as json, bytea as an integer to pass to <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a>, SQL NULL as json null, and every other type as its text. On failure a json null with JsonGetError() set, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00144">144</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+
+</div>
+</div>
+<a id="gab82d28356ab0f77a5b5e1d5c1a163bed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gab82d28356ab0f77a5b5e1d5c1a163bed">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_GetObject()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">object NWNX_PostgresNWN_GetObject </td>
+          <td>(</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nObject</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">location&#160;</td>
+          <td class="paramname"><em>locLocation</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oOwner</em> = <code>OBJECT_INVALID</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creates an object from a bytea cell of the latest <a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a> result, or of the async rows result being delivered: the bytes NWNX_SQL or jObjects stored. </p>
+<p>The same cell can be created more than once; each is a new object. The cells are kept until the next <a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a>. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">nObject</td><td>The cell's value in the row. </td></tr>
+    <tr><td class="paramname">locLocation</td><td>Where to create it. </td></tr>
+    <tr><td class="paramname">oOwner</td><td>For an item: the creature, placeable, store or item (a container) to put it in, or OBJECT_INVALID. An item the owner can't take is put at locLocation, or where the owner is if locLocation has no area. A stackable item can merge into a stack there: the object returned is then that stack. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The object, or OBJECT_INVALID with why in <a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15" title="Why the last NWNX_PostgresNWN_LoadObject() or NWNX_PostgresNWN_GetObject() returned OBJECT_INVALID: t...">NWNX_PostgresNWN_GetLoadError()</a>: "no such object", "not an
+object" or "no place for it". </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00153">153</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -312,7 +435,7 @@ Functions</h2></td></tr>
 <p>Whether the plugin holds a connection. Makes no network call. </p>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if connected. Calls while offline fail at once with "offline". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00104">104</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00162">162</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -334,12 +457,12 @@ Functions</h2></td></tr>
 <p>Counts per function name since the server started. </p>
 <dl class="section return"><dt>Returns</dt><dd>A json object with an entry per function name, each with "calls", "errors", "total_ms" and "max_ms". Async calls are counted apart, as the name followed by " (async)". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00110">110</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00168">168</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
-<a id="ga3d71ddc62dea852d75de45be20bca4bf"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga3d71ddc62dea852d75de45be20bca4bf">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_CallAsync()</h2>
+<a id="gade13231353a1b30b7e67f2f46f9bfd36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gade13231353a1b30b7e67f2f46f9bfd36">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_CallAsync()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -360,7 +483,13 @@ Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">string&#160;</td>
-          <td class="paramname"><em>sScript</em> = <code>&quot;&quot;</code>&#160;</td>
+          <td class="paramname"><em>sScript</em> = <code>&quot;&quot;</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jObjects</em> = <code>JSON_NULL</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -370,18 +499,63 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Calls sFunction like <a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, on a connection and thread of its own, without waiting. </p>
+<p>Calls sFunction like <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>, on a connection and thread of its own, without waiting. </p>
 <p>The result comes later in NWNX_ON_POSTGRESNWN_ASYNC_RESULT (data ID, FUNCTION, ERROR), signalled on the module, and to sScript, run on the module, if one is given. Both read it with <a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a>. Results come in the order the calls were made. Postgres ends the call at NWNX_POSTGRESNWN_ASYNC_TIMEOUT_MS (default 30000). </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sFunction</td><td>The function's name, as for <a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </td></tr>
+    <tr><td class="paramname">sFunction</td><td>The function's name, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </td></tr>
     <tr><td class="paramname">jArgs</td><td>The argument, sent as jsonb. </td></tr>
     <tr><td class="paramname">sScript</td><td>A script to run with the result, or "". </td></tr>
+    <tr><td class="paramname">jObjects</td><td>Objects to send, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>; they are read when the call is made. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The call's ID as a json integer, or, refused at once with nothing sent, a json null with JsonGetError() set to "offline" (the async connection is down or turned off), "bad function name", "bad argument: ..." or "queue full". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00116">116</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00174">174</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga92ea33aacf09fb098775687d68e655be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga92ea33aacf09fb098775687d68e655be">&#9670;&nbsp;</a></span>NWNX_PostgresNWN_CallRowsAsync()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">json NWNX_PostgresNWN_CallRowsAsync </td>
+          <td>(</td>
+          <td class="paramtype">string&#160;</td>
+          <td class="paramname"><em>sFunction</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jArgs</em> = <code>JSON_NULL</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string&#160;</td>
+          <td class="paramname"><em>sScript</em> = <code>&quot;&quot;</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">json&#160;</td>
+          <td class="paramname"><em>jObjects</em> = <code>JSON_NULL</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p><a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a> without waiting, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> does it. The rows come with <a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a>, and <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> creates their objects while they are delivered. </p>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00184">184</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -401,9 +575,9 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call's script. </p>
-<dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> would have returned it: the result, or a json null with JsonGetError() set. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> would have returned it: the result, or a json null with JsonGetError() set. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00125">125</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00194">194</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -422,9 +596,9 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>The ID of the async call being delivered, as <a class="el" href="group__postgresnwn.html#ga3d71ddc62dea852d75de45be20bca4bf" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> returned it; 0 outside one. </p>
+<p>The ID of the async call being delivered, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> returned it; 0 outside one. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00131">131</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00200">200</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -445,7 +619,7 @@ Functions</h2></td></tr>
 
 <p>Whether the async connection is up. Makes no network call. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00137">137</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00206">206</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -474,7 +648,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>"" when listening now; "offline" when it will be once connected; else why it failed ("bad channel name"). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00143">143</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00212">212</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -497,7 +671,7 @@ Functions</h2></td></tr>
 <p>Stops listening to sChannel. </p>
 <dl class="section return"><dt>Returns</dt><dd>"" or why it failed; the channel is dropped either way. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00150">150</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00219">219</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -549,9 +723,9 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>sFunction's result, or a json null with JsonGetError() set, as <a class="el" href="group__postgresnwn.html#gab34bf5af2a4ba8488bf6a150a22f027a" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> gives it. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>sFunction's result, or a json null with JsonGetError() set, as <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> gives it. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00157">157</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00226">226</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -610,9 +784,9 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The object, or OBJECT_INVALID with why in <a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15" title="Why the last NWNX_PostgresNWN_LoadObject() returned OBJECT_INVALID: the call&#39;s error,...">NWNX_PostgresNWN_GetLoadError()</a>. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The object, or OBJECT_INVALID with why in <a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15" title="Why the last NWNX_PostgresNWN_LoadObject() or NWNX_PostgresNWN_GetObject() returned OBJECT_INVALID: t...">NWNX_PostgresNWN_GetLoadError()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00163">163</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00232">232</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -631,9 +805,9 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Why the last <a class="el" href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c" title="Loads an object with one call: sFunction gets {&quot;key&quot;: jKey} and returns the object&#39;s json as ObjectTo...">NWNX_PostgresNWN_LoadObject()</a> returned OBJECT_INVALID: the call's error, "not found" or "not an object"; "" after a success. </p>
+<p>Why the last <a class="el" href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c" title="Loads an object with one call: sFunction gets {&quot;key&quot;: jKey} and returns the object&#39;s json as ObjectTo...">NWNX_PostgresNWN_LoadObject()</a> or <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> returned OBJECT_INVALID: the call's error, "not found", "not an object", "no such object" or "no place for it"; "" after a success. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00184">184</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00253">253</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -643,7 +817,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 16 2026 18:57:23 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Fri Dec 18 2026 03:41:29 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

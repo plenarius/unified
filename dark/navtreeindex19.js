@@ -1,5 +1,12 @@
 var NAVTREEINDEX19 =
 {
+"nwnx__redis_8nss_source.html":[4,0,3,34,1,0],
+"nwnx__redis__lib_8nss.html":[4,0,3,34,1,1],
+"nwnx__redis__lib_8nss_source.html":[4,0,3,34,1,1],
+"nwnx__redis__ps_8nss.html":[4,0,3,34,1,2],
+"nwnx__redis__ps_8nss.html#a64b6374c703673f57977a0473ec6f52c":[4,0,3,34,1,2,1],
+"nwnx__redis__ps_8nss_source.html":[4,0,3,34,1,2],
+"nwnx__redis__short_8nss.html":[4,0,3,34,1,3],
 "nwnx__redis__short_8nss.html#a02c9479d34b11b3a3f30a0bc085b7e17":[4,0,3,34,1,3,62],
 "nwnx__redis__short_8nss.html#a0345d498ec3c04bcf6fc66da3e849eac":[4,0,3,34,1,3,58],
 "nwnx__redis__short_8nss.html#a052706b9124767a3b96c4573447715e7":[4,0,3,34,1,3,41],
@@ -242,12 +249,5 @@ var NAVTREEINDEX19 =
 "nwnx__testplayer_8nss_source.html":[4,0,3,45,0,0],
 "nwnx__tests_8nss.html":[4,0,1,0,2],
 "nwnx__tests_8nss_source.html":[4,0,1,0,2],
-"nwnx__tileset_8nss.html":[4,0,3,47,0,0],
-"nwnx__tileset_8nss_source.html":[4,0,3,47,0,0],
-"nwnx__time_8nss.html":[4,0,0,5],
-"nwnx__time_8nss_source.html":[4,0,0,5],
-"nwnx__util_8nss.html":[4,0,3,50,0,0],
-"nwnx__util_8nss_source.html":[4,0,3,50,0,0],
-"nwnx__visibility_8nss.html":[4,0,3,51,0,0],
-"nwnx__visibility_8nss_source.html":[4,0,3,51,0,0]
+"nwnx__tileset_8nss.html":[4,0,3,47,0,0]
 };
