@@ -74,7 +74,7 @@ are listened to again after a reconnect; notifications sent while it was down ar
 
 ## Rows
 
-`NWNX_PostgresNWN_CallRows("kit_claim", jArgs)` runs `SELECT * FROM api.kit_claim($1::jsonb)` and returns every row
+`NWNX_PostgresNWN_CallRows("kit_claim", jArgs)` runs `SELECT * FROM api.kit_claim(jArgs)` and returns every row
 as a json array of objects, column name to value. Columns keep their type: `bool` is a json boolean (not `t`/`f`),
 integers, floats and `numeric` are numbers, `json`/`jsonb` are json, `bytea` is an object (below), NULL is null, and
 anything else is its text.
@@ -83,7 +83,7 @@ The row count is how a function reports what it changed. A once-only payout:
 
 ```sql
 CREATE FUNCTION api.kit_claim(args jsonb) RETURNS SETOF bigint LANGUAGE sql AS $$
-    INSERT INTO kit_claims (pc, kit) VALUES ((args->>'pc')::bigint, args->>'kit')
+    INSERT INTO kit_claims (pc, kit) VALUES (CAST(args->>'pc' AS bigint), args->>'kit')
     ON CONFLICT DO NOTHING RETURNING pc
 $$;
 ```
