@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <set>
 #include <thread>
@@ -33,6 +34,9 @@ struct Settings
 
 inline int DefaultDeadlineSlackMs(int timeoutMs) { return 1000 + timeoutMs / 2; }
 
+// The objects as one bytea[] in Postgres's binary array format, so no escaping is needed.
+std::string EncodeByteaArray(const std::vector<std::string>& objects);
+
 // Adds the session settings (encoding, timeouts, application name) to the connection keywords.
 void ApplySessionOptions(Settings& settings, const std::string& applicationName);
 
@@ -46,12 +50,34 @@ enum class Outcome
     Server,        // the function raised an error; nothing was committed
 };
 
+// A call to a stored function. With objects, a second argument of type bytea[] holds them. With rows, the call is
+// SELECT * FROM the function, so a set-returning function gives every row it returns.
+struct Request
+{
+    std::string function;
+    std::string args;                 // json text, sent as jsonb
+    std::vector<std::string> objects; // raw bytes
+    bool rows = false;
+};
+
+struct Column
+{
+    std::string name;
+    uint32_t type = 0; // the type's OID
+};
+
+constexpr uint32_t ByteaOid = 17;
+
 struct CallResult
 {
     Outcome outcome = Outcome::Ok;
-    std::string json;  // the result as text ("" for SQL NULL)
+    std::string json;  // the result as text ("" for SQL NULL); not used for rows
     std::string error; // "offline", "timeout", "indeterminate: ...", "<SQLSTATE>: <message>", ...
     int64_t micros = 0;
+    bool isRows = false;
+    // Rows only: the columns, and each row's cells as text (bytea as its raw bytes), nullopt for SQL NULL.
+    std::vector<Column> columns;
+    std::vector<std::vector<std::optional<std::string>>> rows;
 };
 
 struct Notification
@@ -86,6 +112,7 @@ public:
     // Any thread.
     bool IsOnline() const { return m_online.load(std::memory_order_relaxed); }
     CallResult Call(const std::string& function, const std::string& argsJson);
+    CallResult Call(const Request& request);
 
     // LISTEN on a channel (a name as ValidName takes). The channel is kept while offline and listened to again on every
     // new connection. Returns "" when listening now, "offline" when it will be once connected, else why it failed.
@@ -102,10 +129,11 @@ public:
     static bool ValidName(const std::string& name);
 
 private:
-    CallResult Run(const std::string& function, const std::string& argsJson);
+    CallResult Run(const Request& request);
     // Sends sql and waits for its result within the deadline. On a lost connection it goes offline and returns false
-    // with why; otherwise *res holds the result (the caller clears it).
-    bool Execute(const std::string& sql, int nParams, const char* const* values, PGresult** res, std::string& lostWhy);
+    // with why; otherwise *res holds the result (the caller clears it). lengths and formats as PQsendQueryParams takes.
+    bool Execute(const std::string& sql, int nParams, const char* const* values, PGresult** res, std::string& lostWhy,
+                 const int* lengths = nullptr, const int* formats = nullptr);
     std::string RunListen(const std::string& verb, const std::string& channel);
     FunctionStats& StatsFor(const std::string& function);
     void GoOffline(const std::string& reason);

@@ -60,7 +60,12 @@ size_t AsyncRunner::Queued()
 
 uint64_t AsyncRunner::Submit(const std::string& function, std::string argsJson, std::string& why)
 {
-    if (!Session::ValidName(function))
+    return Submit(Request{ function, std::move(argsJson), {}, false }, why);
+}
+
+uint64_t AsyncRunner::Submit(Request request, std::string& why)
+{
+    if (!Session::ValidName(request.function))
     {
         why = "bad function name";
         return 0;
@@ -79,13 +84,13 @@ uint64_t AsyncRunner::Submit(const std::string& function, std::string argsJson, 
             return 0;
         }
         m_calls++;
-        m_queue.push_back([this, id, function, args = std::move(argsJson)]() {
-            auto result = m_session->Call(function, args);
+        m_queue.push_back([this, id, request = std::move(request)]() {
+            auto result = m_session->Call(request);
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 m_calls--;
             }
-            m_done(id, function, std::move(result));
+            m_done(id, request.function, std::move(result));
         });
     }
     m_cv.notify_all();
