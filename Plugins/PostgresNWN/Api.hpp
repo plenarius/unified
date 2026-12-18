@@ -21,10 +21,17 @@ struct JsonResult
 {
     nlohmann::json value;  // null on failure, or when the function returned SQL NULL
     std::string error;     // UTF-8; empty on success
+    std::vector<std::string> objects; // rows: the bytea cells, which the rows hold as indexes into this
 };
 
-// A null session is offline. Failures are counted in the session's stats.
-JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args);
+// A null session is offline. Failures are counted in the session's stats. objects go as the function's second
+// argument (bytea[]); with rows, the result is a json array of the rows (see RowsToJson).
+JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args,
+                    std::vector<std::string> objects = {}, bool rows = false);
+
+// Rows as a json array of objects, column name to value: bool, integer and floating point columns as json booleans
+// and numbers, json and jsonb as json, bytea as its index in objects (from 0), SQL NULL as null, the rest as text.
+nlohmann::json RowsToJson(CallResult& result, std::vector<std::string>& objects);
 
 // The async connection, from the same settings plus ASYNC (default on), ASYNC_TIMEOUT_MS (default 30000) and
 // ASYNC_QUEUE_MAX (default 10000). Null, with why, when off or not configured.

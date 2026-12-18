@@ -72,10 +72,11 @@ std::unique_ptr<AsyncRunner> StartAsync(const PgConnect::Lookup& lookup, Session
     return runner;
 }
 
-JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args)
+JsonResult CallJson(Session* session, const std::string& function, const nlohmann::json& args,
+                    std::vector<std::string> objects, bool rows)
 {
     if (!session)
-        return { nullptr, "offline" };
+        return { nullptr, "offline", {} };
 
     // NWScript json already holds UTF-8, so it goes to Postgres as it is. A string that isn't valid UTF-8 can't be.
     std::string text;
@@ -86,10 +87,10 @@ JsonResult CallJson(Session* session, const std::string& function, const nlohman
     catch (const nlohmann::json::exception& e)
     {
         session->RecordRefused(function);
-        return { nullptr, std::string("bad argument: ") + e.what() };
+        return { nullptr, std::string("bad argument: ") + e.what(), {} };
     }
 
-    return ParseResult(session, function, session->Call(function, text));
+    return ParseResult(session, function, session->Call(Request{ function, std::move(text), std::move(objects), rows }));
 }
 
 std::string DumpArgs(const nlohmann::json& args, std::string& error)
@@ -105,21 +106,68 @@ std::string DumpArgs(const nlohmann::json& args, std::string& error)
     }
 }
 
+nlohmann::json RowsToJson(CallResult& result, std::vector<std::string>& objects)
+{
+    auto out = nlohmann::json::array();
+    for (auto& row : result.rows)
+    {
+        auto obj = nlohmann::json::object();
+        for (size_t c = 0; c < row.size() && c < result.columns.size(); c++)
+        {
+            auto& cell = row[c];
+            auto& v = obj[result.columns[c].name];
+            if (!cell)
+                continue; // null
+            switch (result.columns[c].type)
+            {
+                case 16: // bool
+                    v = *cell == "t";
+                    break;
+                case 20: case 21: case 23: case 26: // int8, int2, int4, oid
+                case 700: case 701: case 1700:      // float4, float8, numeric
+                case 114: case 3802:                // json, jsonb
+                {
+                    auto parsed = nlohmann::json::parse(*cell, nullptr, false);
+                    if (parsed.is_discarded()) // NaN, Infinity
+                        v = std::move(*cell);
+                    else
+                        v = std::move(parsed);
+                    break;
+                }
+                case ByteaOid:
+                    v = objects.size();
+                    objects.push_back(std::move(*cell));
+                    break;
+                default:
+                    v = std::move(*cell);
+            }
+        }
+        out.push_back(std::move(obj));
+    }
+    return out;
+}
+
 JsonResult ParseResult(Session* session, const std::string& function, CallResult&& result)
 {
     if (result.outcome != Outcome::Ok)
-        return { nullptr, result.error };
+        return { nullptr, result.error, {} };
+    if (result.isRows)
+    {
+        JsonResult out;
+        out.value = RowsToJson(result, out.objects);
+        return out;
+    }
     if (result.json.empty())
-        return { nullptr, "" };
+        return { nullptr, "", {} };
 
     auto parsed = nlohmann::json::parse(result.json, nullptr, false);
     if (parsed.is_discarded())
     {
         if (session)
             session->RecordBadResult(function);
-        return { nullptr, "bad result: not json" };
+        return { nullptr, "bad result: not json", {} };
     }
-    return { std::move(parsed), "" };
+    return { std::move(parsed), "", {} };
 }
 
 }

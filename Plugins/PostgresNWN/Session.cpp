@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <arpa/inet.h>
 #include <poll.h>
 
 namespace PostgresNWN {
@@ -195,10 +196,36 @@ static int WaitSocket(PGconn* conn, short events, Clock::time_point deadline, sh
     }
 }
 
+std::string EncodeByteaArray(const std::vector<std::string>& objects)
+{
+    std::string out;
+    auto put = [&out](uint32_t v) {
+        const uint32_t n = htonl(v);
+        out.append(reinterpret_cast<const char*>(&n), 4);
+    };
+    put(1);        // dimensions
+    put(0);        // no NULLs
+    put(ByteaOid); // element type
+    put(static_cast<uint32_t>(objects.size()));
+    put(1);        // lower bound
+    for (const auto& o : objects)
+    {
+        put(static_cast<uint32_t>(o.size()));
+        out += o;
+    }
+    return out;
+}
+
 CallResult Session::Call(const std::string& function, const std::string& argsJson)
 {
+    return Call(Request{ function, argsJson, {}, false });
+}
+
+CallResult Session::Call(const Request& request)
+{
+    const auto& function = request.function;
     const auto start = Clock::now();
-    CallResult result = Run(function, argsJson);
+    CallResult result = Run(request);
     result.micros = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
 
     auto& stats = StatsFor(function);
@@ -227,10 +254,41 @@ void Session::RecordBadResult(const std::string& function)
     StatsFor(function).errors++; // the call itself was counted by Call()
 }
 
-CallResult Session::Run(const std::string& function, const std::string& argsJson)
+static void ReadRows(const PGresult* res, CallResult& out)
+{
+    const int nRows = PQntuples(res), nCols = PQnfields(res);
+    for (int c = 0; c < nCols; c++)
+        out.columns.push_back({ PQfname(res, c), PQftype(res, c) });
+    out.rows.resize(nRows);
+    for (int r = 0; r < nRows; r++)
+    {
+        auto& row = out.rows[r];
+        row.reserve(nCols);
+        for (int c = 0; c < nCols; c++)
+        {
+            if (PQgetisnull(res, r, c))
+            {
+                row.emplace_back(std::nullopt);
+                continue;
+            }
+            const char* v = PQgetvalue(res, r, c);
+            if (out.columns[c].type != ByteaOid)
+            {
+                row.emplace_back(std::string(v, PQgetlength(res, r, c)));
+                continue;
+            }
+            size_t n = 0;
+            unsigned char* raw = PQunescapeBytea(reinterpret_cast<const unsigned char*>(v), &n);
+            row.emplace_back(raw ? std::string(reinterpret_cast<const char*>(raw), n) : std::string());
+            PQfreemem(raw);
+        }
+    }
+}
+
+CallResult Session::Run(const Request& request)
 {
     CallResult out;
-    if (!ValidName(function))
+    if (!ValidName(request.function))
         return { Outcome::BadName, "", "bad function name", 0 };
     if (m_conn == nullptr)
         return { Outcome::Offline, "", "offline", 0 };
@@ -241,18 +299,26 @@ CallResult Session::Run(const std::string& function, const std::string& argsJson
         return { Outcome::Offline, "", "offline", 0 };
     }
 
-    const std::string sql = "SELECT " + m_settings.schema + "." + function + "($1::jsonb)::text";
-    const char* values[1] = { argsJson.c_str() };
+    const bool withObjects = !request.objects.empty();
+    const std::string call = m_settings.schema + "." + request.function + (withObjects ? "($1::jsonb, $2::bytea[])" : "($1::jsonb)");
+    const std::string sql = request.rows ? "SELECT * FROM " + call : "SELECT " + call + "::text";
+    const std::string objects = withObjects ? EncodeByteaArray(request.objects) : std::string();
+    const char* values[2] = { request.args.c_str(), objects.data() };
+    const int lengths[2] = { 0, static_cast<int>(objects.size()) };
+    const int formats[2] = { 0, 1 };
     PGresult* res = nullptr;
     std::string why;
-    if (!Execute(sql, 1, values, &res, why))
+    if (!Execute(sql, withObjects ? 2 : 1, values, &res, why, lengths, formats))
         return CallResult{ Outcome::Indeterminate, "", "indeterminate: " + why, 0 };
 
     switch (PgConnect::Classify(res, m_conn))
     {
         case PgConnect::ErrorClass::None:
             out.outcome = Outcome::Ok;
-            if (PQntuples(res) == 1 && PQnfields(res) == 1 && !PQgetisnull(res, 0, 0))
+            out.isRows = request.rows;
+            if (request.rows)
+                ReadRows(res, out);
+            else if (PQntuples(res) == 1 && PQnfields(res) == 1 && !PQgetisnull(res, 0, 0))
                 out.json.assign(PQgetvalue(res, 0, 0), PQgetlength(res, 0, 0));
             break;
         case PgConnect::ErrorClass::Timeout:
@@ -277,7 +343,8 @@ CallResult Session::Run(const std::string& function, const std::string& argsJson
     return out;
 }
 
-bool Session::Execute(const std::string& sql, int nParams, const char* const* values, PGresult** out, std::string& lostWhy)
+bool Session::Execute(const std::string& sql, int nParams, const char* const* values, PGresult** out, std::string& lostWhy,
+                      const int* lengths, const int* formats)
 {
     auto lost = [&](const std::string& why) {
         lostWhy = why.empty() ? PgConnect::ErrorText(nullptr, m_conn) : why;
@@ -289,7 +356,7 @@ bool Session::Execute(const std::string& sql, int nParams, const char* const* va
     const auto deadline = Clock::now() + std::chrono::milliseconds(m_settings.timeoutMs + m_settings.deadlineSlackMs);
     const std::string late = "no answer within " + std::to_string(m_settings.timeoutMs + m_settings.deadlineSlackMs) + " ms";
 
-    if (!PQsendQueryParams(m_conn, sql.c_str(), nParams, nullptr, values, nullptr, nullptr, 0))
+    if (!PQsendQueryParams(m_conn, sql.c_str(), nParams, nullptr, values, lengths, formats, 0))
         return lost("");
 
     // Big arguments don't fit the socket buffer: keep flushing, and read meanwhile so the server can't stall on us.

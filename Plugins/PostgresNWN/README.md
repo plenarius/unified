@@ -72,10 +72,44 @@ result with `NWNX_PostgresNWN_GetAsyncResult()`, which has the same errors as `C
 listened to, the plugin reads what that connection received without waiting, and signals each notification. Channels
 are listened to again after a reconnect; notifications sent while it was down are lost, as Postgres keeps none.
 
+## Rows
+
+`NWNX_PostgresNWN_CallRows("kit_claim", jArgs)` runs `SELECT * FROM api.kit_claim($1::jsonb)` and returns every row
+as a json array of objects, column name to value. Columns keep their type: `bool` is a json boolean (not `t`/`f`),
+integers, floats and `numeric` are numbers, `json`/`jsonb` are json, `bytea` is an object (below), NULL is null, and
+anything else is its text.
+
+The row count is how a function reports what it changed. A once-only payout:
+
+```sql
+CREATE FUNCTION api.kit_claim(args jsonb) RETURNS SETOF bigint LANGUAGE sql AS $$
+    INSERT INTO kit_claims (pc, kit) VALUES ((args->>'pc')::bigint, args->>'kit')
+    ON CONFLICT DO NOTHING RETURNING pc
+$$;
+```
+
+`JsonGetLength(NWNX_PostgresNWN_CallRows("kit_claim", jArgs))` is 1 when the row was inserted and 0 when it was
+there already. `CallRowsAsync` does the same on the async connection.
+
 ## Objects
 
-`NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)` sends `{"key": jKey, "object": ObjectToJson(oItem)}` to
-`store_fn`; `NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)` creates the object `load_fn` returns. An object
+Objects travel as `bytea`, in the binary format NWNX_SQL stores (the object's GFF with its local variables and
+effects), so blobs copied from NWNX_SQL tables load as they are. Every call takes `jObjects`, a json array of
+`ObjectToString()` values; with it the function gets a second argument of type `bytea[]` holding them, in order, sent
+in Postgres's binary format (no escaping):
+
+```sql
+CREATE FUNCTION api.bank_deposit(args jsonb, objects bytea[]) RETURNS jsonb ...
+```
+
+A `bytea` column in a `CallRows` result holds an index instead: `NWNX_PostgresNWN_GetObject(n, lLoc, oOwner)`
+creates that object, an item in `oOwner` (or at `lLoc` if the owner can't take it), anything else at `lLoc`. The
+cells stay until the next `CallRows`; during an async rows result they are that result's. Creatures, items,
+placeables, waypoints, stores, doors and triggers can be sent; anything else fails with `bad argument` and nothing is
+sent.
+
+`NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)` and `NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc,
+oOwner)` do the same through `ObjectToJson` as `jsonb`, for tables that want to read the object's fields. An object
 whose UUID is in use already gets a new one when loaded, and a stackable item loaded into an owner can merge into a
 stack there.
 

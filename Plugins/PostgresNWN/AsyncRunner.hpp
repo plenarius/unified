@@ -26,6 +26,7 @@ public:
     // Main thread. Queues the call and returns its id (from 1); returns 0 with why when it is refused at once:
     // "offline", "bad function name" or "queue full". Nothing waits.
     uint64_t Submit(const std::string& function, std::string argsJson, std::string& why);
+    uint64_t Submit(Request request, std::string& why);
     bool IsOnline() const { return m_session && m_session->IsOnline(); }
     size_t Queued();
 

@@ -431,6 +431,96 @@ static void RunAsync(const std::string& host, const std::string& port, PGconn* a
     hs.session->Stop();
 }
 
+// Rows (CallRows) and objects as bytea, both ways.
+static void RunRows(const std::string& host, const std::string& port)
+{
+    Harness h;
+    h.Open(h.MakeSettings(host, port, "pgnwn-harness-rows"));
+    CHECK(h.session->IsOnline(), "rows: online");
+    if (!h.session->IsOnline())
+        return;
+    Session* s = h.session.get();
+    using nlohmann::json;
+
+    // A once-only insert: the rows returned are the rows it inserted.
+    auto r = CallJson(s, "test_once", json{ {"key", "k1"} }, {}, true);
+    CHECK(r.error.empty() && r.value.is_array() && r.value.size() == 1 && r.value[0]["test_once"] == "k1",
+          "rows: first insert gives its row: %s", r.value.dump().c_str());
+    r = CallJson(s, "test_once", json{ {"key", "k1"} }, {}, true);
+    CHECK(r.error.empty() && r.value.is_array() && r.value.empty(), "rows: the second gives none: %s %s", r.value.dump().c_str(), r.error.c_str());
+    r = CallJson(s, "test_no_rows", json::object(), {}, true);
+    CHECK(r.error.empty() && r.value == json::array(), "rows: no rows is an empty array, not null");
+    r = CallJson(s, "test_scalar_count", json::object(), {}, true);
+    CHECK(r.value == json::parse(R"([{"test_scalar_count":3}])"), "rows: a scalar function is one row: %s", r.value.dump().c_str());
+
+    // Column types.
+    r = CallJson(s, "test_types", json::object(), {}, true);
+    const json want = json::parse("[{\"b\":true,\"f\":false,\"i\":-7,\"big\":9007199254740993,\"d\":1.5,\"n\":12.25,\"nan\":\"NaN\","
+        "\"j\":{\"a\":[1,null]},\"t\":\"caf\xc3\xa9\",\"u\":\"00000000-0000-0000-0000-000000000001\",\"nul\":null,\"raw\":0}]");
+    CHECK(r.error.empty() && r.value == want, "rows: types: %s", r.value.dump().c_str());
+    CHECK(r.objects.size() == 1 && r.objects[0] == std::string("\x00\xff\x41", 3), "rows: bytea cell as its raw bytes (%zu)", r.objects.size());
+
+    // Objects sent as one bytea[]: any bytes, in order, and a big one.
+    std::vector<std::string> objs = { std::string("\x00\x01\xff\\x\"{}", 8), std::string(), std::string(2 * 1024 * 1024, '\xab') };
+    for (int i = 0; i < 300; i++)
+        objs.push_back("item " + std::to_string(i));
+    r = CallJson(s, "test_objects_echo", json::object(), objs, true);
+    bool same = r.error.empty() && r.value.size() == objs.size() && r.objects.size() == objs.size();
+    for (size_t i = 0; same && i < objs.size(); i++)
+        same = r.value[i]["n"] == i + 1 && r.value[i]["len"] == objs[i].size() && r.value[i]["o"] == i && r.objects[i] == objs[i];
+    CHECK(same, "rows: %zu objects there and back, 2 MB and empty ones included: %s", objs.size(), r.error.c_str());
+    r = CallJson(s, "test_objects_count", json{ {"key", 5} }, { "a", "b" });
+    CHECK(r.error.empty() && r.value == (json{ {"count", 2}, {"key", 5} }), "objects to a jsonb function: %s", r.value.dump().c_str());
+
+    // Objects to a function without the bytea[] argument: no such function, nothing done.
+    r = CallJson(s, "echo", json::object(), { "a" });
+    CHECK(r.error.compare(0, 6, "42883:") == 0, "objects to a function without bytea[]: %s", r.error.c_str());
+    r = CallJson(s, "test_objects_count", json::object());
+    CHECK(r.error.compare(0, 6, "42883:") == 0, "no objects to a function that needs them: %s", r.error.c_str());
+
+    // Errors and offline as for Call.
+    r = CallJson(s, "fail", json{ {"why", "x"} }, {}, true);
+    CHECK(r.value.is_null() && r.error.compare(0, 6, "P0001:") == 0, "rows: a server error: %s", r.error.c_str());
+    r = CallJson(nullptr, "test_once", json::object(), { "a" }, true);
+    CHECK(r.value.is_null() && r.error == "offline", "rows: offline with objects: %s", r.error.c_str());
+    r = CallJson(s, "Bad;", json::object(), { "a" }, true);
+    CHECK(r.error == "bad function name", "rows: bad name: %s", r.error.c_str());
+
+    // Stored and read back as bytea.
+    r = CallJson(s, "test_store_blobs", json{ {"key", "h"} }, { "one", std::string("t\0o", 3) }, true);
+    CHECK(r.error.empty() && r.value.size() == 2, "rows: stored two objects: %s", r.value.dump().c_str());
+    r = CallJson(s, "test_load_blobs", json{ {"key", "h"} }, {}, true);
+    CHECK(r.error.empty() && r.value.size() == 2 && r.value[1]["key"] == "h/2" && r.value[1]["object"] == 1 &&
+          r.objects.size() == 2 && r.objects[0] == "one" && r.objects[1] == std::string("t\0o", 3), "rows: read back as bytea");
+
+    const auto& st = s->Stats();
+    CHECK(st.count("test_once") && st.at("test_once").calls == 2 && st.at("test_once").errors == 0, "rows: counted in stats");
+
+    // Async: rows and objects on the second connection.
+    std::mutex m;
+    std::vector<CallResult> done;
+    AsyncRunner runner(h.MakeSettings(host, port, "pgnwn-harness-rows-async", 3000), [](int, const std::string&) {},
+        [&](uint64_t, const std::string&, CallResult&& res) { std::lock_guard<std::mutex> l(m); done.push_back(std::move(res)); });
+    runner.Start();
+    for (int i = 0; i < 500 && !runner.IsOnline(); i++)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::string why;
+    const auto id = runner.Submit(Request{ "test_objects_echo", "{}", { "x", std::string("\0", 1) }, true }, why);
+    for (int i = 0; i < 300; i++)
+    {
+        { std::lock_guard<std::mutex> l(m); if (!done.empty()) break; }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    {
+        std::lock_guard<std::mutex> l(m);
+        auto parsed = done.empty() ? JsonResult{} : ParseResult(nullptr, "test_objects_echo", std::move(done[0]));
+        CHECK(id && parsed.error.empty() && parsed.value.size() == 2 && parsed.objects.size() == 2 &&
+              parsed.objects[1] == std::string("\0", 1), "rows: async with objects: %s", parsed.value.dump().c_str());
+    }
+    runner.Stop();
+    h.session->Stop();
+}
+
 static int RunCi()
 {
     const std::string host = Env("PGNWN_HOST", "localhost"), port = Env("PGNWN_PORT", "5432");
@@ -649,6 +739,7 @@ static int RunCi()
         }
     }
 
+    RunRows(host, port);
     RunListen(host, port, admin);
     RunAsync(host, port, admin);
 
