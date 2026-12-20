@@ -167,7 +167,7 @@ Calls</h2>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>bad result: not json</code>   </td><td class="markdownTableBodyNone"></td></tr>
 </table>
-<p>NWScript json holds UTF-8, so text reaches Postgres exactly; error messages are converted to the game's code page. The game's own <code>JsonGetString()</code> turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into <code>?</code> on the way back, whatever the plugin does; accented letters come back fine.</p>
+<p>NWScript json holds UTF-8, so text reaches Postgres exactly: the game's cp1252 text arrives as Unicode (0x92 as U+2019), as a website writes it. Error messages are converted to the game's code page. On the way back the game's own <code>JsonGetString()</code> keeps accented letters but turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into <code>?</code>, whatever the plugin does, unless <code>NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</code> is on: then they come back as their cp1252 bytes, and so does U+0080-U+009F (text an older tool stored one character a byte).</p>
 <h2><a class="anchor" id="autotoc_md555"></a>
 Failing closed</h2>
 <p>While the connection is down every call fails at once with <code>offline</code>; a thread of the plugin reconnects, so the game never waits on DNS or a connect, at startup either: the plugin starts offline and its first connection is made by that thread, normally within moments. If Postgres is down at startup, the plugin still loads and comes online later.</p>
@@ -300,7 +300,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb, and waits for its result. </p>
-<p>The call is bounded: Postgres ends it at NWNX_POSTGRESNWN_TIMEOUT_MS, and the plugin gives up NWNX_POSTGRESNWN_DEADLINE_SLACK_MS later if the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly. Note that the game's own JsonGetString() turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into "?"; accented letters come back fine. </p><dl class="params"><dt>Parameters</dt><dd>
+<p>The call is bounded: Postgres ends it at NWNX_POSTGRESNWN_TIMEOUT_MS, and the plugin gives up NWNX_POSTGRESNWN_DEADLINE_SLACK_MS later if the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly: the game's cp1252 text arrives as Unicode (0x92 as U+2019). On the way back the game's own JsonGetString() keeps accented letters but turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into "?", unless NWNX_TWEAKS_FIX_CP1252_FROM_UTF8 is on: then they come back as their cp1252 bytes, as does U+0080-U+009F. </p><dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">sFunction</td><td>The function's name: lower-case letters, digits and underscores, not starting with a digit. </td></tr>
     <tr><td class="paramname">jArgs</td><td>The argument, sent as jsonb. </td></tr>
@@ -319,7 +319,7 @@ Functions</h2></td></tr>
 </ul>
 </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00135">135</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00136">136</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -366,7 +366,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A json array with a json object per row, column name to value: bool columns as json booleans, integer, floating point and numeric columns as json numbers, json and jsonb as json, bytea as an integer to pass to <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a>, SQL NULL as json null, and every other type as its text. On failure a json null with JsonGetError() set, as for <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00144">144</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00145">145</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -414,7 +414,7 @@ Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>The object, or OBJECT_INVALID with why in <a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15" title="Why the last NWNX_PostgresNWN_LoadObject() or NWNX_PostgresNWN_GetObject() returned OBJECT_INVALID: t...">NWNX_PostgresNWN_GetLoadError()</a>: "no such object", "not an
 object" or "no place for it". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00153">153</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00154">154</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -436,7 +436,7 @@ object" or "no place for it". </dd></dl>
 <p>Whether the plugin holds a connection. Makes no network call. </p>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if connected. Calls while offline fail at once with "offline". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00162">162</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00163">163</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -458,7 +458,7 @@ object" or "no place for it". </dd></dl>
 <p>Counts per function name since the server started. </p>
 <dl class="section return"><dt>Returns</dt><dd>A json object with an entry per function name, each with "calls", "errors", "total_ms" and "max_ms". Async calls are counted apart, as the name followed by " (async)". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00168">168</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00169">169</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -512,7 +512,7 @@ object" or "no place for it". </dd></dl>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The call's ID as a json integer, or, refused at once with nothing sent, a json null with JsonGetError() set to "offline" (the async connection is down or turned off), "bad function name", "bad argument: ..." or "queue full". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00174">174</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00175">175</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -556,7 +556,7 @@ object" or "no place for it". </dd></dl>
 
 <p><a class="el" href="group__postgresnwn.html#ga31508e5016a52f0a465bcca09acbe9a2" title="Calls sFunction like NWNX_PostgresNWN_Call(), as SELECT * FROM the function, and returns every row it...">NWNX_PostgresNWN_CallRows()</a> without waiting, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> does it. The rows come with <a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a>, and <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> creates their objects while they are delivered. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00184">184</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00185">185</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -578,7 +578,7 @@ object" or "no place for it". </dd></dl>
 <p>The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call's script. </p>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> would have returned it: the result, or a json null with JsonGetError() set. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00194">194</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00195">195</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -599,7 +599,7 @@ object" or "no place for it". </dd></dl>
 
 <p>The ID of the async call being delivered, as <a class="el" href="group__postgresnwn.html#gade13231353a1b30b7e67f2f46f9bfd36" title="Calls sFunction like NWNX_PostgresNWN_Call(), on a connection and thread of its own,...">NWNX_PostgresNWN_CallAsync()</a> returned it; 0 outside one. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00200">200</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00201">201</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -620,7 +620,7 @@ object" or "no place for it". </dd></dl>
 
 <p>Whether the async connection is up. Makes no network call. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00206">206</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00207">207</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -649,7 +649,7 @@ object" or "no place for it". </dd></dl>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>"" when listening now; "offline" when it will be once connected; else why it failed ("bad channel name"). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00212">212</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00213">213</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -672,7 +672,7 @@ object" or "no place for it". </dd></dl>
 <p>Stops listening to sChannel. </p>
 <dl class="section return"><dt>Returns</dt><dd>"" or why it failed; the channel is dropped either way. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00219">219</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00220">220</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -726,7 +726,7 @@ object" or "no place for it". </dd></dl>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>sFunction's result, or a json null with JsonGetError() set, as <a class="el" href="group__postgresnwn.html#gae9ec2bc5e67b9d6554e77c108a981bcb" title="Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb,...">NWNX_PostgresNWN_Call()</a> gives it. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00226">226</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00227">227</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -787,7 +787,7 @@ object" or "no place for it". </dd></dl>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The object, or OBJECT_INVALID with why in <a class="el" href="group__postgresnwn.html#ga914e4f34efcba4112c30dd2f5d67ab15" title="Why the last NWNX_PostgresNWN_LoadObject() or NWNX_PostgresNWN_GetObject() returned OBJECT_INVALID: t...">NWNX_PostgresNWN_GetLoadError()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00232">232</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00233">233</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -808,7 +808,7 @@ object" or "no place for it". </dd></dl>
 
 <p>Why the last <a class="el" href="group__postgresnwn.html#ga01b790717904cf2283185cc533db397c" title="Loads an object with one call: sFunction gets {&quot;key&quot;: jKey} and returns the object&#39;s json as ObjectTo...">NWNX_PostgresNWN_LoadObject()</a> or <a class="el" href="group__postgresnwn.html#gab82d28356ab0f77a5b5e1d5c1a163bed" title="Creates an object from a bytea cell of the latest NWNX_PostgresNWN_CallRows() result,...">NWNX_PostgresNWN_GetObject()</a> returned OBJECT_INVALID: the call's error, "not found", "not an object", "no such object" or "no place for it"; "" after a success. </p>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00253">253</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__postgresnwn_8nss_source.html#l00254">254</a> of file <a class="el" href="nwnx__postgresnwn_8nss_source.html">nwnx_postgresnwn.nss</a>.</p>
 
 </div>
 </div>
@@ -818,7 +818,7 @@ object" or "no place for it". </dd></dl>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sun Dec 20 2026 06:56:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sun Dec 20 2026 09:31:48 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
