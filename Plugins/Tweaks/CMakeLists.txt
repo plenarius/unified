@@ -20,6 +20,7 @@ add_plugin(Tweaks
     "FixItemPropertyRemovedStaleEffects.cpp"
     "OpenBagsWhileSitting.cpp"
     "TauntNotFlatFooted.cpp"
+    "WhirlwindFullRound.cpp"
     "FixNuiEventCrash.cpp"
     "FixMessageStringLength.cpp"
     "FixSanctuaryTurnedHostile.cpp"
