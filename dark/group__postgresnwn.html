@@ -171,6 +171,7 @@ Calls</h2>
 <h2><a class="anchor" id="autotoc_md555"></a>
 Failing closed</h2>
 <p>While the connection is down every call fails at once with <code>offline</code>; a thread of the plugin reconnects, so the game never waits on DNS or a connect, at startup either: the plugin starts offline and its first connection is made by that thread, normally within moments. If Postgres is down at startup, the plugin still loads and comes online later.</p>
+<p>At shutdown both connections stay open until the server has removed its players, so calls from <code>OnClientLeave</code> still land; async calls still queued then are dropped, and no async result is delivered once shutdown begins.</p>
 <h2><a class="anchor" id="autotoc_md556"></a>
 Async calls</h2>
 <p><code>NWNX_PostgresNWN_CallAsync</code> sends a call on a second connection, from a thread of the plugin's own, and returns its ID at once: a long read never holds up the game, the sync calls or other plugins' async work. Results come back in order on the main thread as <code>NWNX_ON_POSTGRESNWN_ASYNC_RESULT</code>, and to the call's script if it named one; both read the result with <code><a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a></code>, which has the same errors as <code>Call</code>. While that connection is down <code>CallAsync</code> fails at once with <code>offline</code>; a call queued when it drops gets <code>offline</code> or <code>indeterminate</code> like a sync one.</p>
@@ -817,7 +818,7 @@ object" or "no place for it". </dd></dl>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sat Dec 19 2026 18:33:33 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sun Dec 20 2026 03:04:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
