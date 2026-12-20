@@ -58,6 +58,9 @@ While the connection is down every call fails at once with `offline`; a thread o
 never waits on DNS or a connect, at startup either: the plugin starts offline and its first connection is made by that
 thread, normally within moments. If Postgres is down at startup, the plugin still loads and comes online later.
 
+At shutdown both connections stay open until the server has removed its players, so calls from `OnClientLeave`
+still land; async calls still queued then are dropped, and no async result is delivered once shutdown begins.
+
 ## Async calls
 
 `NWNX_PostgresNWN_CallAsync` sends a call on a second connection, from a thread of the plugin's own, and returns its ID

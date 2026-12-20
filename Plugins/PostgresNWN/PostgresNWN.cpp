@@ -193,7 +193,8 @@ auto s_signals = MessageBus::Subscribe("NWNX_CORE_SIGNAL",
                     work();
             });
         }
-        else if (message[0] == "ON_DESTROY_SERVER")
+        // After DestroyServer: it runs every player's OnClientLeave, whose writes need the connection.
+        else if (message[0] == "ON_DESTROY_SERVER_AFTER")
         {
             if (s_async)
             {
