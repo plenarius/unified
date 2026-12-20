@@ -8,9 +8,10 @@ const string NWNX_PostgresNWN = "NWNX_PostgresNWN"; ///< @private
 /// @brief Calls the stored function sFunction in NWNX_POSTGRESNWN_SCHEMA with jArgs as jsonb, and waits for its result.
 ///
 /// The call is bounded: Postgres ends it at NWNX_POSTGRESNWN_TIMEOUT_MS, and the plugin gives up
-/// NWNX_POSTGRESNWN_DEADLINE_SLACK_MS later if the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly. Note that the game's own
-/// JsonGetString() turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into "?"; accented letters
-/// come back fine.
+/// NWNX_POSTGRESNWN_DEADLINE_SLACK_MS later if the network hangs. Text in json is UTF-8 on both sides and reaches Postgres exactly:
+/// the game's cp1252 text arrives as Unicode (0x92 as U+2019). On the way back the game's own JsonGetString() keeps
+/// accented letters but turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into "?", unless
+/// NWNX_TWEAKS_FIX_CP1252_FROM_UTF8 is on: then they come back as their cp1252 bytes, as does U+0080-U+009F.
 /// @param sFunction The function's name: lower-case letters, digits and underscores, not starting with a digit.
 /// @param jArgs The argument, sent as jsonb.
 /// @param jObjects Objects to send, as a json array of ObjectToString() values, or JSON_NULL for none. With objects the

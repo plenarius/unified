@@ -48,9 +48,11 @@ A call waits for its result on the main thread, so keep functions short. On fail
 | `bad argument: ` + why   | The argument can't be sent (a string that isn't valid UTF-8); nothing was sent. |
 | `bad result: not json`   | |
 
-NWScript json holds UTF-8, so text reaches Postgres exactly; error messages are converted to the game's code page.
-The game's own `JsonGetString()` turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into `?`
-on the way back, whatever the plugin does; accented letters come back fine.
+NWScript json holds UTF-8, so text reaches Postgres exactly: the game's cp1252 text arrives as Unicode (0x92 as
+U+2019), as a website writes it. Error messages are converted to the game's code page. On the way back the game's own
+`JsonGetString()` keeps accented letters but turns the code page's 0x80-0x9F characters (typographic quotes, dashes)
+into `?`, whatever the plugin does, unless `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` is on: then they come back as their
+cp1252 bytes, and so does U+0080-U+009F (text an older tool stored one character a byte).
 
 ## Failing closed
 
