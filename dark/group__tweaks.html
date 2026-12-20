@@ -232,6 +232,8 @@ Environment Variables</h2>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>NWNX_TWEAKS_TAUNT_NOT_FLAT_FOOTED</code>   </td><td class="markdownTableBodyNone">true or false   </td><td class="markdownTableBodyNone">A creature playing its taunt animation is not flat-footed for it: the engine counts any action but an attack or a spell as off guard, so a taunter lost their Dex bonus to AC for the animation's 2 seconds. Blindness, paralysis and the rest still make it flat-footed.    </td></tr>
 <tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>NWNX_TWEAKS_WHIRLWIND_FULL_ROUND</code>   </td><td class="markdownTableBodyNone">true or false   </td><td class="markdownTableBodyNone">Whirlwind Attack and Improved Whirlwind Attack give every enemy in reach the attacker's full round of attacks (main hand with its attack bonus progression, extra and haste attacks, off-hand), in turn, instead of one attack each. Targets, reach and the 3.1 s pause are the engine's.    </td></tr>
+<tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</code>   </td><td class="markdownTableBodyNone">true or false   </td><td class="markdownTableBodyNone">UTF-8 is converted to the whole cp1252 codepage, so ’ “ ” € … and the rest of 0x80-0x9F survive JsonString() -&gt; JsonGetString(), JsonToObject() and NUI text instead of becoming <code>?</code>. See <a href="https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_fix_cp1252_from_utf8">here</a>.   </td></tr>
 </table>
 <h2><a class="anchor" id="autotoc_md736"></a>
@@ -371,7 +373,7 @@ NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sun Dec 20 2026 03:04:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sun Dec 20 2026 06:56:02 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
