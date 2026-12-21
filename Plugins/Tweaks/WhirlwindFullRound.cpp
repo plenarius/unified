@@ -174,6 +174,24 @@ void WhirlwindFullRound()
                 s_ExternalResolveAttackHook->CallOriginal<void>(thisPtr, oidTarget, nAttackTime);
             }, Hooks::Order::Late);
 
+    // The engine's whirlwind attacks never sneak or death attack: it checks the attack type, which
+    // these rounds only get once resolved, so their sneak and death attacks are stopped here instead.
+    static Hooks::Hook s_ResolveSneakAttackHook = Hooks::HookFunction(&CNWSCreature::ResolveSneakAttack,
+            +[](CNWSCreature *thisPtr, CNWSCreature *pTarget) -> void
+            {
+                if (s_pWhirlwind && thisPtr == s_pWhirlwind->pCreature)
+                    return;
+                s_ResolveSneakAttackHook->CallOriginal<void>(thisPtr, pTarget);
+            }, Hooks::Order::Late);
+
+    static Hooks::Hook s_ResolveDeathAttackHook = Hooks::HookFunction(&CNWSCreature::ResolveDeathAttack,
+            +[](CNWSCreature *thisPtr, CNWSCreature *pTarget) -> void
+            {
+                if (s_pWhirlwind && thisPtr == s_pWhirlwind->pCreature)
+                    return;
+                s_ResolveDeathAttackHook->CallOriginal<void>(thisPtr, pTarget);
+            }, Hooks::Order::Late);
+
     // Sent once the targets are found, before the round is paused for the 3.1 s animation.
     static Hooks::Hook s_BroadcastWhirlwindAttackHook = Hooks::HookFunction(&CNWSCreature::BroadcastWhirlwindAttack,
             +[](CNWSCreature *thisPtr, BOOL bAttackMessage) -> void
