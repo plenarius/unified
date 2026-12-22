@@ -10,6 +10,7 @@ add_plugin(Tweaks
     "DisablePause.cpp"
     "DisableQuicksave.cpp"
     "DisplayNumAttacksOverrideInCharacterSheet.cpp"
+    "DropGivenItemWhenContainerFull.cpp"
     "DropGivenItemWhenInventoryFull.cpp"
     "FixAoEJumpWithoutAreaCrash.cpp"
     "FixArmorDexBonusUnderOne.cpp"
