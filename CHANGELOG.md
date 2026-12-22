@@ -14,6 +14,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Profiler: added `NWNX_PROFILER_ENABLE_MEMORY` (default on), the server's resident memory, peak, heap in use and thread count as `Memory` every `NWNX_PROFILER_MEMORY_INTERVAL` seconds.
 - Tweaks: added `NWNX_TWEAKS_WHIRLWIND_FULL_ROUND` so Whirlwind Attack gives every enemy in reach the attacker's full round of attacks instead of one, none of them sneak or death attacks.
 - Tweaks: added `NWNX_TWEAKS_TAUNT_NOT_FLAT_FOOTED` so a creature playing its taunt animation is not flat-footed for it.
+- Tweaks: added `NWNX_TWEAKS_SEND_SMALL_PLACEABLE_MOVES` so a placeable moved less than 0.1 m shows at its new position instead of waiting for further moves.
 - Tweaks: added `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` so a player sitting on a seat can open and close their bags without standing up.
 - Tweaks: added `NWNX_TWEAKS_RESIST_ENERGY_STACKS_WITH_EPIC_ENERGY_RESISTANCE` to make Resist Energy feats stack with Epic Energy Resistance.
 - Tweaks: added `NWNX_TWEAKS_UNHARDCODE_SPECIAL_ABILITY_TARGET_TYPE` to allow special abilities to be used on target types other than creatures.
