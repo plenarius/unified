@@ -1,62 +1,71 @@
 /// @addtogroup testplayer TestPlayer
-/// @brief Fake players for headless test servers. Never enable on a live server.
-/// @remark Attach only works with NWNX_TESTPLAYER_ENABLE=y, on top of the plugin being loaded.
+/// @brief Fake players for headless test servers.
+/// @remark Does nothing unless NWNX_TESTPLAYER_ENABLE is set. Never enable it on a live server.
 /// @{
 /// @file nwnx_testplayer.nss
 
 const string NWNX_TestPlayer = "NWNX_TestPlayer"; ///< @private
 
-/// @brief Make oCreature a player character with no client behind it.
-/// @param oCreature An existing creature (not already controlled by a player).
-/// @param sPlayerName What GetPCPlayerName() returns.
-/// @param sCDKey What GetPCPublicCDKey() returns.
+/// @brief Make a creature a player character with no client behind it.
+/// @param oCreature An existing creature that isn't a player character.
+/// @param sPlayerName What GetPCPlayerName() will return.
+/// @param sCDKey What GetPCPublicCDKey() will return.
 /// @return The fake player's id, or 0 on failure.
 int NWNX_TestPlayer_Attach(object oCreature, string sPlayerName, string sCDKey);
 
 /// @brief Turn a fake player's creature back into an ordinary creature.
+/// @param oCreature The fake player's creature.
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_Detach(object oCreature);
 
+/// @brief Get whether a creature is controlled by a fake player.
+/// @param oCreature The creature.
 /// @return TRUE if oCreature is controlled by a fake player.
 int NWNX_TestPlayer_GetIsFake(object oCreature);
 
-/// @return The fake player's id, 0 if oCreature has none.
+/// @brief Get a fake player's player id.
+/// @param oCreature The fake player's creature.
+/// @return The fake player's id, or 0 if oCreature has none.
 int NWNX_TestPlayer_GetPlayerId(object oCreature);
 
+/// @brief Get the number of fake players.
 /// @return How many fake players there are.
 int NWNX_TestPlayer_GetCount();
 
-/// @brief Count what the server has sent a fake player, by message type.
-/// @remark Counts messages written through CNWSMessage::SendServerToPlayerMessage since the player was
-/// attached or last cleared. Discrete messages can be told apart, e.g. a destroyed item is major 5
-/// (game object update) minor 7, and the inventory window open/close is major 13 minor 1. The per-tick
-/// object updates are one message each, so what is inside them can't be checked.
+/// @brief Count the messages the server has sent a fake player, by type.
+/// @remark Counts since the player was attached or last cleared. For example, a destroyed item is
+/// major 5 (game object update) minor 7. The message types are in NWNXLib/API/Constants/Messages.hpp.
 /// @param oCreature The fake player's creature.
-/// @param nMajor The message's major type (MessageMajor in NWNXLib/API/Constants/Messages.hpp).
-/// @param nMinor The minor type, or -1 for all of them.
-/// @return The number of messages, 0 if oCreature has no fake player.
+/// @param nMajor The message's major type.
+/// @param nMinor The message's minor type, or -1 for all of them.
+/// @return The number of messages, or 0 if oCreature has no fake player.
 int NWNX_TestPlayer_GetMessageCount(object oCreature, int nMajor, int nMinor = -1);
 
-/// @brief Reset the message counts of a fake player.
+/// @brief Reset a fake player's message counts.
+/// @param oCreature The fake player's creature.
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_ClearMessages(object oCreature);
 
-/// @brief Tell the server a fake player has its inventory window open (or closed).
-/// @remark A real client reports this itself. NWNX_Item_RefreshInventoryWindow() does nothing while the window is closed.
+/// @brief Set whether the server thinks a fake player's inventory window is open.
+/// @remark A real client reports this itself. Some functions, like NWNX_Item_RefreshInventoryWindow(), only do something while it is open.
+/// @param oCreature The fake player's creature.
+/// @param bOpen TRUE for open, FALSE for closed.
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_SetInventoryOpen(object oCreature, int bOpen = TRUE);
 
 /// @brief Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has.
 /// @remark Without it GetStandardFactionReputation() returns -1 and AdjustReputation() does nothing on a fake player.
+/// @param oCreature The fake player's creature.
 /// @return TRUE if oCreature had a fake player.
 int NWNX_TestPlayer_GiveReputation(object oCreature);
 
-/// @brief Let a fake player's character be saved (ExportSingleCharacter, autosave) to the server vault, as a .bic in
-/// servervault/ (in the folder of its CD key), so a test can check what a saved character keeps. Off for every fake player until set.
-/// @remark A creature made from a blueprint gets an empty level-up record for each level it lacks one for (a saved PC
-/// needs one per level).
+/// @brief Set whether a fake player's character is saved, by ExportSingleCharacter() or an autosave. Off by default.
+/// @remark It is written to the server vault, in the folder of its CD key or player name as the server is set up.
+/// @remark A creature made from a blueprint gets an empty level-up record for each level it has none for.
+/// @param oCreature The fake player's creature.
+/// @param bSaveable TRUE to save it, FALSE to not.
 /// @return TRUE if oCreature had a fake player.
-int NWNX_TestPlayer_SetSaveable(object oCreature, int bSave = TRUE);
+int NWNX_TestPlayer_SetSaveable(object oCreature, int bSaveable = TRUE);
 
 /// @}
 
@@ -127,9 +136,9 @@ int NWNX_TestPlayer_GiveReputation(object oCreature)
     return NWNXPopInt();
 }
 
-int NWNX_TestPlayer_SetSaveable(object oCreature, int bSave = TRUE)
+int NWNX_TestPlayer_SetSaveable(object oCreature, int bSaveable = TRUE)
 {
-    NWNXPushInt(bSave);
+    NWNXPushInt(bSaveable);
     NWNXPushObject(oCreature);
     NWNXCall(NWNX_TestPlayer, "SetSaveable");
     return NWNXPopInt();
