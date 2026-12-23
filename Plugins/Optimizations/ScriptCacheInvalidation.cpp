@@ -57,10 +57,11 @@ void InstallScriptCacheInvalidation()
     }, Hooks::Order::Late);
 
     // SetResourceOverride() and NWNX_Util_SetResourceOverride().
+    // The names are pointers here as CallOriginal would pass CResRef references by value.
     static Hooks::Hook s_AddOverride = Hooks::HookFunction(&CExoResMan::AddOverride,
-    +[](CExoResMan *pThis, const CResRef &oldName, const CResRef &newName, RESTYPE nType) -> void
+    +[](CExoResMan *pThis, const CResRef *pOldName, const CResRef *pNewName, RESTYPE nType) -> void
     {
-        s_AddOverride->CallOriginal<void>(pThis, oldName, newName, nType);
+        s_AddOverride->CallOriginal<void>(pThis, pOldName, pNewName, nType);
         if (nType == Constants::ResRefType::NCS)
             FlushScriptCache();
         else if (nType == Constants::ResRefType::NSS)
@@ -68,9 +69,9 @@ void InstallScriptCacheInvalidation()
     }, Hooks::Order::Late);
 
     static Hooks::Hook s_RemoveOverride = Hooks::HookFunction(&CExoResMan::RemoveOverride,
-    +[](CExoResMan *pThis, const CResRef &name, RESTYPE nType) -> void
+    +[](CExoResMan *pThis, const CResRef *pName, RESTYPE nType) -> void
     {
-        s_RemoveOverride->CallOriginal<void>(pThis, name, nType);
+        s_RemoveOverride->CallOriginal<void>(pThis, pName, nType);
         if (nType == Constants::ResRefType::NCS)
             FlushScriptCache();
         else if (nType == Constants::ResRefType::NSS)

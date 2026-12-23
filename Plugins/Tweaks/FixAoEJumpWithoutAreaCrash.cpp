@@ -15,15 +15,16 @@ void FixAoEJumpWithoutAreaCrash()
 
     LOG_INFO("An area of effect that is in no area will not be moved when its creature jumps to another area.");
 
+    // The position is a pointer here as CallOriginal would pass a Vector reference by value.
     static Hooks::Hook s_JumpToPointHook = Hooks::HookFunction(&CNWSAreaOfEffectObject::JumpToPoint,
-        +[](CNWSAreaOfEffectObject *pAoE, CNWSArea *pNewArea, const Vector &vNewPos) -> void
+        +[](CNWSAreaOfEffectObject *pAoE, CNWSArea *pNewArea, const Vector *pNewPos) -> void
         {
             if (!pNewArea && pAoE && !pAoE->GetArea())
             {
                 LOG_WARNING("Skipped moving area of effect 0x%08x, which is in no area.", pAoE->m_idSelf);
                 return;
             }
-            s_JumpToPointHook->CallOriginal<void>(pAoE, pNewArea, vNewPos);
+            s_JumpToPointHook->CallOriginal<void>(pAoE, pNewArea, pNewPos);
         }, Hooks::Order::Earliest);
 }
 
