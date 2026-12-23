@@ -87,7 +87,7 @@ static void ResolveFullRounds(Whirlwind &ww)
         pRound->m_nExtraAttacksTaken = 0;
         for (int32_t j = 0; j < nPerTarget; j++)
         {
-            // A kill's cleave adds an attack and a special: neither is part of this round.
+            // An attack or special that one attack adds is not part of this round.
             pRound->m_nOnHandAttacks = nOnHand;
             pRound->m_nAdditionalAttacks = nAdditional;
             pRound->m_nOffHandAttacks = nOffHandRound;
@@ -132,6 +132,9 @@ static void ResolveFullRounds(Whirlwind &ww)
     pRound->m_nExtraAttacksTaken = 0;
     // The engine's loop leaves the last target as the one to go on attacking.
     pCreature->m_oidAttackTarget = ww.targets.back();
+    // The whirlwind drops a cleave still pending from a kill before it, so drop its target too: the engine would open
+    // the next round on it, even if dead. Without it the engine replaces a dead target itself.
+    pRound->m_oidNewAttackTarget = Constants::OBJECT_INVALID;
 }
 
 void WhirlwindFullRound() __attribute__((constructor));
@@ -190,6 +193,21 @@ void WhirlwindFullRound()
                 if (s_pWhirlwind && thisPtr == s_pWhirlwind->pCreature)
                     return;
                 s_ResolveDeathAttackHook->CallOriginal<void>(thisPtr, pTarget);
+            }, Hooks::Order::Late);
+
+    // Nor do they cleave or circle kick: the engine checks the type here too. A cleave names an enemy, often one this
+    // whirlwind is killing, as the next round's target, and leaves the whirlwind's specials queued for that round.
+    static Hooks::Hook s_ResolvePostMeleeDamageHook = Hooks::HookFunction(&CNWSCreature::ResolvePostMeleeDamage,
+            +[](CNWSCreature *thisPtr, CNWSObject *pTarget) -> void
+            {
+                if (!s_pWhirlwind || thisPtr != s_pWhirlwind->pCreature)
+                    return s_ResolvePostMeleeDamageHook->CallOriginal<void>(thisPtr, pTarget);
+
+                auto *pAttack = thisPtr->m_pcCombatRound->GetAttack(thisPtr->m_pcCombatRound->m_nCurrentAttack);
+                const auto nType = pAttack->m_nAttackType;
+                pAttack->m_nAttackType = s_pWhirlwind->bImproved ? SPECIAL_ATTACK_IMPROVED_WHIRLWIND : SPECIAL_ATTACK_WHIRLWIND;
+                s_ResolvePostMeleeDamageHook->CallOriginal<void>(thisPtr, pTarget);
+                pAttack->m_nAttackType = nType;
             }, Hooks::Order::Late);
 
     // Sent once the targets are found, before the round is paused for the 3.1 s animation.
