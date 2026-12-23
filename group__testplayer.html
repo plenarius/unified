@@ -103,7 +103,25 @@ $(document).ready(function(){initNavTree('group__testplayer.html',''); initResiz
 <div class="title">TestPlayer</div>  </div>
 </div><!--header-->
 <div class="contents">
-<table class="memberdecls">
+
+
+<h3><a id="testplayer"></a>Readme</h3><div class="textblock">Turns an existing creature into a player character with no client behind it, so scripts that only work on PCs (<code>GetIsPC()</code>, <code>GetFirstPC()</code>, <code>GetPCPlayerName()</code>, <code>GetPCPublicCDKey()</code>, SQLite object databases, ...) can be tested on a headless server without anyone logging in.A fake player takes a free player slot and is added to the server's player list. Everything the server sends it is dropped before it reaches the network, but counted by message type (see <code><a class="el" href="group__testplayer.html#gab2d646590271ac9cf112d570f039b7bc" title="Count the messages the server has sent a fake player, by type.">NWNX_TestPlayer_GetMessageCount()</a></code>), so a test can check what a client would have been sent. A fake player's character is not saved unless <code><a class="el" href="group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81" title="Set whether a fake player&#39;s character is saved, by ExportSingleCharacter() or an autosave....">NWNX_TestPlayer_SetSaveable()</a></code> is called, so a test can also check what a saved character keeps.<b>This plugin is for test servers only.</b> It does nothing unless <code>NWNX_TESTPLAYER_ENABLE</code> is set, so loading it by accident on a live server can't create fake players.<h2><a class="anchor" id="autotoc_md731"></a>
+Environment Variables</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Variable Name   </th><th class="markdownTableHeadCenter">Value   </th><th class="markdownTableHeadNone">Notes    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>NWNX_TESTPLAYER_ENABLE</code>   </td><td class="markdownTableBodyCenter">true or false   </td><td class="markdownTableBodyNone">Default false. Must be true for <code><a class="el" href="group__testplayer.html#ga2ea4052955de9f95ed81e6d3016ea273" title="Make a creature a player character with no client behind it.">NWNX_TestPlayer_Attach()</a></code> to work.   </td></tr>
+</table>
+<h2><a class="anchor" id="autotoc_md732"></a>
+Limitations</h2>
+<ul>
+<li>Anything that needs a client to answer doesn't work: conversations, NUI events, area transitions started by the client.</li>
+<li>A fake player can't be made a DM.</li>
+<li>The creature should be detached with <code><a class="el" href="group__testplayer.html#ga7e4571a5d447d07e04a67d1cdb205b79" title="Turn a fake player&#39;s creature back into an ordinary creature.">NWNX_TestPlayer_Detach()</a></code> before it is destroyed: like any PC, it can't be destroyed while it is attached.</li>
+<li>Message counts only cover what goes through <code>CNWSMessage::SendServerToPlayerMessage()</code>. The per-tick object updates are one message each, so what is inside them can't be checked. </li>
+</ul>
+</div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
 <tr class="memitem:nwnx__testplayer_8nss"><td class="memItemLeft" align="right" valign="top">file &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="nwnx__testplayer_8nss.html">nwnx_testplayer.nss</a></td></tr>
@@ -112,32 +130,35 @@ Files</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:ga2ea4052955de9f95ed81e6d3016ea273"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga2ea4052955de9f95ed81e6d3016ea273">NWNX_TestPlayer_Attach</a> (object oCreature, string sPlayerName, string sCDKey)</td></tr>
-<tr class="memdesc:ga2ea4052955de9f95ed81e6d3016ea273"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make oCreature a player character with no client behind it.  <a href="group__testplayer.html#ga2ea4052955de9f95ed81e6d3016ea273">More...</a><br /></td></tr>
+<tr class="memdesc:ga2ea4052955de9f95ed81e6d3016ea273"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make a creature a player character with no client behind it.  <a href="group__testplayer.html#ga2ea4052955de9f95ed81e6d3016ea273">More...</a><br /></td></tr>
 <tr class="separator:ga2ea4052955de9f95ed81e6d3016ea273"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga7e4571a5d447d07e04a67d1cdb205b79"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga7e4571a5d447d07e04a67d1cdb205b79">NWNX_TestPlayer_Detach</a> (object oCreature)</td></tr>
 <tr class="memdesc:ga7e4571a5d447d07e04a67d1cdb205b79"><td class="mdescLeft">&#160;</td><td class="mdescRight">Turn a fake player's creature back into an ordinary creature.  <a href="group__testplayer.html#ga7e4571a5d447d07e04a67d1cdb205b79">More...</a><br /></td></tr>
 <tr class="separator:ga7e4571a5d447d07e04a67d1cdb205b79"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga85079c0f81a0ede6161767f7660cba73"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga85079c0f81a0ede6161767f7660cba73">NWNX_TestPlayer_GetIsFake</a> (object oCreature)</td></tr>
+<tr class="memdesc:ga85079c0f81a0ede6161767f7660cba73"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get whether a creature is controlled by a fake player.  <a href="group__testplayer.html#ga85079c0f81a0ede6161767f7660cba73">More...</a><br /></td></tr>
 <tr class="separator:ga85079c0f81a0ede6161767f7660cba73"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gabe69f83cebb0fa9ce7fbd6cf966d6b08"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gabe69f83cebb0fa9ce7fbd6cf966d6b08">NWNX_TestPlayer_GetPlayerId</a> (object oCreature)</td></tr>
+<tr class="memdesc:gabe69f83cebb0fa9ce7fbd6cf966d6b08"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get a fake player's player id.  <a href="group__testplayer.html#gabe69f83cebb0fa9ce7fbd6cf966d6b08">More...</a><br /></td></tr>
 <tr class="separator:gabe69f83cebb0fa9ce7fbd6cf966d6b08"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga44c571b9a26db46698d6ac576cb10ecc"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga44c571b9a26db46698d6ac576cb10ecc">NWNX_TestPlayer_GetCount</a> ()</td></tr>
+<tr class="memdesc:ga44c571b9a26db46698d6ac576cb10ecc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of fake players.  <a href="group__testplayer.html#ga44c571b9a26db46698d6ac576cb10ecc">More...</a><br /></td></tr>
 <tr class="separator:ga44c571b9a26db46698d6ac576cb10ecc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gab2d646590271ac9cf112d570f039b7bc"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gab2d646590271ac9cf112d570f039b7bc">NWNX_TestPlayer_GetMessageCount</a> (object oCreature, int nMajor, int nMinor=-1)</td></tr>
-<tr class="memdesc:gab2d646590271ac9cf112d570f039b7bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Count what the server has sent a fake player, by message type.  <a href="group__testplayer.html#gab2d646590271ac9cf112d570f039b7bc">More...</a><br /></td></tr>
+<tr class="memdesc:gab2d646590271ac9cf112d570f039b7bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Count the messages the server has sent a fake player, by type.  <a href="group__testplayer.html#gab2d646590271ac9cf112d570f039b7bc">More...</a><br /></td></tr>
 <tr class="separator:gab2d646590271ac9cf112d570f039b7bc"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaa0a28b52d84da9f47faeb667a4a8c5b1"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gaa0a28b52d84da9f47faeb667a4a8c5b1">NWNX_TestPlayer_ClearMessages</a> (object oCreature)</td></tr>
-<tr class="memdesc:gaa0a28b52d84da9f47faeb667a4a8c5b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset the message counts of a fake player.  <a href="group__testplayer.html#gaa0a28b52d84da9f47faeb667a4a8c5b1">More...</a><br /></td></tr>
+<tr class="memdesc:gaa0a28b52d84da9f47faeb667a4a8c5b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reset a fake player's message counts.  <a href="group__testplayer.html#gaa0a28b52d84da9f47faeb667a4a8c5b1">More...</a><br /></td></tr>
 <tr class="separator:gaa0a28b52d84da9f47faeb667a4a8c5b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga55a9d4618f487e2e616f460a36a2ea56"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56">NWNX_TestPlayer_SetInventoryOpen</a> (object oCreature, int bOpen=TRUE)</td></tr>
-<tr class="memdesc:ga55a9d4618f487e2e616f460a36a2ea56"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tell the server a fake player has its inventory window open (or closed).  <a href="group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56">More...</a><br /></td></tr>
+<tr class="memdesc:ga55a9d4618f487e2e616f460a36a2ea56"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set whether the server thinks a fake player's inventory window is open.  <a href="group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56">More...</a><br /></td></tr>
 <tr class="separator:ga55a9d4618f487e2e616f460a36a2ea56"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gafdaf6899abddaaa92430416d79fd6c08"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08">NWNX_TestPlayer_GiveReputation</a> (object oCreature)</td></tr>
 <tr class="memdesc:gafdaf6899abddaaa92430416d79fd6c08"><td class="mdescLeft">&#160;</td><td class="mdescRight">Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has.  <a href="group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08">More...</a><br /></td></tr>
 <tr class="separator:gafdaf6899abddaaa92430416d79fd6c08"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:gaece40215f5f84f4062fa719132b23f3b"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#gaece40215f5f84f4062fa719132b23f3b">NWNX_TestPlayer_SetSaveable</a> (object oCreature, int bSave=TRUE)</td></tr>
-<tr class="memdesc:gaece40215f5f84f4062fa719132b23f3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Let a fake player's character be saved (ExportSingleCharacter, autosave) to the server vault, as a .bic in servervault/ (in the folder of its CD key), so a test can check what a saved character keeps. Off for every fake player until set.  <a href="group__testplayer.html#gaece40215f5f84f4062fa719132b23f3b">More...</a><br /></td></tr>
-<tr class="separator:gaece40215f5f84f4062fa719132b23f3b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81">NWNX_TestPlayer_SetSaveable</a> (object oCreature, int bSaveable=TRUE)</td></tr>
+<tr class="memdesc:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set whether a fake player's character is saved, by ExportSingleCharacter() or an autosave. Off by default.  <a href="group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81">More...</a><br /></td></tr>
+<tr class="separator:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga2ea4052955de9f95ed81e6d3016ea273"></a>
@@ -172,18 +193,18 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Make oCreature a player character with no client behind it. </p>
+<p>Make a creature a player character with no client behind it. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">oCreature</td><td>An existing creature (not already controlled by a player). </td></tr>
-    <tr><td class="paramname">sPlayerName</td><td>What GetPCPlayerName() returns. </td></tr>
-    <tr><td class="paramname">sCDKey</td><td>What GetPCPublicCDKey() returns. </td></tr>
+    <tr><td class="paramname">oCreature</td><td>An existing creature that isn't a player character. </td></tr>
+    <tr><td class="paramname">sPlayerName</td><td>What GetPCPlayerName() will return. </td></tr>
+    <tr><td class="paramname">sCDKey</td><td>What GetPCPublicCDKey() will return. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The fake player's id, or 0 on failure. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00063">63</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00072">72</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -204,9 +225,15 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Turn a fake player's creature back into an ordinary creature. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00072">72</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00081">81</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -225,9 +252,17 @@ Functions</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Get whether a creature is controlled by a fake player. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The creature. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature is controlled by a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00079">79</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00088">88</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -246,9 +281,17 @@ Functions</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-<dl class="section return"><dt>Returns</dt><dd>The fake player's id, 0 if oCreature has none. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00086">86</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p>Get a fake player's player id. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The fake player's id, or 0 if oCreature has none. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00095">95</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -266,9 +309,11 @@ Functions</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p>Get the number of fake players. </p>
 <dl class="section return"><dt>Returns</dt><dd>How many fake players there are. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00093">93</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00102">102</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -304,19 +349,19 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Count what the server has sent a fake player, by message type. </p>
-<dl class="section remark"><dt>Remarks</dt><dd>Counts messages written through CNWSMessage::SendServerToPlayerMessage since the player was attached or last cleared. Discrete messages can be told apart, e.g. a destroyed item is major 5 (game object update) minor 7, and the inventory window open/close is major 13 minor 1. The per-tick object updates are one message each, so what is inside them can't be checked. </dd></dl>
+<p>Count the messages the server has sent a fake player, by type. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>Counts since the player was attached or last cleared. For example, a destroyed item is major 5 (game object update) minor 7. The message types are in NWNXLib/API/Constants/Messages.hpp. </dd></dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
-    <tr><td class="paramname">nMajor</td><td>The message's major type (MessageMajor in NWNXLib/API/Constants/Messages.hpp). </td></tr>
-    <tr><td class="paramname">nMinor</td><td>The minor type, or -1 for all of them. </td></tr>
+    <tr><td class="paramname">nMajor</td><td>The message's major type. </td></tr>
+    <tr><td class="paramname">nMinor</td><td>The message's minor type, or -1 for all of them. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The number of messages, 0 if oCreature has no fake player. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The number of messages, or 0 if oCreature has no fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00099">99</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00108">108</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -336,10 +381,16 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Reset the message counts of a fake player. </p>
+<p>Reset a fake player's message counts. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00108">108</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00117">117</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -369,11 +420,18 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Tell the server a fake player has its inventory window open (or closed). </p>
-<dl class="section remark"><dt>Remarks</dt><dd>A real client reports this itself. <a class="el" href="group__item.html#ga7eec3080688df90df49234a8cbb9dec5" title="Close and reopen a player&#39;s inventory window and resend everything in it.">NWNX_Item_RefreshInventoryWindow()</a> does nothing while the window is closed. </dd></dl>
+<p>Set whether the server thinks a fake player's inventory window is open. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>A real client reports this itself. Some functions, like <a class="el" href="group__item.html#ga7eec3080688df90df49234a8cbb9dec5" title="Close and reopen a player&#39;s inventory window and resend everything in it.">NWNX_Item_RefreshInventoryWindow()</a>, only do something while it is open. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+    <tr><td class="paramname">bOpen</td><td>TRUE for open, FALSE for closed. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00115">115</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00124">124</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -395,14 +453,20 @@ Functions</h2></td></tr>
 
 <p>Give a fake player the default PC faction standings and a party of its own, as a logged-in PC has. </p>
 <dl class="section remark"><dt>Remarks</dt><dd>Without it GetStandardFactionReputation() returns -1 and AdjustReputation() does nothing on a fake player. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00123">123</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00132">132</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
-<a id="gaece40215f5f84f4062fa719132b23f3b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaece40215f5f84f4062fa719132b23f3b">&#9670;&nbsp;</a></span>NWNX_TestPlayer_SetSaveable()</h2>
+<a id="ga5e93a1c0b9614fd6ec62c5efc3adaa81"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5e93a1c0b9614fd6ec62c5efc3adaa81">&#9670;&nbsp;</a></span>NWNX_TestPlayer_SetSaveable()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -417,7 +481,7 @@ Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype">int&#160;</td>
-          <td class="paramname"><em>bSave</em> = <code>TRUE</code>&#160;</td>
+          <td class="paramname"><em>bSaveable</em> = <code>TRUE</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -427,11 +491,20 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Let a fake player's character be saved (ExportSingleCharacter, autosave) to the server vault, as a .bic in servervault/ (in the folder of its CD key), so a test can check what a saved character keeps. Off for every fake player until set. </p>
-<dl class="section remark"><dt>Remarks</dt><dd>A creature made from a blueprint gets an empty level-up record for each level it lacks one for (a saved PC needs one per level). </dd></dl>
+<p>Set whether a fake player's character is saved, by ExportSingleCharacter() or an autosave. Off by default. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>It is written to the server vault, in the folder of its CD key or player name as the server is set up. </dd>
+<dd>
+A creature made from a blueprint gets an empty level-up record for each level it has none for. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+    <tr><td class="paramname">bSaveable</td><td>TRUE to save it, FALSE to not. </td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00130">130</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00139">139</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -441,7 +514,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Tue Dec 22 2026 20:57:46 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Wed Dec 23 2026 05:23:56 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

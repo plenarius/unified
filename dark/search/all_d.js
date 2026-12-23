@@ -2135,7 +2135,7 @@ var searchData=
   ['nwnx_5ftestplayer_5fgetplayerid_2449',['NWNX_TestPlayer_GetPlayerId',['../group__testplayer.html#gabe69f83cebb0fa9ce7fbd6cf966d6b08',1,'nwnx_testplayer.nss']]],
   ['nwnx_5ftestplayer_5fgivereputation_2450',['NWNX_TestPlayer_GiveReputation',['../group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08',1,'nwnx_testplayer.nss']]],
   ['nwnx_5ftestplayer_5fsetinventoryopen_2451',['NWNX_TestPlayer_SetInventoryOpen',['../group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56',1,'nwnx_testplayer.nss']]],
-  ['nwnx_5ftestplayer_5fsetsaveable_2452',['NWNX_TestPlayer_SetSaveable',['../group__testplayer.html#gaece40215f5f84f4062fa719132b23f3b',1,'nwnx_testplayer.nss']]],
+  ['nwnx_5ftestplayer_5fsetsaveable_2452',['NWNX_TestPlayer_SetSaveable',['../group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81',1,'nwnx_testplayer.nss']]],
   ['nwnx_5ftests_2enss_2453',['nwnx_tests.nss',['../nwnx__tests_8nss.html',1,'']]],
   ['nwnx_5ftests_5freport_2454',['NWNX_Tests_Report',['../group__tests.html#gaf98ccf82736419b7ca23183b880d0d1d',1,'nwnx_tests.nss']]],
   ['nwnx_5ftileset_2enss_2455',['nwnx_tileset.nss',['../nwnx__tileset_8nss.html',1,'']]],

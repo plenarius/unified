@@ -1,5 +1,6 @@
 var group__testplayer =
 [
+    [ "Readme", "group__testplayer.html#testplayer", null ],
     [ "nwnx_testplayer.nss", "nwnx__testplayer_8nss.html", null ],
     [ "NWNX_TestPlayer_Attach", "group__testplayer.html#ga2ea4052955de9f95ed81e6d3016ea273", null ],
     [ "NWNX_TestPlayer_Detach", "group__testplayer.html#ga7e4571a5d447d07e04a67d1cdb205b79", null ],
@@ -10,5 +11,5 @@ var group__testplayer =
     [ "NWNX_TestPlayer_ClearMessages", "group__testplayer.html#gaa0a28b52d84da9f47faeb667a4a8c5b1", null ],
     [ "NWNX_TestPlayer_SetInventoryOpen", "group__testplayer.html#ga55a9d4618f487e2e616f460a36a2ea56", null ],
     [ "NWNX_TestPlayer_GiveReputation", "group__testplayer.html#gafdaf6899abddaaa92430416d79fd6c08", null ],
-    [ "NWNX_TestPlayer_SetSaveable", "group__testplayer.html#gaece40215f5f84f4062fa719132b23f3b", null ]
+    [ "NWNX_TestPlayer_SetSaveable", "group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81", null ]
 ];
