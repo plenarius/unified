@@ -4,6 +4,7 @@ add_plugin(Events
     "Events/AssociateEvents.cpp"
     "Events/BarterEvents.cpp"
     "Events/CalendarEvents.cpp"
+    "Events/CharacterListEvents.cpp"
     "Events/ClientEvents.cpp"
     "Events/CombatEvents.cpp"
     "Events/DamageResolutionEvents.cpp"
