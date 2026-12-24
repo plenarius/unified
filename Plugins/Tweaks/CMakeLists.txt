@@ -14,6 +14,7 @@ add_plugin(Tweaks
     "DropGivenItemWhenInventoryFull.cpp"
     "FixAoEJumpWithoutAreaCrash.cpp"
     "FixArmorDexBonusUnderOne.cpp"
+    "FixBumpThroughWalkmesh.cpp"
     "FixCp1252FromUTF8.cpp"
     "FastItemRepositoryFindPosition.cpp"
     "FixDispelEffectLevels.cpp"
