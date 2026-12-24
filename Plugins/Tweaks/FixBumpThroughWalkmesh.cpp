@@ -21,8 +21,9 @@ static bool CanWalk(CNWSArea *pArea, CPathfindInformation *pPF, const Vector &vF
                                        Constants::OBJECT_INVALID, oidDoor, true))
         return false;
 
-    // A creature already off the walkmesh may be pushed back onto it.
-    return pArea->TestLineWalkable(vFrom.x, vFrom.y, vTo.x, vTo.y) || !pArea->PositionWalkable(vFrom);
+    // Back from where it lands, as ComputeSafeLocationInDirection tests: a line that starts exactly on an edge of the
+    // walkmesh can fail in the open. A creature already off the walkmesh may be pushed back onto it.
+    return pArea->TestLineWalkable(vTo.x, vTo.y, vFrom.x, vFrom.y) || !pArea->PositionWalkable(vFrom);
 }
 
 void FixBumpThroughWalkmesh() __attribute__((constructor));
