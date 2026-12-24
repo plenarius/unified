@@ -253,6 +253,7 @@ Fixed</h2>
 <li>Fixed <code>NWNX_TWEAKS_SNEAK_ATTACK_IGNORE_CRIT_IMMUNITY</code> only considering 3 classes for determining the level difference of attacker and defender.</li>
 <li>Fixed <code>NWNX_NWSQLiteExtensions</code> by escaping the columns names during CREATE TABLE.</li>
 <li>Profiler: Fixed the <code>Area</code> tag of the <code>PlotPath</code> timing carrying the resref's trailing NUL padding.</li>
+<li>ELC: a specialist wizard is no longer refused for cantrips of the opposed school, which the client gives every new wizard.</li>
 <li>ELC: the opposition school check now reads the wizard's school from its class slot, so it applies again.</li>
 <li>Dialog: Fixed <code>GetCurrentNodeID()</code>, <code>GetCurrentNodeIndex()</code> and <code>Get/SetCurrentNodeText()</code> reporting the wrong node in StartingConditional scripts of stacked entries, after skipped links (unknown speaker), and in multiplayer conversations.</li>
 <li>Fixed every <code>json</code> value returned from or passed to an NWNX function leaking: NWNX declared <code>SharedPtrEngineStructure</code>'s virtuals in a different order from the 8193.37 server, so destroying one called <code>GetId()</code> instead of the destructor.</li>
@@ -1828,7 +1829,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 24 2026 04:43:00 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 24 2026 05:20:28 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
