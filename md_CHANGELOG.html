@@ -132,6 +132,7 @@ Added</h2>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_SANCTUARY_TURNED_HOSTILE</code> so sanctuary hides its target from creatures that saw it before turning hostile.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_DRIVE_START_MAX_DISTANCE</code> so a WASD move ignores a client start position further than this from the server's, such as a stale one from the previous area that drops the character into a transition.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY</code> to show skill checks with a DC over 127 with the real DC in the combat log.</li>
+<li>Events: added event <code>NWNX_ON_CHARACTER_LIST_BEFORE</code> which lets a script order and hide the characters in a player's character list.</li>
 <li>Events: Added events <code>NWNX_ON_ABILITY_CHANGE_{BEFORE|AFTER}</code> which fire when an ability of a player changes.</li>
 <li>Events: Added <code>NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE</code> messagebus message as a wrapper for the <code>InitOnFirstSubscribe</code> function. Broadcasts <code>NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE_CALLBACK</code> message when a registered event gets subscribed to.</li>
 <li>Tweaks: Added <code>NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE</code> to enable character list sorting by last played date</li>
@@ -231,6 +232,7 @@ Removed</h2>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Fixed</h2>
 <ul>
+<li>Tweaks: <code>NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE</code> no longer mixes up the order past 32 characters or lists files with the same character name twice. <code>NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE_NUM_CHARS</code> is at most 29791.</li>
 <li>SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until <code>ROLLBACK</code> (succeeds) or <code>COMMIT</code> (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.</li>
 <li>Events: client message reads stop at the end of the message; the <code>NWNX_ON_CLIENT_SET_DEVICE_PROPERTY_*</code> events report the property name lowercased, as the game stores it, and don't fire for a message without a whole property name.</li>
 <li>SQL: the Postgres target no longer crashes on an unset <code>NWNX_SQL_USERNAME</code> or <code>NWNX_SQL_PASSWORD</code>, takes passwords with spaces or quotes, and has a connect timeout (<code>NWNX_SQL_CONNECT_TIMEOUT</code>, default 2 s) and TCP keepalives. It also reads <code>NWNX_SQL_CONNINFO</code>, a libpq connection string.</li>
@@ -1826,7 +1828,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 23 2026 05:23:56 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 24 2026 04:43:00 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

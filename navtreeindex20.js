@@ -1,5 +1,7 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__testplayer_8nss.html":[4,0,3,45,0,0],
+"nwnx__testplayer_8nss_source.html":[4,0,3,45,0,0],
 "nwnx__tests_8nss.html":[4,0,1,0,2],
 "nwnx__tests_8nss_source.html":[4,0,1,0,2],
 "nwnx__tileset_8nss.html":[4,0,3,47,0,0],
@@ -247,7 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Player__JournalEntry.html#a1545953fdad34ab60630f79427014689":[0,33,4,0],
 "structNWNX__Player__JournalEntry.html#a21245184bdc23b4469d0174628d55aef":[0,33,4,1],
 "structNWNX__Player__JournalEntry.html#a2dfe9a66ca7502de58ff6249a7d679d5":[0,33,4,9],
-"structNWNX__Player__JournalEntry.html#a726f979fe2fb1b4421837e7b03ca50e2":[0,33,4,2],
-"structNWNX__Player__JournalEntry.html#a8025516fc1028c7636de3d13ac825378":[0,33,4,4],
-"structNWNX__Player__JournalEntry.html#af3e36f4de033d6498448b90746774144":[0,33,4,5]
+"structNWNX__Player__JournalEntry.html#a726f979fe2fb1b4421837e7b03ca50e2":[0,33,4,2]
 };

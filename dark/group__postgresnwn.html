@@ -105,7 +105,7 @@ $(document).ready(function(){initNavTree('group__postgresnwn.html',''); initResi
 <div class="contents">
 
 
-<h3><a id="postgresnwn"></a>Readme</h3><div class="textblock">Calls stored functions in a Postgres database from NWScript: <code>NWNX_PostgresNWN_Call("bank_deposit", jArgs)</code> runs <code>api.bank_deposit</code> with <code>jArgs</code> as jsonb and returns its jsonb result. The plugin knows nothing about what the functions do; the database's grants decide what the server may call. It runs beside NWNX_SQL, which can stay on another database.It does nothing unless <code>NWNX_POSTGRESNWN_HOST</code> or <code>NWNX_POSTGRESNWN_CONNINFO</code> is set (and the plugin isn't skipped): every call then fails with <code>offline</code>. Needs libpq at build time and at run time (the NWNX images have it).<h2><a class="anchor" id="autotoc_md553"></a>
+<h3><a id="postgresnwn"></a>Readme</h3><div class="textblock">Calls stored functions in a Postgres database from NWScript: <code>NWNX_PostgresNWN_Call("bank_deposit", jArgs)</code> runs <code>api.bank_deposit</code> with <code>jArgs</code> as jsonb and returns its jsonb result. The plugin knows nothing about what the functions do; the database's grants decide what the server may call. It runs beside NWNX_SQL, which can stay on another database.It does nothing unless <code>NWNX_POSTGRESNWN_HOST</code> or <code>NWNX_POSTGRESNWN_CONNINFO</code> is set (and the plugin isn't skipped): every call then fails with <code>offline</code>. Needs libpq at build time and at run time (the NWNX images have it).<h2><a class="anchor" id="autotoc_md554"></a>
 Environment Variables</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -146,7 +146,7 @@ Environment Variables</h2>
 <td class="markdownTableBodyNone"><code>NWNX_POSTGRESNWN_ASYNC_QUEUE_MAX</code>   </td><td class="markdownTableBodyCenter">int   </td><td class="markdownTableBodyNone">10000   </td><td class="markdownTableBodyNone">Async calls waiting at most; more fail at once with <code>queue full</code>.   </td></tr>
 </table>
 <p>The connection always uses <code>client_encoding=UTF8</code>, TCP keepalives and <code>idle_in_transaction_session_timeout=5s</code>.</p>
-<h2><a class="anchor" id="autotoc_md554"></a>
+<h2><a class="anchor" id="autotoc_md555"></a>
 Calls</h2>
 <p>A call waits for its result on the main thread, so keep functions short. On failure <code>Call</code> returns a json null and <code>JsonGetError()</code> says why:</p>
 <table class="markdownTable">
@@ -168,17 +168,17 @@ Calls</h2>
 <td class="markdownTableBodyNone"><code>bad result: not json</code>   </td><td class="markdownTableBodyNone"></td></tr>
 </table>
 <p>NWScript json holds UTF-8, so text reaches Postgres exactly: the game's cp1252 text arrives as Unicode (0x92 as U+2019), as a website writes it. Error messages are converted to the game's code page. On the way back the game's own <code>JsonGetString()</code> keeps accented letters but turns the code page's 0x80-0x9F characters (typographic quotes, dashes) into <code>?</code>, whatever the plugin does, unless <code>NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</code> is on: then they come back as their cp1252 bytes, and so does U+0080-U+009F (text an older tool stored one character a byte).</p>
-<h2><a class="anchor" id="autotoc_md555"></a>
+<h2><a class="anchor" id="autotoc_md556"></a>
 Failing closed</h2>
 <p>While the connection is down every call fails at once with <code>offline</code>; a thread of the plugin reconnects, so the game never waits on DNS or a connect, at startup either: the plugin starts offline and its first connection is made by that thread, normally within moments. If Postgres is down at startup, the plugin still loads and comes online later.</p>
 <p>At shutdown both connections stay open until the server has removed its players, so calls from <code>OnClientLeave</code> still land; async calls still queued then are dropped, and no async result is delivered once shutdown begins.</p>
-<h2><a class="anchor" id="autotoc_md556"></a>
+<h2><a class="anchor" id="autotoc_md557"></a>
 Async calls</h2>
 <p><code>NWNX_PostgresNWN_CallAsync</code> sends a call on a second connection, from a thread of the plugin's own, and returns its ID at once: a long read never holds up the game, the sync calls or other plugins' async work. Results come back in order on the main thread as <code>NWNX_ON_POSTGRESNWN_ASYNC_RESULT</code>, and to the call's script if it named one; both read the result with <code><a class="el" href="group__postgresnwn.html#gad51cb8536a5333de3527396e6c0846f8" title="The result of the async call being delivered, in NWNX_ON_POSTGRESNWN_ASYNC_RESULT or the call&#39;s scrip...">NWNX_PostgresNWN_GetAsyncResult()</a></code>, which has the same errors as <code>Call</code>. While that connection is down <code>CallAsync</code> fails at once with <code>offline</code>; a call queued when it drops gets <code>offline</code> or <code>indeterminate</code> like a sync one.</p>
-<h2><a class="anchor" id="autotoc_md557"></a>
+<h2><a class="anchor" id="autotoc_md558"></a>
 LISTEN/NOTIFY</h2>
 <p><code>NWNX_PostgresNWN_Listen(sChannel)</code> listens on the sync connection. Once a frame, and only while a channel is listened to, the plugin reads what that connection received without waiting, and signals each notification. Channels are listened to again after a reconnect; notifications sent while it was down are lost, as Postgres keeps none.</p>
-<h2><a class="anchor" id="autotoc_md558"></a>
+<h2><a class="anchor" id="autotoc_md559"></a>
 Rows</h2>
 <p><code>NWNX_PostgresNWN_CallRows("kit_claim", jArgs)</code> runs <code>SELECT * FROM api.kit_claim(jArgs)</code> and returns every row as a json array of objects, column name to value. Columns keep their type: <code>bool</code> is a json boolean (not <code>t</code>/<code>f</code>), integers, floats and <code>numeric</code> are numbers, <code>json</code>/<code>jsonb</code> are json, <code>bytea</code> is an object (below), NULL is null, and anything else is its text.</p>
 <p>The row count is how a function reports what it changed. A once-only payout:</p>
@@ -187,13 +187,13 @@ Rows</h2>
 <div class="line">    <span class="keyword">ON</span> CONFLICT DO NOTHING RETURNING pc</div>
 <div class="line">$$;</div>
 </div><!-- fragment --><p><code>JsonGetLength(NWNX_PostgresNWN_CallRows("kit_claim", jArgs))</code> is 1 when the row was inserted and 0 when it was there already. <code>CallRowsAsync</code> does the same on the async connection.</p>
-<h2><a class="anchor" id="autotoc_md559"></a>
+<h2><a class="anchor" id="autotoc_md560"></a>
 Objects</h2>
 <p>Objects travel as <code>bytea</code>, in the binary format NWNX_SQL stores (the object's GFF with its local variables and effects), so blobs copied from NWNX_SQL tables load as they are. Every call takes <code>jObjects</code>, a json array of <code>ObjectToString()</code> values; with it the function gets a second argument of type <code>bytea[]</code> holding them, in order, sent in Postgres's binary format (no escaping):</p>
 <div class="fragment"><div class="line"><span class="keyword">CREATE</span> <span class="keyword">FUNCTION</span> api.bank_deposit(args jsonb, objects bytea[]) <span class="keyword">RETURNS</span> jsonb ...</div>
 </div><!-- fragment --><p>A <code>bytea</code> column in a <code>CallRows</code> result holds an index instead: <code>NWNX_PostgresNWN_GetObject(n, lLoc, oOwner)</code> creates that object, an item in <code>oOwner</code> (or at <code>lLoc</code> if the owner can't take it), anything else at <code>lLoc</code>. The cells stay until the next <code>CallRows</code>; during an async rows result they are that result's. Creatures, items, placeables, waypoints, stores, doors and triggers can be sent; anything else fails with <code>bad argument</code> and nothing is sent.</p>
 <p><code>NWNX_PostgresNWN_StoreObject(oItem, "store_fn", jKey)</code> and <code>NWNX_PostgresNWN_LoadObject("load_fn", jKey, lLoc, oOwner)</code> do the same through <code>ObjectToJson</code> as <code>jsonb</code>, for tables that want to read the object's fields. An object whose UUID is in use already gets a new one when loaded, and a stackable item loaded into an owner can merge into a stack there.</p>
-<h2><a class="anchor" id="autotoc_md560"></a>
+<h2><a class="anchor" id="autotoc_md561"></a>
 Events</h2>
 <p>Signalled on the module through NWNX_Events, once per change of state. The first connection counts as one (<code>CONNECTION_RESTORED</code>). A change before the module has loaded is held, and the latest one is signalled once it has.</p>
 <table class="markdownTable">
@@ -209,7 +209,7 @@ Events</h2>
 <td class="markdownTableBodyNone"><code>NWNX_ON_POSTGRESNWN_ASYNC_RESULT</code>   </td><td class="markdownTableBodyNone"><code>ID</code>, <code>FUNCTION</code>, <code>ERROR</code> (empty on success)   </td></tr>
 </table>
 <p>Notifications and async results that arrive before the module has loaded are all kept, in order, and delivered once it has.</p>
-<h2><a class="anchor" id="autotoc_md561"></a>
+<h2><a class="anchor" id="autotoc_md562"></a>
 Tests</h2>
 <p><code>Tests/run.sh</code> runs the standalone harness against a throwaway <code>postgres:17</code> (the fork's CI runs its <code>ci</code> part with a Postgres service). <code>Tests/game/</code> holds tests for an in-game test runner with <code>Tests/docker-compose.pg.yml</code> added to its compose files. </p>
 </div><table class="memberdecls">
@@ -818,7 +818,7 @@ object" or "no place for it". </dd></dl>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 23 2026 05:23:57 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 24 2026 04:43:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

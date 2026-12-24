@@ -156,6 +156,7 @@ var group__events =
     [ "NWNX_ON_CLIENT_DISCONNECT_AFTER", "group__events.html#ga141c0e75d6dd0bf522c2bb53a43ee076", null ],
     [ "NWNX_ON_CLIENT_CONNECT_BEFORE", "group__events.html#gadaf677aec84afcba15343e607454b762", null ],
     [ "NWNX_ON_CLIENT_CONNECT_AFTER", "group__events.html#ga362c69f3ba21d203e5489553fd8b561b", null ],
+    [ "NWNX_ON_CHARACTER_LIST_BEFORE", "group__events.html#ga652bd426f68ef35d0af9403d8a0c880b", null ],
     [ "NWNX_ON_COMBAT_ENTER_BEFORE", "group__events.html#ga7f58a3e884b71f3769578c0ae446dd2c", null ],
     [ "NWNX_ON_COMBAT_ENTER_AFTER", "group__events.html#ga2f1b64929515fc3aeea810bd5ca06c52", null ],
     [ "NWNX_ON_COMBAT_EXIT_BEFORE", "group__events.html#gabf678de2452383a3d6bcfbf01ccc2d95", null ],
