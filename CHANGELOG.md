@@ -32,6 +32,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FIX_SANCTUARY_TURNED_HOSTILE` so sanctuary hides its target from creatures that saw it before turning hostile.
 - Tweaks: added `NWNX_TWEAKS_DRIVE_START_MAX_DISTANCE` so a WASD move ignores a client start position further than this from the server's, such as a stale one from the previous area that drops the character into a transition.
 - Tweaks: added `NWNX_TWEAKS_FIX_SKILL_CHECK_DISPLAY` to show skill checks with a DC over 127 with the real DC in the combat log.
+- Events: added event `NWNX_ON_CHARACTER_LIST_BEFORE` which lets a script order and hide the characters in a player's character list.
 - Events: Added events `NWNX_ON_ABILITY_CHANGE_{BEFORE|AFTER}` which fire when an ability of a player changes.
 - Events: Added `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE` messagebus message as a wrapper for the `InitOnFirstSubscribe` function. Broadcasts `NWNX_EVENT_INIT_ON_FIRST_SUBSCRIBE_CALLBACK` message when a registered event gets subscribed to.
 - Tweaks: Added `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE` to enable character list sorting by last played date
@@ -119,6 +120,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- Tweaks: `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE` no longer mixes up the order past 32 characters or lists files with the same character name twice. `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE_NUM_CHARS` is at most 29791.
 - SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until `ROLLBACK` (succeeds) or `COMMIT` (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.
 - Events: client message reads stop at the end of the message; the `NWNX_ON_CLIENT_SET_DEVICE_PROPERTY_*` events report the property name lowercased, as the game stores it, and don't fire for a message without a whole property name.
 - SQL: the Postgres target no longer crashes on an unset `NWNX_SQL_USERNAME` or `NWNX_SQL_PASSWORD`, takes passwords with spaces or quotes, and has a connect timeout (`NWNX_SQL_CONNECT_TIMEOUT`, default 2 s) and TCP keepalives. It also reads `NWNX_SQL_CONNINFO`, a libpq connection string.

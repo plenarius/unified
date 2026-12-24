@@ -605,6 +605,28 @@ _______________________________________
     You can optionally pass a reason for this in the event result.
 
 _______________________________________
+    ## Character List Event
+    - NWNX_ON_CHARACTER_LIST_BEFORE
+
+    `OBJECT_SELF` = The module
+
+    Event Data Tag        | Type   | Notes
+    ----------------------|--------|-------
+    PLAYER_NAME           | string | Player name of the client
+    CDKEY                 | string | Public cdkey of the client
+    CHARACTERS            | string | Json array of the characters in the player's servervault folder, last saved first: `[{"file": "bicname", "modified": unixtime}, ...]`
+
+    Fires just before a player (not a DM) is sent their servervault characters, after NWNX_ON_CLIENT_CONNECT_BEFORE.
+    Set the event result to a json object to change what their character list shows:
+    - `"order"`: array of .bic names (without the extension), first one on top. Characters it leaves out follow, last saved first.
+      Without it the client sorts by name, as usual.
+    - `"hidden"`: array of .bic names that aren't listed.
+
+    @note An empty or invalid result leaves the list as it is.
+    @note A hidden character's file can still be loaded by a modified client: refuse it in OnClientEnter too if that matters.
+    @note Can't be skipped, and has no effect with `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE`.
+
+_______________________________________
     ## CombatEnter/Exit Events
     - NWNX_ON_COMBAT_ENTER_BEFORE
     - NWNX_ON_COMBAT_ENTER_AFTER
@@ -2028,6 +2050,7 @@ const string NWNX_ON_CLIENT_DISCONNECT_BEFORE = "NWNX_ON_CLIENT_DISCONNECT_BEFOR
 const string NWNX_ON_CLIENT_DISCONNECT_AFTER = "NWNX_ON_CLIENT_DISCONNECT_AFTER";
 const string NWNX_ON_CLIENT_CONNECT_BEFORE = "NWNX_ON_CLIENT_CONNECT_BEFORE";
 const string NWNX_ON_CLIENT_CONNECT_AFTER = "NWNX_ON_CLIENT_CONNECT_AFTER";
+const string NWNX_ON_CHARACTER_LIST_BEFORE = "NWNX_ON_CHARACTER_LIST_BEFORE";
 const string NWNX_ON_COMBAT_ENTER_BEFORE = "NWNX_ON_COMBAT_ENTER_BEFORE";
 const string NWNX_ON_COMBAT_ENTER_AFTER = "NWNX_ON_COMBAT_ENTER_AFTER";
 const string NWNX_ON_COMBAT_EXIT_BEFORE = "NWNX_ON_COMBAT_EXIT_BEFORE";

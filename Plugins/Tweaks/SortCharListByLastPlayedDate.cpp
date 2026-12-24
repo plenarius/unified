@@ -40,7 +40,7 @@ void SortCharListByLastPlayedDate()
     if (!Config::Get<bool>("CHARLIST_SORT_BY_LAST_PLAYED_DATE", false))
         return;
 
-    const int MAX_SORT_VALUE = 2097152; // 2^7 * 2^7 * 2^7 = 2^21 = 2097152, see below in SetCharacterListIndex
+    const int MAX_SORT_VALUE = 29791; // 31 * 31 * 31, see below in SetCharacterListIndex
 
     s_NumCharactersToSort = Config::Get<int>("CHARLIST_SORT_BY_LAST_PLAYED_DATE_NUM_CHARS", static_cast<int>(MAX_SORT_VALUE));
 
@@ -60,12 +60,10 @@ void SortCharListByLastPlayedDate()
 
 static void SetCharacterListIndex(CharacterInfoWithFiletime* pCharInfo, int nIndex)
 {
-    // Set lowest bit of each rgb component to 1, reducing the range of available indices from 2^24 to 2^21
-    // while avoiding null bytes and preserving uniqueness + order
-    nIndex = nIndex << 1;
-    int b = (nIndex & 0xFF) | 1;
-    int g = ((nIndex >> 7) & 0xFF) | 1;
-    int r = ((nIndex >> 14) & 0xFF) | 1;
+    // Each rgb component is 0xE0-0xFE: no null bytes, and no letters, which the client's strcasecmp() would fold
+    int b = 0xE0 + nIndex % 31;
+    int g = 0xE0 + nIndex / 31 % 31;
+    int r = 0xE0 + nIndex / (31 * 31);
 
     auto& pStrList = pCharInfo->sLocFirstName.m_pExoLocStringInternal->m_lstString;
     for (auto *pNode = pStrList.GetHeadPos(); pNode; pNode = pNode->pNext)
@@ -73,6 +71,17 @@ static void SetCharacterListIndex(CharacterInfoWithFiletime* pCharInfo, int nInd
         if (EXOLOCSTRING* sCharName = pStrList.GetAtPos(pNode))
             sCharName->sString = CExoString::F("<c%c%c%c></c>", r, g, b) + sCharName->sString;
     }
+}
+
+// As the game does: of several files with the same character name, only the first one found is listed
+static void AddCharacter(std::vector<CharacterInfoWithFiletime>* pChars, CharacterInfoWithFiletime& charInfo)
+{
+    for (auto& other : *pChars)
+    {
+        if (other == charInfo)
+            return;
+    }
+    pChars->push_back(charInfo);
 }
 
 static std::time_t GetBICFileTime(const CExoString& sVaultPath, const CResRef& sBicResRef)
@@ -173,7 +182,7 @@ static BOOL SendServerToPlayerCharListHook(CNWSMessage* pMessage, CNWSPlayer* pP
                             }
                         }
 
-                        lstChars.push_back(charInfo);
+                        AddCharacter(&lstChars, charInfo);
                     }
                     else
                     {
@@ -237,7 +246,7 @@ static BOOL SendServerToPlayerCharListHook(CNWSMessage* pMessage, CNWSPlayer* pP
                                 }
                             }
 
-                            lstChars.push_back(charInfo);
+                            AddCharacter(&lstChars, charInfo);
                         }
                         else
                         {
