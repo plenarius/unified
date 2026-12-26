@@ -22,6 +22,7 @@ add_plugin(Tweaks
     "FixInventoryPanelOwnerCrash.cpp"
     "FixItemPropertyRemovedStaleEffects.cpp"
     "OpenBagsWhileSitting.cpp"
+    "SendHeldItemTextures.cpp"
     "SendSmallPlaceableMoves.cpp"
     "TauntNotFlatFooted.cpp"
     "WhirlwindFullRound.cpp"
