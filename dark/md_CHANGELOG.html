@@ -114,6 +114,7 @@ Added</h2>
 <li>Profiler: added <code>NWNX_PROFILER_ENABLE_MEMORY</code> (default on), the server's resident memory, peak, heap in use and thread count as <code>Memory</code> every <code>NWNX_PROFILER_MEMORY_INTERVAL</code> seconds.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_WHIRLWIND_FULL_ROUND</code> so Whirlwind Attack gives every enemy in reach the attacker's full round of attacks instead of one, none of them sneak or death attacks.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_TAUNT_NOT_FLAT_FOOTED</code> so a creature playing its taunt animation is not flat-footed for it.</li>
+<li>Tweaks: added <code>NWNX_TWEAKS_SEND_HELD_ITEM_TEXTURES</code> (default on) so an item with <code>ReplaceObjectTexture()</code> shows its new texture in the hand too, not only on the ground.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_SEND_SMALL_PLACEABLE_MOVES</code> so a placeable moved less than 0.1 m shows at its new position instead of waiting for further moves.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_DROP_GIVEN_ITEM_WHEN_INVENTORY_FULL</code> (default on) so an item a script gives to a creature with a full inventory lands at its feet, and a new one for a full bag or placeable lands beside whoever holds it.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING</code> so a player sitting on a seat can open and close their bags without standing up.</li>
@@ -1830,7 +1831,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 24 2026 05:38:17 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sat Dec 26 2026 08:17:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
