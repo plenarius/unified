@@ -1088,6 +1088,24 @@ void NWNX_Creature_ModifyNumberBonusSpells(object oCreature, int nMultiClass, in
 /// @note Persistence is enabled after a server reset by the first use of this function. Recommended to trigger on a dummy target OnModuleLoad to enable persistence.
 void NWNX_Creature_SetItemVisibleWhileCasting(object oCreature, int nInventorySlot, int bPersist = FALSE);
 
+/// @brief Make a skill a class skill of one class for one creature, whatever the class's skill table (cls_skill_*.2da) says.
+/// @note Only the server's level-up check uses it. The client offers the skills of its own table: give a player's client a
+/// table that has the skill with NWNX_Player_SetResManOverride() and NWNX_Player_ReloadResources(), or it won't be offered.
+/// The server's character validation at login (ELC) doesn't know it and refuses the ranks.
+/// @note Not saved with the creature.
+/// @param oCreature The creature.
+/// @param nClass The class, a row of classes.2da.
+/// @param nSkill The skill, a row of skills.2da.
+/// @param bEnable TRUE to add the skill, FALSE to take it back.
+void NWNX_Creature_SetExtraClassSkill(object oCreature, int nClass, int nSkill, int bEnable = TRUE);
+
+/// @brief Whether NWNX_Creature_SetExtraClassSkill() gave a creature this class skill.
+/// @param oCreature The creature.
+/// @param nClass The class, a row of classes.2da.
+/// @param nSkill The skill, a row of skills.2da.
+/// @return TRUE if it did.
+int NWNX_Creature_GetExtraClassSkill(object oCreature, int nClass, int nSkill);
+
 /// @}
 
 void NWNX_Creature_AddFeat(object creature, int feat)
@@ -2367,4 +2385,22 @@ void NWNX_Creature_SetItemVisibleWhileCasting(object oCreature, int nInventorySl
     NWNXPushInt(nInventorySlot);
     NWNXPushObject(oCreature);
     NWNXCall(NWNX_Creature, "SetItemVisibleWhileCasting");
+}
+
+void NWNX_Creature_SetExtraClassSkill(object oCreature, int nClass, int nSkill, int bEnable = TRUE)
+{
+    NWNXPushInt(bEnable);
+    NWNXPushInt(nSkill);
+    NWNXPushInt(nClass);
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_Creature, "SetExtraClassSkill");
+}
+
+int NWNX_Creature_GetExtraClassSkill(object oCreature, int nClass, int nSkill)
+{
+    NWNXPushInt(nSkill);
+    NWNXPushInt(nClass);
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_Creature, "GetExtraClassSkill");
+    return NWNXPopInt();
 }
