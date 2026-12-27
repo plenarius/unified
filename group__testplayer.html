@@ -159,6 +159,9 @@ Functions</h2></td></tr>
 <tr class="memitem:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81">NWNX_TestPlayer_SetSaveable</a> (object oCreature, int bSaveable=TRUE)</td></tr>
 <tr class="memdesc:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set whether a fake player's character is saved, by ExportSingleCharacter() or an autosave. Off by default.  <a href="group__testplayer.html#ga5e93a1c0b9614fd6ec62c5efc3adaa81">More...</a><br /></td></tr>
 <tr class="separator:ga5e93a1c0b9614fd6ec62c5efc3adaa81"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga4090e5e38b0dd4613b07e5700cb82421"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__testplayer.html#ga4090e5e38b0dd4613b07e5700cb82421">NWNX_TestPlayer_LevelUp</a> (object oCreature, int nClass, int nSkill=-1, int nRanks=0)</td></tr>
+<tr class="memdesc:ga4090e5e38b0dd4613b07e5700cb82421"><td class="mdescLeft">&#160;</td><td class="mdescRight">Level up a fake player as a client's level-up message does, through the server's own check of the choices.  <a href="group__testplayer.html#ga4090e5e38b0dd4613b07e5700cb82421">More...</a><br /></td></tr>
+<tr class="separator:ga4090e5e38b0dd4613b07e5700cb82421"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga2ea4052955de9f95ed81e6d3016ea273"></a>
@@ -204,7 +207,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The fake player's id, or 0 on failure. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00072">72</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00081">81</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -233,7 +236,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00081">81</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00090">90</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -262,7 +265,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature is controlled by a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00088">88</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00097">97</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -291,7 +294,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The fake player's id, or 0 if oCreature has none. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00095">95</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00104">104</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -313,7 +316,7 @@ Functions</h2></td></tr>
 <p>Get the number of fake players. </p>
 <dl class="section return"><dt>Returns</dt><dd>How many fake players there are. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00102">102</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00111">111</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -361,7 +364,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The number of messages, or 0 if oCreature has no fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00108">108</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00117">117</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -390,7 +393,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00117">117</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00126">126</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -431,7 +434,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00124">124</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00133">133</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -461,7 +464,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00132">132</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00141">141</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -504,7 +507,62 @@ A creature made from a blueprint gets an empty level-up record for each level it
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if oCreature had a fake player. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00139">139</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00148">148</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga4090e5e38b0dd4613b07e5700cb82421"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga4090e5e38b0dd4613b07e5700cb82421">&#9670;&nbsp;</a></span>NWNX_TestPlayer_LevelUp()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int NWNX_TestPlayer_LevelUp </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oCreature</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nClass</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nSkill</em> = <code>-1</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nRanks</em> = <code>0</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Level up a fake player as a client's level-up message does, through the server's own check of the choices. </p>
+<dl class="section remark"><dt>Remarks</dt><dd>It needs the XP for the level. One hit point is taken, no feats or spells, and the domains and school it has. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The fake player's creature. </td></tr>
+    <tr><td class="paramname">nClass</td><td>The class to take the level in. </td></tr>
+    <tr><td class="paramname">nSkill</td><td>A skill to raise, or -1 for none. </td></tr>
+    <tr><td class="paramname">nRanks</td><td>The ranks to add to it. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 if the level was taken, the string reference of the reason if it was refused, or -1 if oCreature has no fake player. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__testplayer_8nss_source.html#l00156">156</a> of file <a class="el" href="nwnx__testplayer_8nss_source.html">nwnx_testplayer.nss</a>.</p>
 
 </div>
 </div>
@@ -514,7 +572,7 @@ A creature made from a blueprint gets an empty level-up record for each level it
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Sat Dec 26 2026 08:17:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sun Dec 27 2026 20:43:02 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

@@ -159,6 +159,8 @@ var nwnx__creature_8nss =
     [ "NWNX_Creature_GetNumberOfBonusSpells", "group__creature.html#gacf570fa6ad676a9e5d3fff575cf2e1ee", null ],
     [ "NWNX_Creature_ModifyNumberBonusSpells", "group__creature.html#ga49f2158783a573a0fdedcd343c0d6a35", null ],
     [ "NWNX_Creature_SetItemVisibleWhileCasting", "group__creature.html#ga689876f596b41790ef10f295f5a909d9", null ],
+    [ "NWNX_Creature_SetExtraClassSkill", "group__creature.html#ga3a18766f0b027f58f8bd394c00925f4f", null ],
+    [ "NWNX_Creature_GetExtraClassSkill", "group__creature.html#gaeb863e06083c454737f3d62be1edc815", null ],
     [ "NWNX_Creature", "group__creature.html#ga2c0c8b7254d6efd2d25b700d06eda583", null ],
     [ "NWNX_CREATURE_MOVEMENT_RATE_PC", "group__creature.html#gafb79cfbb94206b01c958ff3c32f28cdb", null ],
     [ "NWNX_CREATURE_MOVEMENT_RATE_IMMOBILE", "group__creature.html#ga150b50e7ba879fbbce35dda891ec0d22", null ],

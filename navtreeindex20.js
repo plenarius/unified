@@ -1,5 +1,11 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__skillranks_8nss.html":[4,0,3,41,0,0],
+"nwnx__skillranks_8nss_source.html":[4,0,3,41,0,0],
+"nwnx__sql_8nss.html":[4,0,3,42,0,0],
+"nwnx__sql_8nss_source.html":[4,0,3,42,0,0],
+"nwnx__store_8nss.html":[4,0,3,43,0,0],
+"nwnx__store_8nss_source.html":[4,0,3,43,0,0],
 "nwnx__testplayer_8nss.html":[4,0,3,45,0,0],
 "nwnx__testplayer_8nss_source.html":[4,0,3,45,0,0],
 "nwnx__tests_8nss.html":[4,0,1,0,2],
@@ -243,11 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__Object__LocalVariable.html#a71602dfd910b91f55beda204d293e7c4":[0,31,2,1],
 "structNWNX__Object__LocalVariable.html#a8d610962730ec74152b0fca0a45fce6d":[0,31,2,0],
 "structNWNX__Player__JournalEntry.html":[0,33,4],
-"structNWNX__Player__JournalEntry.html#a013d4f2d38fa2201621825acdfcda245":[0,33,4,8],
-"structNWNX__Player__JournalEntry.html#a02daf84bfbeeb961c42def1f59a36b58":[0,33,4,3],
-"structNWNX__Player__JournalEntry.html#a114c9b9849ada8ba43412eaedc247cb4":[0,33,4,6],
-"structNWNX__Player__JournalEntry.html#a1545953fdad34ab60630f79427014689":[0,33,4,0],
-"structNWNX__Player__JournalEntry.html#a21245184bdc23b4469d0174628d55aef":[0,33,4,1],
-"structNWNX__Player__JournalEntry.html#a2dfe9a66ca7502de58ff6249a7d679d5":[0,33,4,9],
-"structNWNX__Player__JournalEntry.html#a726f979fe2fb1b4421837e7b03ca50e2":[0,33,4,2]
+"structNWNX__Player__JournalEntry.html#a013d4f2d38fa2201621825acdfcda245":[0,33,4,8]
 };
