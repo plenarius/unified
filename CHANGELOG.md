@@ -97,6 +97,8 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Encounter: Set{Min|Max}NumSpawned()
 - Log: Debug(), Info(), Notice(), Warning(), Error(), Write(), IsEnabled(), Bind(), Unbind(), GetBindings(), SetLogger(), SetGlobal(), Rotate()
 - Creature: SetItemVisibleWhileCasting()
+- Creature: SetExtraClassSkill(), GetExtraClassSkill()
+- TestPlayer: LevelUp()
 - SQL: GetTransactionLost()
 
 ### Changed

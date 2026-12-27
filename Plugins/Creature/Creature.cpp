@@ -3811,3 +3811,71 @@ NWNX_EXPORT ArgumentStack SetItemVisibleWhileCasting(ArgumentStack&& args)
 
     return {};
 }
+
+static std::string ExtraClassSkillKey(int32_t nClass, int32_t nSkill)
+{
+    return "XCS_" + std::to_string(nClass) + "_" + std::to_string(nSkill);
+}
+
+NWNX_EXPORT ArgumentStack SetExtraClassSkill(ArgumentStack&& args)
+{
+    // Set only while ValidateLevelUp() runs: who levels up, and in which class.
+    static CNWSCreature *s_pLevelingCreature = nullptr;
+    static uint8_t s_nLevelingClass = 0;
+
+    static auto IsExtraClassSkill = [](CNWClass *pClass, uint16_t nSkill) -> bool
+    {
+        return s_pLevelingCreature && pClass == &Globals::Rules()->m_lstClasses[s_nLevelingClass] &&
+               s_pLevelingCreature->nwnxGet<int32_t>(ExtraClassSkillKey(s_nLevelingClass, nSkill)).value_or(0);
+    };
+
+    static Hooks::Hook s_ValidateLevelUpHook = Hooks::HookFunction(&CNWSCreatureStats::ValidateLevelUp,
+        +[](CNWSCreatureStats *pThis, CNWLevelStats *pLevelStats, uint8_t nDomain1, uint8_t nDomain2, uint8_t nSchool) -> uint32_t
+        {
+            s_pLevelingCreature = pThis->m_pBaseCreature;
+            s_nLevelingClass = pLevelStats->m_nClass;
+            const auto retVal = s_ValidateLevelUpHook->CallOriginal<uint32_t>(pThis, pLevelStats, nDomain1, nDomain2, nSchool);
+            s_pLevelingCreature = nullptr;
+            return retVal;
+        }, Hooks::Order::Early);
+
+    static Hooks::Hook s_IsSkillUseableHook = Hooks::HookFunction(&CNWClass::IsSkillUseable,
+        +[](CNWClass *pThis, uint16_t nSkill) -> BOOL
+        {
+            return IsExtraClassSkill(pThis, nSkill) || s_IsSkillUseableHook->CallOriginal<BOOL>(pThis, nSkill);
+        }, Hooks::Order::Late);
+
+    static Hooks::Hook s_IsSkillClassSkillHook = Hooks::HookFunction(&CNWClass::IsSkillClassSkill,
+        +[](CNWClass *pThis, uint16_t nSkill) -> BOOL
+        {
+            return IsExtraClassSkill(pThis, nSkill) || s_IsSkillClassSkillHook->CallOriginal<BOOL>(pThis, nSkill);
+        }, Hooks::Order::Late);
+
+    if (auto *pCreature = Utils::PopCreature(args))
+    {
+        const auto cls = args.extract<int32_t>();
+          ASSERT_OR_THROW(cls >= 0 && cls < Globals::Rules()->m_nNumClasses);
+        const auto skill = args.extract<int32_t>();
+          ASSERT_OR_THROW(skill >= 0 && skill < Globals::Rules()->m_nNumSkills);
+        const bool enable = !!args.extract<int32_t>();
+
+        if (enable)
+            pCreature->nwnxSet(ExtraClassSkillKey(cls, skill), 1);
+        else
+            pCreature->nwnxRemove(ExtraClassSkillKey(cls, skill));
+    }
+
+    return {};
+}
+
+NWNX_EXPORT ArgumentStack GetExtraClassSkill(ArgumentStack&& args)
+{
+    if (auto *pCreature = Utils::PopCreature(args))
+    {
+        const auto cls = args.extract<int32_t>();
+        const auto skill = args.extract<int32_t>();
+        return pCreature->nwnxGet<int32_t>(ExtraClassSkillKey(cls, skill)).value_or(0);
+    }
+
+    return 0;
+}
