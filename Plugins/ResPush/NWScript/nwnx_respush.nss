@@ -28,6 +28,14 @@ string NWNX_ResPush_GetLastReply(object oPC);
 /// player left), or "" while it is queued or on its way. Only the player's last 32 answers are kept.
 string NWNX_ResPush_GetReply(object oPC, int nRequest);
 
+/// @brief Run oPC's client on 2das of its own: the server's, with some cells changed. Only their client's rules and
+/// spellbook change, nothing on the server and nobody else's, until they leave or this is called again.
+/// @param oPC The player.
+/// @param sCells {"spells": [[156, "Paladin", "2"], ...], ...}: per 2da the row, column and new value; "{}" for the plain
+/// ones again. The same cells again do nothing.
+/// @return TRUE when the client has them or is getting them.
+int NWNX_ResPush_PatchRules(object oPC, string sCells);
+
 /// @}
 
 int NWNX_ResPush_PushFile(object oPC, string sResRef, int nResType, string sPath)
@@ -73,5 +81,13 @@ int NWNX_ResPush_PushStored(object oPC, string sResRef, int nResType, string sSh
     NWNXPushString(sResRef);
     NWNXPushObject(oPC);
     NWNXCall(NWNX_ResPush, "PushStored");
+    return NWNXPopInt();
+}
+
+int NWNX_ResPush_PatchRules(object oPC, string sCells)
+{
+    NWNXPushString(sCells);
+    NWNXPushObject(oPC);
+    NWNXCall(NWNX_ResPush, "PatchRules");
     return NWNXPopInt();
 }

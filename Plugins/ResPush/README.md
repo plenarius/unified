@@ -28,3 +28,10 @@ once; `NWNX_ResPush_GetReply()` gives the answer when it comes.
 Only each player's last 32 answers are kept, and none once they leave.
 
 A window that is already open doesn't redraw a file that arrives later; open it after the answer.
+
+## Rules of one player's own
+
+`NWNX_ResPush_PatchRules()` runs one player's client on 2das with some cells changed, so its spellbook can list a spell
+at another level than everyone else's. The changed 2da goes over as `rp_<2da>`; an override (minor 1) points the client at
+it while it loads its rules again (minor 4) and is then taken off. The client loads its plain rules again whenever it joins,
+so set the cells again at each login.

@@ -1,2 +1,3 @@
 add_plugin(Layonara
-    "Layonara.cpp")
+    "Layonara.cpp"
+    "ClassSpells.cpp")
