@@ -1,5 +1,12 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__rename_8nss_source.html":[4,0,3,35,0,0],
+"nwnx__respush_8nss.html":[4,0,3,37,0,0],
+"nwnx__respush_8nss_source.html":[4,0,3,37,0,0],
+"nwnx__reveal_8nss.html":[4,0,3,38,0,0],
+"nwnx__reveal_8nss_source.html":[4,0,3,38,0,0],
+"nwnx__ruby_8nss.html":[4,0,3,39,0,0],
+"nwnx__ruby_8nss_source.html":[4,0,3,39,0,0],
 "nwnx__skillranks_8nss.html":[4,0,3,41,0,0],
 "nwnx__skillranks_8nss_source.html":[4,0,3,41,0,0],
 "nwnx__sql_8nss.html":[4,0,3,42,0,0],
@@ -242,12 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__IPUnpacked.html#adec6dfc16333f7643f4b2b3a948a461d":[0,25,2,8],
 "structNWNX__IPUnpacked.html#ae35c18ac2c0b8af028ee28e2f424b486":[0,25,2,7],
 "structNWNX__ItemAppearance__Weapon.html":[0,24,2],
-"structNWNX__ItemAppearance__Weapon.html#a374d865f9122cd776486b75b32afe6a6":[0,24,2,0],
-"structNWNX__ItemAppearance__Weapon.html#a604d3d40a69f6a27ed5c884c9e67d5d6":[0,24,2,2],
-"structNWNX__ItemAppearance__Weapon.html#ac17760e155f410b7ccfff4950f5435ef":[0,24,2,1],
-"structNWNX__Object__LocalVariable.html":[0,31,2],
-"structNWNX__Object__LocalVariable.html#a71602dfd910b91f55beda204d293e7c4":[0,31,2,1],
-"structNWNX__Object__LocalVariable.html#a8d610962730ec74152b0fca0a45fce6d":[0,31,2,0],
-"structNWNX__Player__JournalEntry.html":[0,33,4],
-"structNWNX__Player__JournalEntry.html#a013d4f2d38fa2201621825acdfcda245":[0,33,4,8]
+"structNWNX__ItemAppearance__Weapon.html#a374d865f9122cd776486b75b32afe6a6":[0,24,2,0]
 };

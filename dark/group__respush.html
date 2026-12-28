@@ -125,7 +125,10 @@ Answers</h2>
 <td class="markdownTableBodyCenter">-1   </td><td class="markdownTableBodyNone">No answer in time, or the player left.   </td></tr>
 </table>
 <p>Only each player's last 32 answers are kept, and none once they leave.</p>
-<p>A window that is already open doesn't redraw a file that arrives later; open it after the answer. </p>
+<p>A window that is already open doesn't redraw a file that arrives later; open it after the answer.</p>
+<h2><a class="anchor" id="autotoc_md703"></a>
+Rules of one player's own</h2>
+<p><code><a class="el" href="group__respush.html#gaa2401417b62204a6be3c9cf4fba63830" title="Run oPC&#39;s client on 2das of its own: the server&#39;s, with some cells changed. Only their client&#39;s rules...">NWNX_ResPush_PatchRules()</a></code> runs one player's client on 2das with some cells changed, so its spellbook can list a spell at another level than everyone else's. The changed 2da goes over as <code>rp_&lt;2da&gt;</code>; an override (minor 1) points the client at it while it loads its rules again (minor 4) and is then taken off. The client loads its plain rules again whenever it joins, so set the cells again at each login. </p>
 </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
@@ -147,6 +150,9 @@ Functions</h2></td></tr>
 <tr class="separator:ga91b64040d508f550e12007fec3718d12"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga76dadae4d6126d172ac4ccc4c2dbba4e"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__respush.html#ga76dadae4d6126d172ac4ccc4c2dbba4e">NWNX_ResPush_GetReply</a> (object oPC, int nRequest)</td></tr>
 <tr class="separator:ga76dadae4d6126d172ac4ccc4c2dbba4e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gaa2401417b62204a6be3c9cf4fba63830"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__respush.html#gaa2401417b62204a6be3c9cf4fba63830">NWNX_ResPush_PatchRules</a> (object oPC, string sCells)</td></tr>
+<tr class="memdesc:gaa2401417b62204a6be3c9cf4fba63830"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run oPC's client on 2das of its own: the server's, with some cells changed. Only their client's rules and spellbook change, nothing on the server and nobody else's, until they leave or this is called again.  <a href="group__respush.html#gaa2401417b62204a6be3c9cf4fba63830">More...</a><br /></td></tr>
+<tr class="separator:gaa2401417b62204a6be3c9cf4fba63830"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga6e6fb3a53b54b525c9a529f1b460e58c"></a>
@@ -190,7 +196,7 @@ Functions</h2></td></tr>
 <p>Send the server file sPath to oPC's client as sResRef of type nResType. </p>
 <dl class="section return"><dt>Returns</dt><dd>The request id, or 0 on failure. NWNX_ResPush_GetLastReply has the client's answer. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00033">33</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00041">41</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
 </div>
 </div>
@@ -229,7 +235,7 @@ Functions</h2></td></tr>
 <p>Remove a pushed file from oPC's client. </p>
 <dl class="section return"><dt>Returns</dt><dd>The request id, or 0. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00043">43</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00051">51</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
 </div>
 </div>
@@ -280,7 +286,7 @@ Functions</h2></td></tr>
 <p>Push by NWSync sha1 (40 hex digits): the client uses its stored copy if it has one; otherwise the file at sPath, which it keeps in its NWSync store for later sessions. sPath "" sends no bytes: a client without the file then answers 3. Answers: 0 written, 2 the bytes don't match the sha1, 3 not stored and no bytes sent. </p>
 <dl class="section return"><dt>Returns</dt><dd>The request id, or 0. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00068">68</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00076">76</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
 </div>
 </div>
@@ -301,7 +307,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>The client's last answer: "request:status,..." (status 0 = written), or "". </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00053">53</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00061">61</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
 </div>
 </div>
@@ -332,7 +338,47 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>The client's answer to push nRequest: "status,..." (0 = written, -1 = no answer in time or the player left), or "" while it is queued or on its way. Only the player's last 32 answers are kept. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00060">60</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00068">68</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
+
+</div>
+</div>
+<a id="gaa2401417b62204a6be3c9cf4fba63830"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaa2401417b62204a6be3c9cf4fba63830">&#9670;&nbsp;</a></span>NWNX_ResPush_PatchRules()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int NWNX_ResPush_PatchRules </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oPC</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">string&#160;</td>
+          <td class="paramname"><em>sCells</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Run oPC's client on 2das of its own: the server's, with some cells changed. Only their client's rules and spellbook change, nothing on the server and nobody else's, until they leave or this is called again. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oPC</td><td>The player. </td></tr>
+    <tr><td class="paramname">sCells</td><td>{"spells": [[156, "Paladin", "2"], ...], ...}: per 2da the row, column and new value; "{}" for the plain ones again. The same cells again do nothing. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>TRUE when the client has them or is getting them. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__respush_8nss_source.html#l00087">87</a> of file <a class="el" href="nwnx__respush_8nss_source.html">nwnx_respush.nss</a>.</p>
 
 </div>
 </div>
@@ -342,7 +388,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Dec 28 2026 09:03:20 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Dec 28 2026 10:10:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

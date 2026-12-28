@@ -1,5 +1,12 @@
 var NAVTREEINDEX21 =
 {
+"structNWNX__ItemAppearance__Weapon.html#a604d3d40a69f6a27ed5c884c9e67d5d6":[0,24,2,2],
+"structNWNX__ItemAppearance__Weapon.html#ac17760e155f410b7ccfff4950f5435ef":[0,24,2,1],
+"structNWNX__Object__LocalVariable.html":[0,31,2],
+"structNWNX__Object__LocalVariable.html#a71602dfd910b91f55beda204d293e7c4":[0,31,2,1],
+"structNWNX__Object__LocalVariable.html#a8d610962730ec74152b0fca0a45fce6d":[0,31,2,0],
+"structNWNX__Player__JournalEntry.html":[0,33,4],
+"structNWNX__Player__JournalEntry.html#a013d4f2d38fa2201621825acdfcda245":[0,33,4,8],
 "structNWNX__Player__JournalEntry.html#a02daf84bfbeeb961c42def1f59a36b58":[0,33,4,3],
 "structNWNX__Player__JournalEntry.html#a114c9b9849ada8ba43412eaedc247cb4":[0,33,4,6],
 "structNWNX__Player__JournalEntry.html#a1545953fdad34ab60630f79427014689":[0,33,4,0],

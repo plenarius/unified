@@ -56,15 +56,15 @@ var NAVTREEINDEX =
 "group__feedback.html#ga21c3f620c1f8dfb39c891ff3eac773ac",
 "group__feedback.html#ga996eb0fbd45c755b6dd4cde3c2fb2fb9",
 "group__httpclient.html#ga02be2387db04ec2f91edf5625cc074d6",
-"group__object.html#ga11f4a73b409e6d3726f84fd4c556344c",
-"group__player.html#ga3ffe0a778fbdba1d6dc131d544d76971",
-"group__race.html#autotoc_md594",
-"group__sql.html#ga7c23e812ad23b10c0906c55941edf930",
-"group__util.html#gabe413b0610a460dfc310fafc1149ba6d",
-"nwnx__feat_8nss.html",
-"nwnx__redis_8nss.html#af8ac7ffa6dcb160690507c0dcc696e9e",
-"nwnx__skillranks_8nss.html",
-"structNWNX__Player__JournalEntry.html#a02daf84bfbeeb961c42def1f59a36b58"
+"group__object.html#ga108d8b97fc769281ee4057a9a112d26f",
+"group__player.html#ga3ecf719fed6b70dcfe6b4325f659fa29",
+"group__race.html#autotoc_md582",
+"group__sql.html#ga585546f0c7907cecde5a59508cbf4535",
+"group__util.html#gab41097dda05d408fd6516683eac3ce6b",
+"nwnx__effect_8nss_source.html",
+"nwnx__redis_8nss.html#aee27091fbc303769e69b6ae5d89bd464",
+"nwnx__rename_8nss_source.html",
+"structNWNX__ItemAppearance__Weapon.html#a604d3d40a69f6a27ed5c884c9e67d5d6"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

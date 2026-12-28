@@ -117,6 +117,12 @@ Functions</h2></td></tr>
 <tr class="memitem:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">NWNX_Layonara_SetHiddenFromPlayerList</a> (string sPublicCDKey, int bHidden=TRUE)</td></tr>
 <tr class="memdesc:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hide the player with this public CD key from other players' player list, and so from the "has joined" and "has left" lines, or show them again. DMs still see them. For clients the server runs itself.  <a href="group__layonara.html#ga7bd18c01b3151cb7eb1aeb299dcebb63">More...</a><br /></td></tr>
 <tr class="separator:ga7bd18c01b3151cb7eb1aeb299dcebb63"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gaa4cfb77ac6941fc80a60d6c49b4606e9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__layonara.html#gaa4cfb77ac6941fc80a60d6c49b4606e9">NWNX_Layonara_AddClassSpell</a> (int nNeedsClass, int nClass, int nSpell, int nLevel)</td></tr>
+<tr class="memdesc:gaa4cfb77ac6941fc80a60d6c49b4606e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creatures with levels in one class get a spell on another of their classes' lists, at a level of its own.  <a href="group__layonara.html#gaa4cfb77ac6941fc80a60d6c49b4606e9">More...</a><br /></td></tr>
+<tr class="separator:gaa4cfb77ac6941fc80a60d6c49b4606e9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gad5323f16b06e22f82e147691c26bfdae"><td class="memItemLeft" align="right" valign="top">string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__layonara.html#gad5323f16b06e22f82e147691c26bfdae">NWNX_Layonara_GetClassSpellCells</a> (object oCreature)</td></tr>
+<tr class="memdesc:gad5323f16b06e22f82e147691c26bfdae"><td class="mdescLeft">&#160;</td><td class="mdescRight">The 2da cells the client of a creature's player needs changed to list its spells by NWNX_Layonara_AddClassSpell, for NWNX_ResPush_PatchRules.  <a href="group__layonara.html#gad5323f16b06e22f82e147691c26bfdae">More...</a><br /></td></tr>
+<tr class="separator:gad5323f16b06e22f82e147691c26bfdae"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga6fce14e7f31f1ff4a2cfe227a7dc13e4"></a>
@@ -145,7 +151,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>TRUE if the tileset was dropped, FALSE if it isn't loaded or an area still uses it. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00026">26</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00042">42</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
 
 </div>
 </div>
@@ -185,7 +191,90 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00037">37</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00053">53</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+
+</div>
+</div>
+<a id="gaa4cfb77ac6941fc80a60d6c49b4606e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaa4cfb77ac6941fc80a60d6c49b4606e9">&#9670;&nbsp;</a></span>NWNX_Layonara_AddClassSpell()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void NWNX_Layonara_AddClassSpell </td>
+          <td>(</td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nNeedsClass</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nClass</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nSpell</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nLevel</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Creatures with levels in one class get a spell on another of their classes' lists, at a level of its own. </p>
+<dl class="section note"><dt>Note</dt><dd>It is prepared, readied and cast as a domain spell of that level, in the class's own slots. A character whose domains or class already have it at that level keeps it as it is. Set the rules at module load, before players join. Their clients need NWNX_Layonara_GetClassSpellCells too, or the spellbook doesn't list the spell. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">nNeedsClass</td><td>The class the character must have a level in. </td></tr>
+    <tr><td class="paramname">nClass</td><td>The class whose list gets the spell. </td></tr>
+    <tr><td class="paramname">nSpell</td><td>The spell. </td></tr>
+    <tr><td class="paramname">nLevel</td><td>The spell level, 1 to 9. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00063">63</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
+
+</div>
+</div>
+<a id="gad5323f16b06e22f82e147691c26bfdae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gad5323f16b06e22f82e147691c26bfdae">&#9670;&nbsp;</a></span>NWNX_Layonara_GetClassSpellCells()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">string NWNX_Layonara_GetClassSpellCells </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oCreature</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The 2da cells the client of a creature's player needs changed to list its spells by NWNX_Layonara_AddClassSpell, for NWNX_ResPush_PatchRules. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The player's creature. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A JSON object as a string, "{}" for none. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__layo_8nss_source.html#l00075">75</a> of file <a class="el" href="nwnx__layo_8nss_source.html">nwnx_layo.nss</a>.</p>
 
 </div>
 </div>
@@ -195,7 +284,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Dec 28 2026 09:03:20 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Dec 28 2026 10:10:01 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

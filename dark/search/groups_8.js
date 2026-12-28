@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['maxlevel_5696',['MaxLevel',['../group__maxlevel.html',1,'']]],
-  ['metrics_20influxdb_5697',['Metrics InfluxDB',['../group__metrics__influxdb.html',1,'']]]
+  ['maxlevel_5702',['MaxLevel',['../group__maxlevel.html',1,'']]],
+  ['metrics_20influxdb_5703',['Metrics InfluxDB',['../group__metrics__influxdb.html',1,'']]]
 ];
