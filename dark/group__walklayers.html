@@ -109,7 +109,10 @@ $(document).ready(function(){initNavTree('group__walklayers.html',''); initResiz
 How it works</h2>
 <p>The area places a tile whose model and walkmesh hold every layer; that is what clients see and click on. The tileset also holds one tile per layer, each with a walkmesh of that layer only (these are never placed). While the server works on one creature or one position, the plugin swaps each stacked tile's data for the layer at that z, and swaps it back afterwards.</p>
 <ul>
-<li>A creature plans, walks and drives on the layer of its z. A path is planned on the creature's layer for its own tile and on the goal's layer for the goal's tile. If that plan does not arrive, it is planned again, shortest guess first: with every stacked tile on the goal's layer (when the creature is on an ordinary tile) or on its own (when the goal is); or in two legs, changing layer at a spot where two layers meet on a stacked tile (a ramp both variants share), or at a spot on an ordinary tile beside the stacked tiles, with every stacked tile on the creature's layer before it and on the goal's after it. So a bridge whose ramp is on other tiles works: a creature under it walks out, up the ramp and back over it. Spots are found when the area loads. Each leg is walked on its own layers, and a plan that would step from one layer onto another in the walkmesh's 2D view is refused.</li>
+<li>When an area loads, the plugin works out its road map: the connected walkable pieces of every layer of every tile, and where two of them join (on a stacked tile where two layers meet, such as a ramp both variants share, and over every tile border). It is built a few milliseconds at a time over the first moments after the area loads.</li>
+<li>A creature plans, walks and drives on the layer of its z. Its route is chosen on the road map first, the shortest one, with any number of layer changes. The engine then plans it a stretch at a time, each as far as every stacked tile can stay on one layer; near the end of a stretch the creature plans the next. So a bridge whose ramp is on other tiles works: a creature under it walks out, up the ramp and back over it.</li>
+<li>If the map joins the goal to nothing near the creature there is no way, and the creature walks only as far as a straight line goes. The map errs on the side of a way: surfaces that nearly meet count as joined. Where it cannot tell, or its routes fail, the older search is made: plans with every stacked tile on the goal's or the creature's layer, or in two legs that change layer at one spot. Each leg keeps to one layer per tile.</li>
+<li>The map knows walkmeshes only. A door the creature cannot open or a placeable in the way shows when a stretch is planned; that place is then left out for 5 seconds and the next route is tried. For a placeable this holds for all creatures at least as wide, for a door only for the one that was refused. A walk that another creature stops short is planned again, past it, up to 4 times. A goal that proves out of reach is not searched for again for 3 seconds.</li>
 <li>Attackers on another layer reach their target the same way (the attack's approach is an ordinary move that follows the target when it moves), or give up as they do for any target they cannot reach. The default creature AI (nw_c2_default*) fights across layers as on flat ground, giving up the same way too (commoners often stop chasing a target they lose sight of, with or without layers).</li>
 <li>Creatures on different layers do not block or bump each other: while one creature's way is tested for creatures, the ones on another layer are left out. Creatures on the same layer, and everything in areas without stacked tiles, behave as without the plugin.</li>
 <li><code>CreateObject()</code>, jumps, summons, spawns, <code>GetGroundHeight()</code> and <code>GetSurfaceMaterial()</code> use the layer at the z they are given.</li>
@@ -166,9 +169,10 @@ Configuration from script</h2>
 <h2><a class="anchor" id="autotoc_md755"></a>
 Limits</h2>
 <ul>
-<li>A route needing more than one layer change on the way, or a change at a spot that is neither where two layers meet on a stacked tile nor on an ordinary tile beside one, is not found.</li>
-<li>A plan that needs a second try is computed in one go rather than spread over updates like the engine's own plans; each guess is up to four whole plans, at most 32 guesses. The whole search gets 100 ms and one plan at most half of what is left; when the time is up, the best way found so far is taken, else the first plan is walked.</li>
-<li>All searches together may take 100 ms at once and 100 ms a second after that; players and other creatures each have their own such allowance. While it is used up a creature stands and waits its turn, up to 2 seconds, then walks the first plan. A creature that has searched for over 100 ms recently (paid back at 25 ms a second) walks the first plan at once: rapid repeated clicks onto another layer can end on the wrong one.</li>
+<li>Until an area's road map is ready (well under a second after it loads) a creature that needs it stands and waits, up to 2 seconds. Changing a tile at run time builds the map again, and creatures then plan again.</li>
+<li>The map looks at each tile on a 0.25 m grid. A surface narrower than that is not on it.</li>
+<li>The engine's plan of one stretch gets 25 ms an update. Planning round something in the way, and the older search, get 100 ms in one update, and no more than 25 ms once the map has run out of routes. When the time is up, the best way found so far is taken, else the first plan is walked.</li>
+<li>All this extra planning together may take 100 ms at once and 100 ms a second after that; players and other creatures each have their own such allowance. While it is used up a creature stands and waits its turn, up to 2 seconds, then walks the first plan. A creature that has used over 100 ms recently (paid back at 25 ms a second) walks the first plan at once.</li>
 <li>Sight between layers ignores a variant's non-walkable faces that exist on that layer only; a wall modelled in one variant and missing from the other does not block sight between layers. </li>
 </ul>
 </div><table class="memberdecls">
@@ -405,7 +409,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Dec 28 2026 04:36:23 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Mon Dec 28 2026 08:27:10 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
