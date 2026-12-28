@@ -1,4 +1,5 @@
 add_plugin(Tweaks
+    "DisconnectStuckPlayers.cpp"
     "AddPrestigeclassCasterLevels.cpp"
     "AlwaysReturnFullDEXStat.cpp"
     "BlockDMSpawnItem.cpp"
