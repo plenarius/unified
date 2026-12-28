@@ -26,6 +26,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FIX_MESSAGE_STRING_LENGTH` which fixes a server crash when a string in a client message is longer than the message.
 - Tweaks: added `NWNX_TWEAKS_FIX_SPLIT_ITEM_IN_FOREIGN_CONTAINER` which refuses to split a stack inside a container owned by another object, as the engine puts the new stack in the wrong inventory, and refuses splits of items with no owner.
 - Tweaks: added `NWNX_TWEAKS_FIX_STALE_ITEMS_IN_ITEM_REPOSITORY` which fixes a server crash when an inventory holds an item ID that no longer resolves to an item.
+- Tweaks: added `NWNX_TWEAKS_DISCONNECT_STUCK_PLAYERS` to disconnect a client that stays connected but acknowledges nothing, before the messages queued for it use up the network frames all players share.
 - Tweaks: added `NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH` which fixes a server crash when an open inventory panel's owner is not (or no longer) a creature.
 - Tweaks: added `NWNX_TWEAKS_FIX_AOE_JUMP_WITHOUT_AREA_CRASH` which fixes a server crash when a creature jumps to another area while linked to an area of effect that is in no area.
 - Tweaks: added `NWNX_TWEAKS_FIX_BUMP_THROUGH_WALKMESH` so a creature pushed aside by a friend is no longer pushed through a fence or another obstacle.
