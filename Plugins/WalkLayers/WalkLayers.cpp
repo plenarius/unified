@@ -1,4 +1,5 @@
 #include "nwnx.hpp"
+#include "RoadMap.hpp"
 
 #include "API/CAppManager.hpp"
 #include "API/CServerExoApp.hpp"
@@ -35,6 +36,8 @@
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;
+using WalkLayers::RoadMap;
+using WalkLayers::Clock;
 
 namespace {
 
@@ -46,7 +49,7 @@ Hooks::Hook s_AIUpdate, s_PlotPath, s_NoCreaturesOnLine, s_BumpFriends, s_GetSur
     s_PositionWalkable, s_TestSafeLocationPoint, s_ComputeSafeLocation, s_ComputeSafeLocationInDirection,
     s_ComputeNonVisibleLocation, s_ClearLineOfSight, s_WalkToWaypoint, s_GroupWalkToWaypoint, s_AreaDestructor,
     s_AreaManagement, s_LoadArea, s_LoadGIT, s_CreatureDestructor, s_GetCreature, s_AttackObject,
-    s_TileSuccessors, s_FaceSuccessors, s_TestDirectLine;
+    s_TileSuccessors, s_FaceSuccessors, s_TestDirectLine, s_MoveToPoint;
 
 // Approaches an attacker made to a target on another layer: target, where it stood, how many.
 struct Approach { ObjectID target; Vector from; int32_t count; std::chrono::steady_clock::time_point last; };
@@ -60,10 +63,15 @@ struct LiveLayer { CNWTileData *data; float minZ, maxZ; };
 // A spot both layers' walkmeshes share at the same height (a ramp between them): where a path changes layer.
 struct Portal { int32_t a, b; Vector pos; };
 // flat: every layer walks the same (an export stacks tiles a deck only touches); it changes no route.
-struct LiveTile { int32_t index; CNWSTile *tile; std::vector<LiveLayer> layers; std::vector<Portal> portals; bool flat = false; };
-// spots: walkable points on ordinary tiles beside stacked ones. A route there is the same on any layers, so a
-// path can change every stacked tile's layer at once at one of them (layers joined only by a ramp elsewhere).
-struct LiveArea { std::vector<LiveTile> tiles; std::unordered_map<int32_t, int32_t> byIndex; std::vector<Vector> spots; };
+// spots: walkable points on ordinary tiles beside this one. A route there is the same on any layers, so a path can
+// change every stacked tile's layer at once at one of them (layers joined only by a ramp elsewhere).
+struct LiveTile { int32_t index = -1; CNWSTile *tile = nullptr; std::vector<LiveLayer> layers; std::vector<Portal> portals; bool flat = false;
+    std::vector<Vector> spots; int32_t orientation = -1, height = -1; }; // as the portals were found
+// The tiles from `probe` on look for their portals and spots again, as a tile has changed.
+struct LiveArea { std::vector<LiveTile> tiles; std::unordered_map<int32_t, int32_t> byIndex;
+    std::shared_ptr<RoadMap> map; size_t probe = 0; };
+// No area where it has no stacked tiles; set up again when the tileset is another.
+struct LiveEntry { std::unique_ptr<LiveArea> area; CNWTileSet *tileSet; };
 
 // A path plan made on one set of layers must be walked on the same set, so the layers are pinned per creature
 // from the plan's first slice until it walks off them. A path through a portal has two legs; the first is
@@ -74,6 +82,16 @@ struct Pin
 {
     CNWSArea *area; std::vector<Leg> legs; Vector goal; bool checked = false;
     bool waiting = false; uint32_t planResult = 0; std::chrono::steady_clock::time_point since{};
+    // A route over the road map: its stretch (steps `first` to `last`) ends at `end`, which is the goal unless partial.
+    std::vector<RoadMap::Step> route; std::weak_ptr<RoadMap> map; // the route's numbers mean nothing on another map
+    int32_t first = 0, last = 0; Vector end{}; bool partial = false, atMeeting = false;
+    std::vector<int32_t> base; // each tile's layer at the creature's height, or the goal's for its tile
+    bool asked = false;    // the map was ready when the plan began
+    bool straight = false; // no way there: go as far as a straight line does, without a search
+    bool blocked = false;  // the map knew only ways that are blocked for now
+    bool hopeless = false; // no surface at the goal: the engine's own plan is as good as any
+    bool again = false;    // more routes to try, next update
+    int32_t tries = 0;     // routes tried
 };
 
 // Function-local statics: hooks can run before this file's static initialisers have.
@@ -81,16 +99,17 @@ std::unordered_map<ObjectID, AreaConfig>& AreaConfigs() { static std::unordered_
 std::unordered_map<std::string, AreaConfig>& ResRefConfigs() { static std::unordered_map<std::string, AreaConfig> m; return m; }
 // By area: CreateArea() and CopyArea() give the area a new resref after it has loaded.
 std::unordered_map<CNWSArea*, AreaConfig>& FileConfigs() { static std::unordered_map<CNWSArea*, AreaConfig> m; return m; }
-std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>>& Live() { static std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>> m; return m; }
+std::unordered_map<CNWSArea*, LiveEntry>& Live() { static std::unordered_map<CNWSArea*, LiveEntry> m; return m; }
 std::unordered_map<ObjectID, Pin>& Pins() { static std::unordered_map<ObjectID, Pin> m; return m; }
 
-using Clock = std::chrono::steady_clock;
 float MsBetween(Clock::time_point a, Clock::time_point b) { return std::chrono::duration<float, std::milli>(b - a).count(); }
 
 // A detour runs whole plans in one update. One that finds a way takes 13-55 ms on a slow machine, twice that on a busy
 // one, so a search gets SEARCH_MS. All creatures share an allowance of that size, refilled at SHARED_MS_PER_SECOND;
 // players have their own. With under SEARCH_MIN_MS left a creature waits for its turn, up to MAX_WAIT_MS.
 constexpr float SEARCH_MS = 100.0f, SEARCH_MIN_MS = 50.0f, SHARED_MS_PER_SECOND = 100.0f, MAX_WAIT_MS = 2000.0f;
+// The most one update may take over the engine's own plan of a road map stretch.
+constexpr float STRETCH_MS = 25.0f;
 // Each creature may also spend only this much on average after a burst.
 constexpr float CREATURE_MS_PER_SECOND = 25.0f, CREATURE_BURST_MS = 100.0f;
 
@@ -114,6 +133,17 @@ Debt s_playersDebt, s_othersDebt;
 bool s_searching = false;
 Clock::time_point s_deadline;
 bool OutOfTime() { return s_searching && Clock::now() >= s_deadline; }
+
+// Maps still to be built, a little on each update of a creature.
+std::vector<std::pair<CNWSArea*, std::weak_ptr<RoadMap>>> s_mapQueue;
+constexpr float MAP_SLICE_MS = 4.0f, MAP_EVERY_MS = 20.0f;
+
+// A goal nothing led to a moment ago: not searched for again at once. A trip whose re-plans bring it no closer ends so too.
+struct GaveUp { Vector goal; Clock::time_point until; };
+std::unordered_map<ObjectID, GaveUp>& GaveUps() { static std::unordered_map<ObjectID, GaveUp> m; return m; }
+struct Trip { Vector goal; float cost; int32_t stale; Clock::time_point at; int32_t stopped = 0; Clock::time_point hold{}; };
+std::unordered_map<ObjectID, Trip>& Trips() { static std::unordered_map<ObjectID, Trip> m; return m; }
+constexpr auto GIVE_UP_TIME = std::chrono::seconds(3);
 
 CNWSCreature* CreatureOf(ObjectID oid)
 {
@@ -153,7 +183,10 @@ const AreaConfig* EffectiveConfig(CNWSArea *pArea)
     return fit != FileConfigs().end() ? &fit->second : nullptr;
 }
 
-void FindPortals(CNWSArea *pArea, LiveArea &la);
+void FindPortals(CNWSArea *pArea, LiveTile &t);
+void FindSpots(CNWSArea *pArea, LiveArea &la, LiveTile &t);
+void QueueMap(CNWSArea *pArea, LiveArea &la);
+void Invalidate(CNWSArea *pArea);
 
 LiveArea* GetLive(CNWSArea *pArea)
 {
@@ -162,7 +195,11 @@ LiveArea* GetLive(CNWSArea *pArea)
     auto &live = Live();
     auto it = live.find(pArea);
     if (it != live.end())
-        return it->second.get();
+    {
+        if (it->second.tileSet == pArea->m_pTileSet)
+            return it->second.area.get();
+        Invalidate(pArea); // SetTileJson() can change it
+    }
 
     if (!pArea->m_pTile)
         return nullptr; // not loaded yet: decide once the tiles exist
@@ -182,7 +219,9 @@ LiveArea* GetLive(CNWSArea *pArea)
                 LOG_WARNING("%s: tile %d/(%d,%d) is outside the area", pArea->m_cResRef.GetResRefStr(), tc.index, tc.x, tc.y);
                 continue;
             }
-            LiveTile lt{index, &pArea->m_pTile[index], {}, {}};
+            LiveTile lt;
+            lt.index = index;
+            lt.tile = &pArea->m_pTile[index];
             for (auto &l : tc.layers)
             {
                 // GetTileData checks only the upper bound.
@@ -204,9 +243,16 @@ LiveArea* GetLive(CNWSArea *pArea)
             la.reset();
     }
     if (la)
-        FindPortals(pArea, *la);
+    {
+        for (auto &t : la->tiles)
+            FindPortals(pArea, t);
+        for (auto &t : la->tiles)
+            FindSpots(pArea, *la, t);
+        la->probe = la->tiles.size();
+        QueueMap(pArea, *la);
+    }
     auto *ret = la.get();
-    live.emplace(pArea, std::move(la));
+    live.emplace(pArea, LiveEntry{std::move(la), pArea->m_pTileSet});
     return ret;
 }
 
@@ -265,70 +311,82 @@ const LiveTile* StackedTileAt(CNWSArea *pArea, LiveArea *la, float x, float y)
 bool s_probing = false;
 
 // Sampled every 0.5 m: spots walkable on two layers at the same height, grouped by 3 m, one per group.
-void FindPortals(CNWSArea *pArea, LiveArea &la)
+void FindPortals(CNWSArea *pArea, LiveTile &t)
 {
-    for (auto &t : la.tiles)
+    if (t.orientation == t.tile->m_nOrientation && t.height == t.tile->m_nHeight)
+        return;
+    t.orientation = t.tile->m_nOrientation;
+    t.height = t.tile->m_nHeight;
+    t.portals.clear();
+    const float x0 = (t.index % pArea->m_nWidth) * TILE_SIZE, y0 = (t.index / pArea->m_nWidth) * TILE_SIZE;
+    constexpr int32_t SIDE = 20;
+    constexpr float NOT_WALKABLE = -FLT_MAX;
+    auto at = [&](int32_t i) { return Vector{x0 + 0.25f + 0.5f * (i / SIDE), y0 + 0.25f + 0.5f * (i % SIDE), 0.0f}; };
+    std::vector<std::vector<float>> heights;
+    auto *orig = t.tile->m_pTileData;
+    s_probing = true;
+    for (auto &l : t.layers)
     {
-        float x0 = (t.index % pArea->m_nWidth) * TILE_SIZE, y0 = (t.index / pArea->m_nWidth) * TILE_SIZE;
-        auto *orig = t.tile->m_pTileData;
-        s_probing = true;
-        auto sample = [&](int32_t layer, float x, float y, float &h)
-        {
-            t.tile->m_pTileData = t.layers[layer].data;
-            Vector v{x, y, 0.0f};
-            bool ok = s_PositionWalkable->CallOriginal<int32_t>(pArea, v);
-            if (ok)
-                h = s_ComputeHeight->CallOriginal<float>(pArea, v);
-            return ok;
-        };
-        std::vector<Portal> portals;
-        bool differ = false;
-        for (int32_t a = 0; a < (int32_t)t.layers.size(); a++)
-            for (int32_t b = a + 1; b < (int32_t)t.layers.size(); b++)
-            {
-                std::vector<std::vector<Vector>> groups;
-                for (float x = x0 + 0.25f; x < x0 + TILE_SIZE; x += 0.5f)
-                    for (float y = y0 + 0.25f; y < y0 + TILE_SIZE; y += 0.5f)
-                    {
-                        float ha = 0, hb = 0;
-                        bool wa = sample(a, x, y, ha), wb = sample(b, x, y, hb);
-                        if (wa != wb || (wa && std::abs(ha - hb) > 0.05f))
-                            differ = true;
-                        if (!wa || !wb || std::abs(ha - hb) > 0.05f)
-                            continue;
-                        Vector p{x, y, ha};
-                        auto g = std::find_if(groups.begin(), groups.end(), [&](auto &grp)
-                            { return std::hypot(grp[0].x - x, grp[0].y - y) < 3.0f; });
-                        if (g == groups.end())
-                            groups.push_back({p});
-                        else
-                            g->push_back(p);
-                    }
-                for (auto &g : groups)
-                {
-                    Vector m{0, 0, 0};
-                    for (auto &p : g) { m.x += p.x / g.size(); m.y += p.y / g.size(); }
-                    auto best = *std::min_element(g.begin(), g.end(), [&](auto &p, auto &q)
-                        { return std::hypot(p.x - m.x, p.y - m.y) < std::hypot(q.x - m.x, q.y - m.y); });
-                    portals.push_back({a, b, best});
-                }
-            }
-        t.tile->m_pTileData = orig;
-        s_probing = false;
-        t.flat = !differ;
-        if (t.flat)
-        {
-            LOG_INFO("%s: tile %d: its layers walk the same", pArea->m_cResRef.GetResRefStr(), t.index);
-            continue;
-        }
-        t.portals = std::move(portals);
-        for (auto &p : t.portals)
-            LOG_INFO("%s: tile %d layers %d/%d meet at (%.2f, %.2f, %.2f)", pArea->m_cResRef.GetResRefStr(),
-                     t.index, p.a, p.b, p.pos.x, p.pos.y, p.pos.z);
+        t.tile->m_pTileData = l.data;
+        auto &h = heights.emplace_back(SIDE * SIDE, NOT_WALKABLE);
+        for (int32_t i = 0; i < SIDE * SIDE; i++)
+            if (s_PositionWalkable->CallOriginal<int32_t>(pArea, at(i)))
+                h[i] = s_ComputeHeight->CallOriginal<float>(pArea, at(i));
     }
+    t.tile->m_pTileData = orig;
+    s_probing = false;
 
-    // Spots 1 m inside each ordinary (or flat) tile along its edge with a stacked one, one per stretch of even
-    // ground, so each separate surface there (floor, ramp top, rim) gets one.
+    std::vector<Portal> portals;
+    bool differ = false;
+    for (int32_t a = 0; a < (int32_t)t.layers.size(); a++)
+        for (int32_t b = a + 1; b < (int32_t)t.layers.size(); b++)
+        {
+            std::vector<std::vector<Vector>> groups;
+            for (int32_t i = 0; i < SIDE * SIDE; i++)
+            {
+                const float ha = heights[a][i], hb = heights[b][i];
+                const bool wa = ha != NOT_WALKABLE, wb = hb != NOT_WALKABLE;
+                if (wa != wb || (wa && std::abs(ha - hb) > 0.05f))
+                    differ = true;
+                if (!wa || !wb || std::abs(ha - hb) > 0.05f)
+                    continue;
+                Vector p = at(i);
+                p.z = ha;
+                auto g = std::find_if(groups.begin(), groups.end(), [&](auto &grp)
+                    { return std::hypot(grp[0].x - p.x, grp[0].y - p.y) < 3.0f; });
+                if (g == groups.end())
+                    groups.push_back({p});
+                else
+                    g->push_back(p);
+            }
+            for (auto &g : groups)
+            {
+                Vector m{0, 0, 0};
+                for (auto &p : g) { m.x += p.x / g.size(); m.y += p.y / g.size(); }
+                auto best = *std::min_element(g.begin(), g.end(), [&](auto &p, auto &q)
+                    { return std::hypot(p.x - m.x, p.y - m.y) < std::hypot(q.x - m.x, q.y - m.y); });
+                portals.push_back({a, b, best});
+            }
+        }
+    t.flat = !differ;
+    if (t.flat)
+    {
+        LOG_INFO("%s: tile %d: its layers walk the same", pArea->m_cResRef.GetResRefStr(), t.index);
+        return;
+    }
+    t.portals = std::move(portals);
+    for (auto &p : t.portals)
+        LOG_INFO("%s: tile %d layers %d/%d meet at (%.2f, %.2f, %.2f)", pArea->m_cResRef.GetResRefStr(),
+                 t.index, p.a, p.b, p.pos.x, p.pos.y, p.pos.z);
+}
+
+// Spots 1 m inside each ordinary (or flat) tile along its edge with a stacked one, one per stretch of even
+// ground, so each separate surface there (floor, ramp top, rim) gets one.
+void FindSpots(CNWSArea *pArea, LiveArea &la, LiveTile &t)
+{
+    t.spots.clear();
+    if (t.flat)
+        return;
     auto ordinary = [&](int32_t tx, int32_t ty)
     {
         if (tx < 0 || ty < 0 || tx >= pArea->m_nWidth || ty >= pArea->m_nHeight)
@@ -337,46 +395,113 @@ void FindPortals(CNWSArea *pArea, LiveArea &la)
         return it == la.byIndex.end() || la.tiles[it->second].flat;
     };
     s_probing = true;
-    for (auto &t : la.tiles)
+    int32_t tx = t.index % pArea->m_nWidth, ty = t.index / pArea->m_nWidth;
+    const int32_t dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    for (auto &d : dirs)
     {
-        if (t.flat)
+        if (!ordinary(tx + d[0], ty + d[1]))
             continue;
-        int32_t tx = t.index % pArea->m_nWidth, ty = t.index / pArea->m_nWidth;
-        const int32_t dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (auto &d : dirs)
+        std::vector<Vector> run;
+        auto flush = [&]
         {
-            if (!ordinary(tx + d[0], ty + d[1]))
-                continue;
-            std::vector<Vector> run;
-            auto flush = [&]
+            if (run.size() >= 3)
             {
-                if (run.size() >= 3)
-                {
-                    la.spots.push_back(run[run.size() / 2]);
-                    LOG_INFO("%s: layer change spot (%.2f, %.2f, %.2f) beside tile %d", pArea->m_cResRef.GetResRefStr(),
-                             run[run.size() / 2].x, run[run.size() / 2].y, run[run.size() / 2].z, t.index);
-                }
-                run.clear();
-            };
-            for (float s = 0.5f; s < TILE_SIZE; s += 0.5f)
-            {
-                float x = d[0] ? (d[0] > 0 ? (tx + 1) * TILE_SIZE + 1.0f : tx * TILE_SIZE - 1.0f) : tx * TILE_SIZE + s;
-                float y = d[1] ? (d[1] > 0 ? (ty + 1) * TILE_SIZE + 1.0f : ty * TILE_SIZE - 1.0f) : ty * TILE_SIZE + s;
-                Vector v{x, y, 0.0f};
-                if (!s_PositionWalkable->CallOriginal<int32_t>(pArea, v))
-                {
-                    flush();
-                    continue;
-                }
-                v.z = s_ComputeHeight->CallOriginal<float>(pArea, v);
-                if (!run.empty() && std::abs(run.back().z - v.z) > 0.3f)
-                    flush();
-                run.push_back(v);
+                t.spots.push_back(run[run.size() / 2]);
+                LOG_INFO("%s: layer change spot (%.2f, %.2f, %.2f) beside tile %d", pArea->m_cResRef.GetResRefStr(),
+                         run[run.size() / 2].x, run[run.size() / 2].y, run[run.size() / 2].z, t.index);
             }
-            flush();
+            run.clear();
+        };
+        for (float s = 0.5f; s < TILE_SIZE; s += 0.5f)
+        {
+            float x = d[0] ? (d[0] > 0 ? (tx + 1) * TILE_SIZE + 1.0f : tx * TILE_SIZE - 1.0f) : tx * TILE_SIZE + s;
+            float y = d[1] ? (d[1] > 0 ? (ty + 1) * TILE_SIZE + 1.0f : ty * TILE_SIZE - 1.0f) : ty * TILE_SIZE + s;
+            Vector v{x, y, 0.0f};
+            if (!s_PositionWalkable->CallOriginal<int32_t>(pArea, v))
+            {
+                flush();
+                continue;
+            }
+            v.z = s_ComputeHeight->CallOriginal<float>(pArea, v);
+            if (!run.empty() && std::abs(run.back().z - v.z) > 0.3f)
+                flush();
+            run.push_back(v);
         }
+        flush();
     }
     s_probing = false;
+}
+
+void QueueMap(CNWSArea *pArea, LiveArea &la)
+{
+    la.map.reset();
+    std::vector<WalkLayers::MapTile> tiles;
+    for (int32_t i = 0; i < pArea->m_nWidth * pArea->m_nHeight; i++)
+    {
+        auto it = la.byIndex.find(i);
+        auto *st = it == la.byIndex.end() ? nullptr : &la.tiles[it->second];
+        WalkLayers::MapTile t{&pArea->m_pTile[i], {}, st && !st->flat, st != nullptr};
+        if (!st)
+            t.layers.push_back(pArea->m_pTile[i].m_pTileData);
+        else
+            for (auto &l : st->layers)
+                if (t.layers.empty() || t.stacked)
+                    t.layers.push_back(l.data);
+        if (!t.layers[0])
+            return;
+        tiles.push_back(std::move(t));
+    }
+    la.map = std::make_shared<RoadMap>(std::move(tiles), pArea->m_nWidth, pArea->m_nHeight);
+    s_mapQueue.emplace_back(pArea, la.map);
+}
+
+void BuildMaps()
+{
+    static Clock::time_point s_next;
+    const auto now = Clock::now();
+    if (s_mapQueue.empty() || now < s_next)
+        return;
+    s_next = now + std::chrono::microseconds((int64_t)(MAP_EVERY_MS * 1000));
+    // An area that is gone or set up anew has dropped its map.
+    auto [pArea, weak] = s_mapQueue.front();
+    auto map = weak.lock();
+    const auto until = now + std::chrono::microseconds((int64_t)(MAP_SLICE_MS * 1000));
+    if (map)
+        if (auto it = Live().find(pArea); it != Live().end() && it->second.area && it->second.area->map == map)
+            for (auto &la = *it->second.area; la.probe < la.tiles.size(); la.probe++)
+            {
+                if (Clock::now() >= until)
+                    return;
+                FindPortals(pArea, la.tiles[la.probe]);
+                FindSpots(pArea, la, la.tiles[la.probe]);
+            }
+    if (map && !map->Build(until))
+        return;
+    if (map)
+        LOG_INFO("%s: road map ready: %zu surfaces, %zu crossings, %.1f ms in all, longest step %.1f ms",
+                 pArea->m_cResRef.GetResRefStr(), map->Nodes(), map->Crossings(), map->BuildMs(), map->LongestMs());
+    s_mapQueue.erase(s_mapQueue.begin());
+}
+
+// The area's map if it is built and still true; one a creature waits for is built first.
+RoadMap* ReadyMap(CNWSArea *pArea, LiveArea *la)
+{
+    if (!la->map)
+        return nullptr;
+    if (!la->map->Ready())
+    {
+        auto it = std::find_if(s_mapQueue.begin(), s_mapQueue.end(), [&](auto &q) { return q.second.lock() == la->map; });
+        if (it != s_mapQueue.end())
+            std::rotate(s_mapQueue.begin(), it, it + 1);
+        return nullptr;
+    }
+    if (la->map->TilesChanged())
+    {
+        la->probe = 0;
+        QueueMap(pArea, *la);
+        return nullptr;
+    }
+    return la->map.get();
 }
 
 struct Swap
@@ -603,6 +728,7 @@ bool Sound(CNWSArea *pArea, LiveArea *la, const std::vector<int32_t> &layers, co
     constexpr float STEP = 0.25f;
     float last = NAN;
     int32_t off = 0;
+    bool wasStacked = false;
     for (int32_t i = 2; i + 1 < n; i += 2)
     {
         float x0 = w[i - 2], y0 = w[i - 1], dx = w[i] - x0, dy = w[i + 1] - y0, len = std::hypot(dx, dy);
@@ -610,7 +736,8 @@ bool Sound(CNWSArea *pArea, LiveArea *la, const std::vector<int32_t> &layers, co
         for (int32_t k = i == 2 ? 0 : 1; k <= steps; k++)
         {
             Vector v{x0 + dx * k / steps, y0 + dy * k / steps, 0.0f};
-            if (!OnStackedTile(pArea, la, v.x, v.y) && !std::isnan(last) && off == 0)
+            const bool stacked = OnStackedTile(pArea, la, v.x, v.y);
+            if (!stacked && !wasStacked && !std::isnan(last) && off == 0)
             {
                 last = s_ComputeHeight->CallOriginal<float>(pArea, v);
                 continue; // ordinary tiles are the engine's own business
@@ -618,14 +745,21 @@ bool Sound(CNWSArea *pArea, LiveArea *la, const std::vector<int32_t> &layers, co
             if (!s_PositionWalkable->CallOriginal<int32_t>(pArea, v))
             {
                 if (++off * STEP > 0.75f)
+                {
+                    LOG_DEBUG("  off the ground at (%.2f, %.2f)", v.x, v.y);
                     return false;
+                }
                 continue;
             }
             float h = s_ComputeHeight->CallOriginal<float>(pArea, v);
             if (!std::isnan(last) && std::abs(h - last) > 1.0f + off * STEP)
+            {
+                LOG_DEBUG("  steps from %.2f to %.2f m at (%.2f, %.2f)", last, h, v.x, v.y);
                 return false;
+            }
             last = h;
             off = 0;
+            wasStacked = stacked;
         }
     }
     return true;
@@ -649,7 +783,7 @@ bool Reached(CPathfindInformation *pfi, CNWSArea *pArea, LiveArea *la, const std
 // One whole plan on fixed layers, run to the end now instead of over several updates.
 bool PlanLeg(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, LiveArea *la,
              const std::vector<int32_t> &layers, const Vector &from, const Vector &to, float tolerance,
-             std::vector<float> &out)
+             std::vector<float> &out, float maxMs = FLT_MAX)
 {
     pfi->m_fNewPointStartX = from.x; pfi->m_fNewPointStartY = from.y; pfi->m_fNewPointStartZ = from.z;
     pfi->m_fNewPointEndX = to.x; pfi->m_fNewPointEndY = to.y; pfi->m_fNewPointEndZ = to.z;
@@ -667,7 +801,7 @@ bool PlanLeg(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, Li
     // Half the time left: a leg that leads nowhere from one end is often found at once from the other.
     const auto searchEnd = s_deadline, now = Clock::now();
     if (now < searchEnd)
-        s_deadline = now + (searchEnd - now) / 2;
+        s_deadline = now + std::min((searchEnd - now) / 2, Clock::duration(std::chrono::microseconds((int64_t)(std::min(maxMs, SEARCH_MS) * 1000))));
     {
         Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
         int32_t guard = 0;
@@ -722,23 +856,291 @@ float PathLength(const std::vector<float> &w)
     return d;
 }
 
+// Plans made aside for a creature within a deadline: keeps its present path and points, and puts them back unless a path
+// is taken.
+struct Search
+{
+    CPathfindInformation *pfi;
+    const Vector start, goal;
+    const float tolerance;
+    struct { float sx, sy, sz, ex, ey, ez; ObjectID sa, ea; BOOL rev, full; } saved;
+    const std::vector<float> original;
+    const Clock::time_point t0 = Clock::now();
+
+    Search(CPathfindInformation *p, const Vector &from, const Vector &to, float budgetMs)
+        : pfi(p), start(from), goal(to), tolerance(p->m_fPointTolerance),
+          saved{p->m_fNewPointStartX, p->m_fNewPointStartY, p->m_fNewPointStartZ, p->m_fNewPointEndX, p->m_fNewPointEndY,
+                p->m_fNewPointEndZ, p->m_oidNewPointStartArea, p->m_oidNewPointEndArea, p->m_bReversePoints, p->m_bFullComplete},
+          original(p->m_pfWayPoints, p->m_pfWayPoints + std::max(0, p->m_nWayPoints))
+    {
+        s_deadline = t0 + std::chrono::microseconds((int64_t)(budgetMs * 1000.0f));
+        s_searching = true;
+    }
+    Search(const Search&) = delete;
+    ~Search()
+    {
+        End();
+        if (!m_taken)
+        {
+            SetPath(original);
+            pfi->m_fNewPointStartX = saved.sx; pfi->m_fNewPointStartY = saved.sy; pfi->m_fNewPointStartZ = saved.sz;
+            pfi->m_fNewPointEndX = saved.ex; pfi->m_fNewPointEndY = saved.ey; pfi->m_fNewPointEndZ = saved.ez;
+            pfi->m_oidNewPointStartArea = saved.sa; pfi->m_oidNewPointEndArea = saved.ea;
+            pfi->m_bReversePoints = saved.rev;
+            pfi->m_bFullComplete = saved.full;
+        }
+    }
+    void Take(const std::vector<float> &w)
+    {
+        SetPath(w);
+        pfi->m_fNewPointStartX = start.x; pfi->m_fNewPointStartY = start.y; pfi->m_fNewPointStartZ = start.z;
+        pfi->m_fNewPointEndX = goal.x; pfi->m_fNewPointEndY = goal.y; pfi->m_fNewPointEndZ = goal.z;
+        pfi->m_bFullComplete = true;
+        m_taken = true;
+    }
+    float Ms() const { return MsBetween(t0, Clock::now()); }
+
+private:
+    bool m_taken = false;
+    void End()
+    {
+        s_searching = false;
+        // A plan given up halfway leaves its search data, which the creature's next plan would go on from.
+        pfi->ResetInterTileSearchData();
+        pfi->ResetGridSearchData();
+    }
+    void SetPath(const std::vector<float> &w)
+    {
+        delete[] pfi->m_pfWayPoints;
+        pfi->m_pfWayPoints = w.empty() ? nullptr : new float[w.size()];
+        std::copy(w.begin(), w.end(), pfi->m_pfWayPoints);
+        pfi->m_nWayPoints = (int32_t)w.size();
+        pfi->m_nLocationOnList = 0;
+        pfi->m_fPointTolerance = tolerance;
+        pfi->m_bNewPoints = false;
+    }
+};
+
+// The first stretch of the pin's route: as far as every tile keeps one layer. It ends just before the place where a
+// tile is needed on another; the creature plans on from there.
+void SetStretch(CNWSArea *pArea, LiveArea *la, const RoadMap &map, Pin &pin, const Vector &start)
+{
+    auto &route = pin.route;
+    std::vector<int32_t> layers;
+    std::vector<Vector> points;
+    int32_t first = 0, i;
+    do
+    {
+        layers.assign(la->tiles.size(), -1);
+        points = {start};
+        pin.partial = pin.atMeeting = false;
+        pin.end = pin.goal;
+        for (i = first; i < (int32_t)route.size(); i++)
+        {
+            auto &n = map.NodeAt(route[i].node);
+            if (n.layer >= 0)
+            {
+                auto &l = layers[la->byIndex.at(n.tile)];
+                if (l >= 0 && l != n.layer)
+                {
+                    pin.partial = true;
+                    pin.end = map.Side(route[i].crossing, route[i - 1].node);
+                    pin.atMeeting = map.CrossingAt(route[i].crossing).sameTile;
+                    break;
+                }
+                l = n.layer;
+            }
+            if (i > first)
+                points.push_back(map.Side(route[i].crossing, route[i].node));
+        }
+        pin.first = first;
+        pin.last = i - 1;
+        first = i;
+        // Standing at the change already.
+    } while (pin.partial && std::hypot(pin.end.x - start.x, pin.end.y - start.y) < 0.4f);
+    points.push_back(pin.end);
+    for (int32_t t = 0; t < (int32_t)la->tiles.size(); t++)
+    {
+        if (layers[t] >= 0)
+            continue;
+        float x = (la->tiles[t].index % pArea->m_nWidth + 0.5f) * TILE_SIZE, y = (la->tiles[t].index / pArea->m_nWidth + 0.5f) * TILE_SIZE;
+        auto &p = *std::min_element(points.begin(), points.end(), [&](auto &a, auto &b)
+            { return std::hypot(a.x - x, a.y - y) < std::hypot(b.x - x, b.y - y); });
+        layers[t] = Pick(la->tiles[t], p.z);
+    }
+    pin.legs = {Leg{std::move(layers)}};
+}
+
+ObjectID BlockedFor(CPathfindInformation *pfi)
+{
+    // A door this creature could not open is in nobody else's way.
+    return pfi->m_oidDeniedDoor != Constants::OBJECT_INVALID ? pfi->m_oidSelf : Constants::OBJECT_INVALID;
+}
+
+// Asks the map for a route to the pin's goal and sets the pin up for its first stretch.
+RoadMap::Answer FindRoute(CPathfindInformation *pfi, CNWSCreature *pCreature, CNWSArea *pArea, LiveArea *la, RoadMap &map, Pin &pin)
+{
+    float cost;
+    auto a = map.Find(pCreature->m_vPosition, pin.goal, pfi->m_fPointTolerance, pfi->m_fPersonalSpace, pCreature->m_idSelf, pin.route, cost);
+    if (a != RoadMap::Answer::Route)
+    {
+        LOG_DEBUG("%x road map: %s", pCreature->m_idSelf, a == RoadMap::Answer::NoWay ? "no way there" : a == RoadMap::Answer::Blocked ? "blocked for now" :
+                  a == RoadMap::Answer::NoSurface ? "nothing to stand on there" : "not sure");
+        return a;
+    }
+    SetStretch(pArea, la, map, pin, pCreature->m_vPosition);
+    LOG_DEBUG("%x road map: %zu steps, %.1f m, first stretch to (%.2f, %.2f, %.2f)%s", pCreature->m_idSelf, pin.route.size(), cost,
+              pin.end.x, pin.end.y, pin.end.z, pin.partial ? "" : ", the goal");
+
+    const auto now = Clock::now();
+    auto &trip = Trips()[pCreature->m_idSelf];
+    if (std::hypot(trip.goal.x - pin.goal.x, trip.goal.y - pin.goal.y) > 0.5f || std::abs(trip.goal.z - pin.goal.z) > 0.5f ||
+        now - trip.at > std::chrono::seconds(10) || cost < trip.cost - 0.5f)
+        trip = {pin.goal, cost, 0, now, 0, now};
+    else if (++trip.stale > 8)
+    {
+        LOG_DEBUG("%x gets no closer to its goal", pCreature->m_idSelf);
+        GaveUps()[pCreature->m_idSelf] = {pin.goal, now + GIVE_UP_TIME};
+        Trips().erase(pCreature->m_idSelf);
+    }
+    return a;
+}
+
+// The stretch from crossing to crossing. Where one step cannot be planned the map is told, so the next route avoids it.
+bool PlanSteps(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, LiveArea *la, RoadMap &map, const Pin &pin,
+               const Vector &start, float tolerance, std::vector<float> &out)
+{
+    // One takes 1-3 ms on a slow machine unless something is in the way.
+    constexpr float STEP_MS = 8.0f;
+    auto trip = Trips().find(pfi->m_oidSelf);
+    const bool wasStopped = trip != Trips().end() && trip->second.stopped > 0;
+    auto &layers = pin.legs[0].layer;
+    out = {start.x, start.y};
+    Vector at = start;
+    auto clear = [&](const Vector &a, const Vector &b)
+    {
+        {
+            Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
+            if (!s_TestDirectLine->CallOriginal<int32_t>(pArea, a.x, a.y, b.x, b.y, pfi->m_fPersonalSpace, pfi->m_fHeight, 1))
+                return false;
+        }
+        // Placeables are not part of that test.
+        float h0 = HeightOn(pArea, la, layers, a.x, a.y), h1 = HeightOn(pArea, la, layers, b.x, b.y);
+        const float two[4] = {a.x, a.y, b.x, b.y};
+        return pArea->NoNonWalkPolys(a.x, a.y, b.x, b.y, std::min(h0, h1) - 0.1f, std::max(h0, h1) + pfi->m_fHeight + 0.1f,
+                                     pfi->m_fPersonalSpace, pfi->m_oidDeniedDoor) && Sound(pArea, la, layers, two, 4);
+    };
+    auto nobody = [&](const Vector &a, const Vector &b, ObjectID *who = nullptr)
+    { return (bool)pArea->NoCreaturesOnLine(a.x, a.y, b.x, b.y, pfi, true, false, who, false); };
+    // Past one creature, close by it on either side: the engine's planner misses gaps narrower than its grid.
+    auto sidestep = [&](const Vector &to, bool last, ObjectID who, std::vector<float> &w)
+    {
+        auto *pOther = CreatureOf(who);
+        const float d = std::hypot(to.x - at.x, to.y - at.y);
+        if (!pOther || d < 0.3f)
+            return false;
+        const auto &c = pOther->m_vPosition;
+        const float ux = (to.x - at.x) / d, uy = (to.y - at.y) / d;
+        const float along = (c.x - at.x) * ux + (c.y - at.y) * uy;
+        for (float gap = 0.6f; gap < 2.0f && !OutOfTime(); gap += 0.05f)
+            for (float side : {gap, -gap})
+            {
+                auto beside = [&](float l) { return Vector{c.x + ux * l - uy * side, c.y + uy * l + ux * side, at.z}; };
+                const Vector a = beside(-std::min(gap, std::max(0.0f, along))), b = beside(gap);
+                if (!nobody(a, b) || !nobody(at, a) || !clear(at, a) || !clear(a, b) || !clear(b, to))
+                    continue;
+                w = {at.x, at.y, a.x, a.y, b.x, b.y};
+                if (nobody(b, to))
+                    w.insert(w.end(), {to.x, to.y});
+                else if (last)
+                    continue; // else they stand on a point it need not touch
+                return true;
+            }
+        return false;
+    };
+    auto step = [&](const Vector &to, float tol, bool last)
+    {
+        if (std::hypot(to.x - at.x, to.y - at.y) < 0.3f)
+            return true;
+        const float two[4] = {at.x, at.y, to.x, to.y};
+        std::vector<float> w;
+        const bool line = clear(at, to);
+        // Somebody stopped it on its last try: let the engine find a way round them, if there is one.
+        ObjectID who = Constants::OBJECT_INVALID;
+        const bool busy = line && wasStopped && !nobody(at, to, &who);
+        if ((!line || (busy && !sidestep(to, last, who, w))) && !PlanLeg(pModule, pfi, pArea, la, layers, at, to, tol, w, STEP_MS))
+        {
+            if (!line)
+                return false;
+        }
+        if (w.empty())
+            w = {two, two + 4};
+        out.insert(out.end(), w.begin() + 2, w.end());
+        at = Vector{w[w.size() - 2], w[w.size() - 1], to.z};
+        return true;
+    };
+    for (int32_t i = pin.first; i <= pin.last; i++)
+    {
+        const int32_t node = pin.route[i].node, from = i == pin.first ? -1 : pin.route[i].crossing;
+        const int32_t to = i < (int32_t)pin.route.size() - 1 ? pin.route[i + 1].crossing : -1;
+        bool ok = i == pin.last ? step(pin.end, pin.partial ? 0.0f : tolerance, true)
+                                : step(map.Side(to, node), 0.0f, false) && step(map.Side(to, pin.route[i + 1].node), 0.0f, false);
+        if (ok)
+            continue;
+        if (!OutOfTime())
+        {
+            LOG_DEBUG("  blocked on tile %d near (%.2f, %.2f)", map.NodeAt(node).tile, at.x, at.y);
+            map.Block(node, from, to, from == -1 ? start : pin.goal, pfi->m_fPersonalSpace, BlockedFor(pfi));
+        }
+        return false;
+    }
+    return true;
+}
+
+// The engine could not plan the route's stretch in one: plan it in steps, and if that shows it blocked take the next route.
+bool Reroute(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreature, CNWSArea *pArea, LiveArea *la,
+             RoadMap &map, Pin &pin, Search &search)
+{
+    constexpr int32_t MAX_ROUTES = 8;
+    // More than this in one update, and the next route waits for the next one.
+    constexpr float REROUTE_MS = 30.0f;
+    pin.again = false;
+    for (int32_t n = 0; pin.tries < MAX_ROUTES && !OutOfTime(); n++, pin.tries++)
+    {
+        std::vector<float> w;
+        bool ok = false;
+        if (n > 0)
+        {
+            if (FindRoute(pfi, pCreature, pArea, la, map, pin) != RoadMap::Answer::Route)
+                return false;
+            if (search.Ms() > REROUTE_MS)
+            {
+                pin.again = true;
+                return false;
+            }
+            ok = PlanLeg(pModule, pfi, pArea, la, pin.legs[0].layer, search.start, pin.end, pin.partial ? 0.0f : search.tolerance, w, STRETCH_MS / 2);
+        }
+        if (!ok && !OutOfTime())
+            ok = PlanSteps(pModule, pfi, pArea, la, map, pin, search.start, search.tolerance, w);
+        if (!ok)
+            continue;
+        search.Take(w);
+        LOG_DEBUG("%x: route %d planned, %d waypoints, %.1f ms", pCreature->m_idSelf, n + 1, (int32_t)w.size() / 2, search.Ms());
+        return true;
+    }
+    return false;
+}
+
 // The plan on one set of layers does not reach the goal. Tried, shortest guess first, keeping the shortest that
 // arrives: one plan with every stacked tile on the goal's layer (or the start's) when the start (or the goal) is
 // on an ordinary tile; two legs through a portal on a stacked tile, changing that tile's layer; two legs through
 // a spot beside the stacked tiles, all of them on the start's layer before it and on the goal's after it.
 bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreature, CNWSArea *pArea,
-            LiveArea *la, Pin &pin, float budgetMs)
+            LiveArea *la, Pin &pin, Search &search)
 {
-    const auto base = pin.legs[0].layer;
-    const Vector start = pCreature->m_vPosition;
-    const float tolerance = pfi->m_fPointTolerance;
-    struct { float sx, sy, sz, ex, ey, ez; ObjectID sa, ea; BOOL rev, full; } saved{pfi->m_fNewPointStartX,
-        pfi->m_fNewPointStartY, pfi->m_fNewPointStartZ, pfi->m_fNewPointEndX, pfi->m_fNewPointEndY,
-        pfi->m_fNewPointEndZ, pfi->m_oidNewPointStartArea, pfi->m_oidNewPointEndArea, pfi->m_bReversePoints,
-        pfi->m_bFullComplete};
-    const std::vector<float> original(pfi->m_pfWayPoints, pfi->m_pfWayPoints + std::max(0, pfi->m_nWayPoints));
-    const auto t0 = Clock::now();
-    auto ms = [&] { return MsBetween(t0, Clock::now()); };
+    const auto &base = pin.base;
+    const Vector start = search.start;
+    const float tolerance = search.tolerance;
 
     std::vector<int32_t> atStart, atGoal;
     for (auto &t : la->tiles)
@@ -757,8 +1159,9 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
             vias.push_back({{}, atGoal, start, guess(start), true, false});
         if (!OnStackedTile(pArea, la, pin.goal.x, pin.goal.y))
             vias.push_back({atStart, {}, pin.goal, guess(pin.goal), false, true});
-        for (auto &p : la->spots)
-            vias.push_back({atStart, atGoal, p, guess(p), false, false});
+        for (auto &t : la->tiles)
+            for (auto &p : t.spots)
+                vias.push_back({atStart, atGoal, p, guess(p), false, false});
     }
     for (int32_t i = 0; i < (int32_t)la->tiles.size(); i++)
         for (auto &p : la->tiles[i].portals)
@@ -776,8 +1179,6 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
     int32_t bestSplit = 0, tries = 0;
     // Each try is up to four whole plans; a route this many guesses away is not worth the wait.
     constexpr int32_t MAX_TRIES = 32;
-    s_deadline = t0 + std::chrono::microseconds((int64_t)(budgetMs * 1000.0f));
-    s_searching = true;
     for (auto &via : vias)
     {
         if (!best.empty() && via.guess >= PathLength(best))
@@ -810,41 +1211,24 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
             bestL2 = std::move(l2);
         }
     }
-    s_searching = false;
-    // A plan given up halfway leaves its search data, which the creature's next plan would go on from.
-    pfi->ResetInterTileSearchData();
-    pfi->ResetGridSearchData();
-
-    auto &w = best.empty() ? original : best;
-    delete[] pfi->m_pfWayPoints;
-    pfi->m_pfWayPoints = w.empty() ? nullptr : new float[w.size()];
-    std::copy(w.begin(), w.end(), pfi->m_pfWayPoints);
-    pfi->m_nWayPoints = (int32_t)w.size();
-    pfi->m_nLocationOnList = 0;
-    pfi->m_fPointTolerance = tolerance;
-    pfi->m_bNewPoints = false;
     if (best.empty())
     {
-        pfi->m_fNewPointStartX = saved.sx; pfi->m_fNewPointStartY = saved.sy; pfi->m_fNewPointStartZ = saved.sz;
-        pfi->m_fNewPointEndX = saved.ex; pfi->m_fNewPointEndY = saved.ey; pfi->m_fNewPointEndZ = saved.ez;
-        pfi->m_oidNewPointStartArea = saved.sa; pfi->m_oidNewPointEndArea = saved.ea;
-        pfi->m_bReversePoints = saved.rev;
-        pfi->m_bFullComplete = saved.full;
-        LOG_DEBUG("%x: no way found, %d tries, %.1f ms", pCreature->m_idSelf, tries, ms());
+        LOG_DEBUG("%x: no way found, %d tries, %.1f ms", pCreature->m_idSelf, tries, search.Ms());
         return false;
     }
-    pfi->m_fNewPointStartX = start.x; pfi->m_fNewPointStartY = start.y; pfi->m_fNewPointStartZ = start.z;
-    pfi->m_fNewPointEndX = pin.goal.x; pfi->m_fNewPointEndY = pin.goal.y; pfi->m_fNewPointEndZ = pin.goal.z;
-    pfi->m_bFullComplete = true;
+    search.Take(best);
+    pin.partial = false;
+    pin.route.clear();
+    pin.end = pin.goal;
     if (bestSplit == INT_MAX)
     {
         LOG_DEBUG("%x: path to (%.2f, %.2f, %.2f) on other layers, %d waypoints, %d tries, %.1f ms", pCreature->m_idSelf,
-                  pin.goal.x, pin.goal.y, pin.goal.z, (int32_t)best.size() / 2, tries, ms());
+                  pin.goal.x, pin.goal.y, pin.goal.z, (int32_t)best.size() / 2, tries, search.Ms());
         pin.legs = {Leg{bestL1}};
         return true;
     }
     LOG_DEBUG("%x: two-leg path to (%.2f, %.2f, %.2f), layer change at waypoint %d of %d, %d tries, %.1f ms",
-              pCreature->m_idSelf, pin.goal.x, pin.goal.y, pin.goal.z, bestSplit / 2, (int32_t)best.size() / 2, tries, ms());
+              pCreature->m_idSelf, pin.goal.x, pin.goal.y, pin.goal.z, bestSplit / 2, (int32_t)best.size() / 2, tries, search.Ms());
     pin.legs = {Leg{bestL1, bestSplit}, Leg{bestL2}};
     return true;
 }
@@ -906,6 +1290,7 @@ void InitHooks()
     s_AIUpdate = Hooks::HookFunction(Functions::_ZN12CNWSCreature8AIUpdateEv,
     +[](CNWSCreature *pThis) -> void
     {
+        BuildMaps();
         auto *pArea = pThis->GetArea();
         auto *la = GetLive(pArea);
         if (!la)
@@ -961,10 +1346,34 @@ void InitHooks()
                               : Vector{pfi->m_fNewPointEndX, pfi->m_fNewPointEndY, pfi->m_fNewPointEndZ};
             auto &pos = pCreature->m_vPosition;
             int32_t here = TileIndexAt(pArea, pos.x, pos.y), there = TileIndexAt(pArea, goal.x, goal.y);
-            Pin pin{pArea, {Leg{}}, goal};
+            Pin pin;
+            pin.area = pArea;
+            pin.legs.resize(1);
+            pin.goal = goal;
             for (auto &t : la->tiles)
                 pin.legs[0].layer.push_back(Pick(t, t.index != here && t.index == there ? goal.z : pos.z));
             LOG_DEBUG("%x plans to (%.2f, %.2f, %.2f)", pCreature->m_idSelf, goal.x, goal.y, goal.z);
+            pin.base = pin.legs[0].layer;
+            pin.end = goal;
+            if (auto *map = ReadyMap(pArea, la))
+            {
+                pin.asked = true;
+                pin.map = la->map;
+                const auto answer = FindRoute(pfi, pCreature, pArea, la, *map, pin);
+                pin.straight = answer == RoadMap::Answer::NoWay;
+                pin.blocked = answer == RoadMap::Answer::Blocked;
+                pin.hopeless = answer == RoadMap::Answer::NoSurface;
+                auto up = GaveUps().find(pCreature->m_idSelf);
+                if (up != GaveUps().end() && up->second.until <= Clock::now())
+                    GaveUps().erase(up);
+                else if (up != GaveUps().end() && std::hypot(up->second.goal.x - goal.x, up->second.goal.y - goal.y) < 1.0f &&
+                         std::abs(up->second.goal.z - goal.z) < 1.0f)
+                {
+                    pin.straight = true;
+                    pin.partial = false;
+                    pin.legs = {Leg{pin.base}};
+                }
+            }
             Pins()[pCreature->m_idSelf] = std::move(pin);
         }
         auto it = Pins().find(pCreature->m_idSelf);
@@ -976,23 +1385,73 @@ void InitHooks()
         {
             auto &layers = pin.legs[0].layer;
             Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
+            // The move compares the stored goal with its own on every update, so a stretch's end stands in for it only here.
+            const float tolerance = pfi->m_fPointTolerance;
+            const BOOL straight = pfi->m_bWalkStraightLineOnly;
+            auto aim = [&](const Vector &v)
+            {
+                bool rev = pfi->m_bReversePoints;
+                (rev ? pfi->m_fNewPointStartX : pfi->m_fNewPointEndX) = v.x;
+                (rev ? pfi->m_fNewPointStartY : pfi->m_fNewPointEndY) = v.y;
+                (rev ? pfi->m_fNewPointStartZ : pfi->m_fNewPointEndZ) = v.z;
+            };
+            if (pin.partial)
+            {
+                aim(pin.end);
+                pfi->m_fPointTolerance = 0.0f;
+            }
+            pfi->m_bWalkStraightLineOnly |= pin.straight;
+            // A stretch cut short here is planned in steps below.
+            s_searching = !pin.route.empty();
+            s_deadline = Clock::now() + std::chrono::microseconds((int64_t)(STRETCH_MS * 1000));
             r = s_PlotPath->CallOriginal<uint32_t>(pThis, pfi, nTimeSlice);
+            s_searching = false;
+            pfi->m_bWalkStraightLineOnly = straight;
+            if (pin.partial)
+            {
+                aim(pin.goal);
+                pfi->m_fPointTolerance = tolerance;
+            }
+            if (pin.straight && r != ACTION_IN_PROGRESS)
+                pin.checked = true;
         }
         if (r == ACTION_IN_PROGRESS || pin.checked)
             return r;
         if (!pin.waiting)
         {
-            bool reached = r == ACTION_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.goal, pfi->m_fPointTolerance);
+            bool reached = r == ACTION_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.end, pin.partial ? 0.0f : pfi->m_fPointTolerance);
             LOG_DEBUG("%x plan %s: %d waypoints, ends (%.2f, %.2f)%s", pCreature->m_idSelf, r == ACTION_COMPLETE ? "complete" : "failed",
                       pfi->m_nWayPoints / 2, pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 2] : 0.0f,
                       pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 1] : 0.0f, reached ? "" : ", short of the goal");
-            if (reached || pfi->m_nWayPoints < 0)
+            if (reached || pin.hopeless || pfi->m_nWayPoints < 0)
             {
                 pin.checked = true;
                 return r;
             }
         }
         auto now = Clock::now();
+        auto *map = ReadyMap(pArea, la);
+        if (la->map && !map && (!pin.waiting || MsBetween(pin.since, now) < MAX_WAIT_MS))
+        {
+            // The road map is on its way: hold until it can tell.
+            if (!pin.waiting)
+            {
+                pin.waiting = true;
+                pin.planResult = r;
+                pin.since = now;
+            }
+            pfi->m_bFullComplete = false;
+            return ACTION_IN_PROGRESS;
+        }
+        if (map && (!pin.asked || pin.map.lock() != la->map))
+        {
+            // Planned without the map, or on one that a changed tile has replaced since.
+            LOG_DEBUG("%x plans again: %s", pCreature->m_idSelf, pin.asked ? "the map was replaced" : "the map is ready");
+            pfi->m_bFullComplete = true;
+            ForceReplan(pfi);
+            Pins().erase(it);
+            return ACTION_IN_PROGRESS;
+        }
         auto &own = Debts()[pCreature->m_idSelf];
         auto &shared = pCreature->m_bPlayerCharacter ? s_playersDebt : s_othersDebt;
         float budget = SEARCH_MS - shared.PayBack(now, SHARED_MS_PER_SECOND);
@@ -1023,11 +1482,86 @@ void InitHooks()
             LOG_DEBUG("%x: detour skipped, %.1f ms spent recently, %.1f ms by all", pCreature->m_idSelf, own.ms, shared.ms);
             return r;
         }
-        bool found = Detour(pThis, pfi, pCreature, pArea, la, pin, budget);
+        bool found, again;
+        {
+            Search search(pfi, pCreature->m_vPosition, pin.goal, budget);
+            if (pin.route.empty())
+                map = nullptr;
+            found = map && Reroute(pThis, pfi, pCreature, pArea, la, *map, pin, search);
+            // The map has just run out of routes: the search is only there in case it missed something.
+            constexpr float SECOND_LOOK_MS = 25.0f;
+            again = map && !found && pin.again;
+            const bool looked = !again && !found && (map || pin.blocked) && !OutOfTime();
+            if (looked)
+                s_deadline = std::min(s_deadline, Clock::now() + Clock::duration(std::chrono::microseconds((int64_t)(SECOND_LOOK_MS * 1000))));
+            if (!found && !again)
+                found = Detour(pThis, pfi, pCreature, pArea, la, pin, search);
+            if (!found && !again && (looked || !OutOfTime()))
+                GaveUps()[pCreature->m_idSelf] = {pin.goal, Clock::now() + GIVE_UP_TIME};
+        }
         float spent = MsBetween(now, Clock::now());
         own.ms += spent;
         shared.ms += spent;
+        if (again)
+        {
+            pin.checked = false;
+            pin.waiting = true;
+            pin.planResult = r;
+            pin.since = now;
+            pfi->m_bFullComplete = false;
+            return ACTION_IN_PROGRESS;
+        }
+        if (!found)
+            pin.partial = false;
         return found ? ACTION_COMPLETE : r;
+    }, Hooks::Order::Early);
+
+    // Walks a route stretch after stretch, and on past a place straight above or below the goal: the move takes a
+    // creature at the goal's x/y as arrived, whatever its height.
+    s_MoveToPoint = Hooks::HookFunction(&CNWSCreature::AIActionMoveToPoint,
+    +[](CNWSCreature *pThis, CNWSObjectActionNode *pNode) -> uint32_t
+    {
+        auto *pArea = pThis->GetArea();
+        auto *pfi = pThis->m_pcPathfindInformation;
+        if (!pNode || !pfi || !GetLive(pArea))
+            return s_MoveToPoint->CallOriginal<uint32_t>(pThis, pNode);
+        const auto &pos = pThis->m_vPosition;
+        const auto queued = pThis->m_lQueuedActions.Count();
+        uint32_t r = 0;
+        auto *pin = PinFor(pThis, pArea);
+        if (pin && !pin->route.empty())
+            if (auto trip = Trips().find(pThis->m_idSelf); trip != Trips().end() && trip->second.hold > Clock::now())
+                return ACTION_IN_PROGRESS;
+        if (pin && pin->checked && pfi->m_bFullComplete && !pfi->m_bNewPoints && pfi->m_nWayPoints >= 4)
+        {
+            const float *w = pfi->m_pfWayPoints;
+            const int32_t n = pfi->m_nWayPoints;
+            float left = 0;
+            for (int32_t i = std::max(0, pfi->m_nLocationOnList); i + 1 < n; i += 2)
+                left += i == pfi->m_nLocationOnList ? std::hypot(w[i] - pos.x, w[i + 1] - pos.y) : std::hypot(w[i] - w[i - 2], w[i + 1] - w[i - 1]);
+            if (left > 1.0f && std::hypot(pin->goal.x - pos.x, pin->goal.y - pos.y) < 0.5f && std::abs(pin->goal.z - pos.z) > 1.5f)
+                r = pThis->WalkUpdateLocation(pNode->m_nGroupActionId);
+            // Planning on a little early keeps it walking. Not where the change is on the tile itself, which it has to reach.
+            else if (pin->partial && left < 1.0f && std::hypot(w[0] - pos.x, w[1] - pos.y) > 3.0f && !pin->atMeeting)
+                ForceReplan(pfi);
+        }
+        if (!r)
+            r = s_MoveToPoint->CallOriginal<uint32_t>(pThis, pNode);
+        if (r != ACTION_COMPLETE || pThis->m_lQueuedActions.Count() != queued)
+            return r;
+        pin = PinFor(pThis, pArea);
+        if (!pin || !pin->checked || pin->route.empty() ||
+            (pfi->m_oidMovingTo != Constants::OBJECT_INVALID && pThis->GetIsInUseRange(pfi->m_oidMovingTo, 0.0f, false)))
+            return r;
+        if (std::hypot(pin->end.x - pos.x, pin->end.y - pos.y) < 1.0f)
+            return pin->partial ? ACTION_IN_PROGRESS : r; // the end of a stretch: the next update plans on from here
+        // Something in the way ended the walk before it reached the goal's floor: wait a moment and plan around it, a few times.
+        auto trip = Trips().find(pThis->m_idSelf);
+        if ((!pin->partial && std::abs(pin->goal.z - pos.z) < 1.5f) || trip == Trips().end() || ++trip->second.stopped > 4)
+            return r;
+        trip->second.hold = Clock::now() + std::chrono::milliseconds(400);
+        LOG_DEBUG("%x is stopped at (%.2f, %.2f), tries again", pThis->m_idSelf, pos.x, pos.y);
+        return ACTION_IN_PROGRESS;
     }, Hooks::Order::Early);
 
     // The engine's search steps that do not test its time slice; see s_searching.
@@ -1225,6 +1759,8 @@ void InitHooks()
     {
         Approaches().erase(pThis->m_idSelf);
         Debts().erase(pThis->m_idSelf);
+        GaveUps().erase(pThis->m_idSelf);
+        Trips().erase(pThis->m_idSelf);
         if (Pins().erase(pThis->m_idSelf))
             LOG_DEBUG("%x destroyed: plan dropped, %zu left", pThis->m_idSelf, Pins().size());
         s_CreatureDestructor->CallOriginal<void>(pThis);
