@@ -1,2 +1,3 @@
 add_plugin(WalkLayers
-    "WalkLayers.cpp")
+    "WalkLayers.cpp"
+    "RoadMap.cpp")
