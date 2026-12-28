@@ -124,6 +124,15 @@ CNWSCreature* CreatureOf(ObjectID oid)
 // stands when they differ (the same reset the engine does when a door blocks the way).
 void ForceReplan(CPathfindInformation *pfi)
 {
+    if (pfi->m_bNewPoints)
+        return; // starts afresh anyway
+    // A plan still under way is ended first: the engine would go on with it to the shifted point before it compares.
+    if (!pfi->m_bFullComplete)
+    {
+        pfi->ResetInterTileSearchData();
+        pfi->ResetGridSearchData();
+        pfi->m_bFullComplete = true;
+    }
     if (pfi->m_bReversePoints)
         pfi->m_fNewPointStartX += 10000.0f;
     else
