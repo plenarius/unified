@@ -11,6 +11,7 @@
 #include "API/CNWSTile.hpp"
 #include "API/CNWTileData.hpp"
 #include "API/CNWTileSet.hpp"
+#include "API/CNWTileSurfaceMesh.hpp"
 #include "API/CPathfindInformation.hpp"
 #include "API/CNWSObjectActionNode.hpp"
 #include "API/CNWSCombatRound.hpp"
@@ -44,7 +45,8 @@ constexpr uint32_t ACTION_IN_PROGRESS = 1, ACTION_COMPLETE = 2, ACTION_FAILED = 
 Hooks::Hook s_AIUpdate, s_PlotPath, s_NoCreaturesOnLine, s_BumpFriends, s_GetSurfaceMaterial, s_ComputeHeight,
     s_PositionWalkable, s_TestSafeLocationPoint, s_ComputeSafeLocation, s_ComputeSafeLocationInDirection,
     s_ComputeNonVisibleLocation, s_ClearLineOfSight, s_WalkToWaypoint, s_GroupWalkToWaypoint, s_AreaDestructor,
-    s_AreaManagement, s_LoadArea, s_LoadGIT, s_CreatureDestructor, s_GetCreature, s_AttackObject;
+    s_AreaManagement, s_LoadArea, s_LoadGIT, s_CreatureDestructor, s_GetCreature, s_AttackObject,
+    s_TileSuccessors, s_FaceSuccessors, s_TestDirectLine;
 
 // Approaches an attacker made to a target on another layer: target, where it stood, how many.
 struct Approach { ObjectID target; Vector from; int32_t count; std::chrono::steady_clock::time_point last; };
@@ -67,7 +69,12 @@ struct LiveArea { std::vector<LiveTile> tiles; std::unordered_map<int32_t, int32
 // from the plan's first slice until it walks off them. A path through a portal has two legs; the first is
 // walked up to waypoint `until` (an index into the float list).
 struct Leg { std::vector<int32_t> layer; int32_t until = INT_MAX; };
-struct Pin { CNWSArea *area; std::vector<Leg> legs; Vector goal; bool checked = false; };
+// waiting: the first plan did not arrive (planResult) and the search for another waits for its turn.
+struct Pin
+{
+    CNWSArea *area; std::vector<Leg> legs; Vector goal; bool checked = false;
+    bool waiting = false; uint32_t planResult = 0; std::chrono::steady_clock::time_point since{};
+};
 
 // Function-local statics: hooks can run before this file's static initialisers have.
 std::unordered_map<ObjectID, AreaConfig>& AreaConfigs() { static std::unordered_map<ObjectID, AreaConfig> m; return m; }
@@ -76,9 +83,37 @@ std::unordered_map<std::string, AreaConfig>& ResRefConfigs() { static std::unord
 std::unordered_map<CNWSArea*, AreaConfig>& FileConfigs() { static std::unordered_map<CNWSArea*, AreaConfig> m; return m; }
 std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>>& Live() { static std::unordered_map<CNWSArea*, std::unique_ptr<LiveArea>> m; return m; }
 std::unordered_map<ObjectID, Pin>& Pins() { static std::unordered_map<ObjectID, Pin> m; return m; }
-// Detour time a creature has spent recently, paid back at DETOUR_MS_PER_SECOND.
-struct DetourDebt { std::chrono::steady_clock::time_point at; float ms = 0; };
-std::unordered_map<ObjectID, DetourDebt>& Debts() { static std::unordered_map<ObjectID, DetourDebt> m; return m; }
+
+using Clock = std::chrono::steady_clock;
+float MsBetween(Clock::time_point a, Clock::time_point b) { return std::chrono::duration<float, std::milli>(b - a).count(); }
+
+// A detour runs whole plans in one update. One that finds a way takes 13-55 ms on a slow machine, twice that on a busy
+// one, so a search gets SEARCH_MS. All creatures share an allowance of that size, refilled at SHARED_MS_PER_SECOND;
+// players have their own. With under SEARCH_MIN_MS left a creature waits for its turn, up to MAX_WAIT_MS.
+constexpr float SEARCH_MS = 100.0f, SEARCH_MIN_MS = 50.0f, SHARED_MS_PER_SECOND = 100.0f, MAX_WAIT_MS = 2000.0f;
+// Each creature may also spend only this much on average after a burst.
+constexpr float CREATURE_MS_PER_SECOND = 25.0f, CREATURE_BURST_MS = 100.0f;
+
+// Search time spent recently and not yet paid back.
+struct Debt
+{
+    Clock::time_point at;
+    float ms = 0;
+    float PayBack(Clock::time_point now, float perSecond)
+    {
+        ms = std::max(0.0f, ms - MsBetween(at, now) / 1000.0f * perSecond);
+        at = now;
+        return ms;
+    }
+};
+std::unordered_map<ObjectID, Debt>& Debts() { static std::unordered_map<ObjectID, Debt> m; return m; }
+Debt s_playersDebt, s_othersDebt;
+
+// Set while a detour is searched. The engine tests its time slice only between tiles: a search over the tiles, inside
+// one or along the finished path runs on past it, so those steps are hooked to find nothing more after the deadline.
+bool s_searching = false;
+Clock::time_point s_deadline;
+bool OutOfTime() { return s_searching && Clock::now() >= s_deadline; }
 
 CNWSCreature* CreatureOf(ObjectID oid)
 {
@@ -619,13 +654,23 @@ bool PlanLeg(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pArea, Li
     pfi->ResetGridSearchData();
     pfi->m_nCallsToPlotPath = 0;
     pfi->m_bUsePlotGridPath = false;
-    uint32_t r;
+    uint32_t r = ACTION_FAILED;
+    // Half the time left: a leg that leads nowhere from one end is often found at once from the other.
+    const auto searchEnd = s_deadline, now = Clock::now();
+    if (now < searchEnd)
+        s_deadline = now + (searchEnd - now) / 2;
     {
         Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
         int32_t guard = 0;
-        do r = s_PlotPath->CallOriginal<uint32_t>(pModule, pfi, 50000u);
-        while (r == ACTION_IN_PROGRESS && ++guard < 64);
+        do
+        {
+            float left = MsBetween(Clock::now(), s_deadline);
+            if (left <= 0.0f)
+                break;
+            r = s_PlotPath->CallOriginal<uint32_t>(pModule, pfi, (uint32_t)std::min(50000.0f, std::max(1.0f, left * 1000.0f)));
+        } while (r == ACTION_IN_PROGRESS && ++guard < 64);
     }
+    s_deadline = searchEnd;
     if (r != ACTION_COMPLETE || !Reached(pfi, pArea, la, layers, to, tolerance))
     {
         int32_t n = pfi->m_nWayPoints;
@@ -644,6 +689,8 @@ bool PlanLegEither(CNWSModule *pModule, CPathfindInformation *pfi, CNWSArea *pAr
 {
     if (PlanLeg(pModule, pfi, pArea, la, layers, from, to, tolerance, out))
         return true;
+    if (OutOfTime())
+        return false;
     std::vector<float> back;
     if (!PlanLeg(pModule, pfi, pArea, la, layers, to, from, 0.0f, back) || back.size() < 4)
         return false;
@@ -671,7 +718,7 @@ float PathLength(const std::vector<float> &w)
 // on an ordinary tile; two legs through a portal on a stacked tile, changing that tile's layer; two legs through
 // a spot beside the stacked tiles, all of them on the start's layer before it and on the goal's after it.
 bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreature, CNWSArea *pArea,
-            LiveArea *la, Pin &pin)
+            LiveArea *la, Pin &pin, float budgetMs)
 {
     const auto base = pin.legs[0].layer;
     const Vector start = pCreature->m_vPosition;
@@ -681,8 +728,8 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
         pfi->m_fNewPointEndZ, pfi->m_oidNewPointStartArea, pfi->m_oidNewPointEndArea, pfi->m_bReversePoints,
         pfi->m_bFullComplete};
     const std::vector<float> original(pfi->m_pfWayPoints, pfi->m_pfWayPoints + std::max(0, pfi->m_nWayPoints));
-    const auto t0 = std::chrono::steady_clock::now();
-    auto ms = [&] { return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
+    const auto t0 = Clock::now();
+    auto ms = [&] { return MsBetween(t0, Clock::now()); };
 
     std::vector<int32_t> atStart, atGoal;
     for (auto &t : la->tiles)
@@ -718,14 +765,15 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
     std::vector<float> best;
     std::vector<int32_t> bestL1, bestL2;
     int32_t bestSplit = 0, tries = 0;
-    // Each try is up to four whole plans; a route this many guesses or this long a search is not worth the wait.
+    // Each try is up to four whole plans; a route this many guesses away is not worth the wait.
     constexpr int32_t MAX_TRIES = 32;
-    constexpr float MAX_MS = 100.0f;
+    s_deadline = t0 + std::chrono::microseconds((int64_t)(budgetMs * 1000.0f));
+    s_searching = true;
     for (auto &via : vias)
     {
         if (!best.empty() && via.guess >= PathLength(best))
             break;
-        if (tries++ >= MAX_TRIES || ms() > MAX_MS)
+        if (tries++ >= MAX_TRIES || OutOfTime())
             break;
         std::vector<float> w1, w2;
         bool ok1 = via.atStart || PlanLegEither(pModule, pfi, pArea, la, via.l1, start, via.pos, via.atGoal ? tolerance : 0.0f, w1);
@@ -753,6 +801,10 @@ bool Detour(CNWSModule *pModule, CPathfindInformation *pfi, CNWSCreature *pCreat
             bestL2 = std::move(l2);
         }
     }
+    s_searching = false;
+    // A plan given up halfway leaves its search data, which the creature's next plan would go on from.
+    pfi->ResetInterTileSearchData();
+    pfi->ResetGridSearchData();
 
     auto &w = best.empty() ? original : best;
     delete[] pfi->m_pfWayPoints;
@@ -857,6 +909,8 @@ void InitHooks()
             auto *t = StackedTileAt(pArea, la, pThis->m_vPosition.x, pThis->m_vPosition.y);
             if (pThis->m_lQueuedActions.Count() == 0 || !pfi)
             {
+                if (pin->waiting && pfi)
+                    ForceReplan(pfi);
                 Pins().erase(pThis->m_idSelf);
                 pin = nullptr;
             }
@@ -908,7 +962,8 @@ void InitHooks()
         if (it == Pins().end() || it->second.area != pArea)
             return s_PlotPath->CallOriginal<uint32_t>(pThis, pfi, nTimeSlice);
         auto &pin = it->second;
-        uint32_t r;
+        uint32_t r = pin.planResult;
+        if (!pin.waiting)
         {
             auto &layers = pin.legs[0].layer;
             Swap swap(la, [&](int32_t i, const LiveTile&) { return layers[i]; });
@@ -916,31 +971,71 @@ void InitHooks()
         }
         if (r == ACTION_IN_PROGRESS || pin.checked)
             return r;
-        pin.checked = true;
-        bool reached = r == ACTION_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.goal, pfi->m_fPointTolerance);
-        LOG_DEBUG("%x plan %s: %d waypoints, ends (%.2f, %.2f)%s", pCreature->m_idSelf, r == ACTION_COMPLETE ? "complete" : "failed",
-                  pfi->m_nWayPoints / 2, pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 2] : 0.0f,
-                  pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 1] : 0.0f, reached ? "" : ", short of the goal");
-        if (reached)
-            return r;
-        if (pfi->m_nWayPoints < 0)
-            return r;
-        // A detour runs whole plans in one update (a floor-to-deck route takes ~35 ms). Each creature may spend
-        // DETOUR_MS_PER_SECOND on average after a burst, so repeated clicks or AI retries cannot stall the server.
-        constexpr float DETOUR_MS_PER_SECOND = 25.0f, DETOUR_BURST_MS = 100.0f;
-        auto now = std::chrono::steady_clock::now();
-        auto &debt = Debts()[pCreature->m_idSelf];
-        debt.ms = std::max(0.0f, debt.ms - std::chrono::duration<float>(now - debt.at).count() * DETOUR_MS_PER_SECOND);
-        debt.at = now;
-        if (debt.ms > DETOUR_BURST_MS)
+        if (!pin.waiting)
         {
-            LOG_DEBUG("%x: detour skipped, %.1f ms spent recently", pCreature->m_idSelf, debt.ms);
+            bool reached = r == ACTION_COMPLETE && Reached(pfi, pArea, la, pin.legs[0].layer, pin.goal, pfi->m_fPointTolerance);
+            LOG_DEBUG("%x plan %s: %d waypoints, ends (%.2f, %.2f)%s", pCreature->m_idSelf, r == ACTION_COMPLETE ? "complete" : "failed",
+                      pfi->m_nWayPoints / 2, pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 2] : 0.0f,
+                      pfi->m_nWayPoints >= 2 ? pfi->m_pfWayPoints[pfi->m_nWayPoints - 1] : 0.0f, reached ? "" : ", short of the goal");
+            if (reached || pfi->m_nWayPoints < 0)
+            {
+                pin.checked = true;
+                return r;
+            }
+        }
+        auto now = Clock::now();
+        auto &own = Debts()[pCreature->m_idSelf];
+        auto &shared = pCreature->m_bPlayerCharacter ? s_playersDebt : s_othersDebt;
+        float budget = SEARCH_MS - shared.PayBack(now, SHARED_MS_PER_SECOND);
+        bool tired = own.PayBack(now, CREATURE_MS_PER_SECOND) > CREATURE_BURST_MS;
+        if (!tired && budget < SEARCH_MIN_MS)
+        {
+            if (!pin.waiting)
+            {
+                pin.waiting = true;
+                pin.planResult = r;
+                pin.since = now;
+            }
+            if (MsBetween(pin.since, now) < MAX_WAIT_MS)
+            {
+                // As while the engine's own plan is under way: the move stands still and asks again next update.
+                pfi->m_bFullComplete = false;
+                return ACTION_IN_PROGRESS;
+            }
+        }
+        pin.checked = true;
+        if (pin.waiting)
+        {
+            pin.waiting = false;
+            pfi->m_bFullComplete = true;
+        }
+        if (tired || budget < SEARCH_MIN_MS)
+        {
+            LOG_DEBUG("%x: detour skipped, %.1f ms spent recently, %.1f ms by all", pCreature->m_idSelf, own.ms, shared.ms);
             return r;
         }
-        bool found = Detour(pThis, pfi, pCreature, pArea, la, pin);
-        debt.ms += std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - now).count();
+        bool found = Detour(pThis, pfi, pCreature, pArea, la, pin, budget);
+        float spent = MsBetween(now, Clock::now());
+        own.ms += spent;
+        shared.ms += spent;
         return found ? ACTION_COMPLETE : r;
     }, Hooks::Order::Early);
+
+    // The engine's search steps that do not test its time slice; see s_searching.
+    s_TileSuccessors = Hooks::HookFunction(&CNWSArea::InterTileDFSGenerateSuccessors,
+    +[](CNWSArea *pThis, int32_t nLevel, int32_t x, int32_t y, int32_t nRegion) -> int32_t
+    { return OutOfTime() ? 0 : s_TileSuccessors->CallOriginal<int32_t>(pThis, nLevel, x, y, nRegion); }, Hooks::Order::Early);
+
+    s_FaceSuccessors = Hooks::HookFunction(&CNWTileSurfaceMesh::IntraTileDFSGenerateSuccessors,
+    +[](CNWTileSurfaceMesh *pThis, int32_t bAdjacenciesOnly, CNWTile *pTile, CNWArea *pArea, float x, float y, int32_t nTriangle,
+        CPathfindInformation *pfi, CPathfindInfoIntraTileSuccessors **pSuccessors) -> int32_t
+    { return OutOfTime() ? 0 : s_FaceSuccessors->CallOriginal<int32_t>(pThis, bAdjacenciesOnly, pTile, pArea, x, y, nTriangle, pfi, pSuccessors); },
+    Hooks::Order::Early);
+
+    s_TestDirectLine = Hooks::HookFunction(&CNWSArea::TestDirectLine,
+    +[](CNWSArea *pThis, float x0, float y0, float x1, float y1, float fSpace, float fHeight, int32_t bIgnoreDoors) -> int32_t
+    { return OutOfTime() ? 0 : s_TestDirectLine->CallOriginal<int32_t>(pThis, x0, y0, x1, y1, fSpace, fHeight, bIgnoreDoors); },
+    Hooks::Order::Early);
 
     // Creature collision is 2D (x/y circles). While one creature's line is tested, creatures on another layer
     // than it are not found by id, so the test passes them like empty ground.

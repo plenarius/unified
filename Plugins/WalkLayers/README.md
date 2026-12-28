@@ -124,8 +124,11 @@ found or set.
 - A route needing more than one layer change on the way, or a change at a spot that is neither where two layers
   meet on a stacked tile nor on an ordinary tile beside one, is not found.
 - A plan that needs a second try is computed in one go rather than spread over updates like the engine's own plans;
-  each guess is up to four whole plans, at most 32 guesses, all on the update it happens in. No new guess starts
-  after 100 ms, and a creature that has searched for over 100 ms recently (paid back at 25 ms a second) walks the
-  first plan instead, as when no way is found: rapid repeated clicks onto another layer can end on the wrong one.
+  each guess is up to four whole plans, at most 32 guesses. The whole search gets 100 ms and one plan at most half of
+  what is left; when the time is up, the best way found so far is taken, else the first plan is walked.
+- All searches together may take 100 ms at once and 100 ms a second after that; players and other creatures each have
+  their own such allowance. While it is used up a creature stands and waits its turn, up to 2 seconds, then walks the
+  first plan. A creature that has searched for over 100 ms recently (paid back at 25 ms a second) walks the first plan
+  at once: rapid repeated clicks onto another layer can end on the wrong one.
 - Sight between layers ignores a variant's non-walkable faces that exist on that layer only; a wall modelled in one
   variant and missing from the other does not block sight between layers.
