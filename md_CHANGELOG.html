@@ -238,6 +238,7 @@ Removed</h2>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Fixed</h2>
 <ul>
+<li>Administration: <code><a class="el" href="group__admin.html#ga630c8b53f98ea80533a26108784aa31e" title="Reload all rules (2da stuff etc).">NWNX_Administration_ReloadRules()</a></code> now gives placeables.2da rows added or given another model by the reload their walkmesh.</li>
 <li>Tweaks: <code>NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH</code> closes the panel before the player's object update instead of while it is written, which threw away the update: a creature that left the game while a player had its inventory open stayed on that player's screen.</li>
 <li>Tweaks: <code>NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE</code> no longer mixes up the order past 32 characters or lists files with the same character name twice. <code>NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE_NUM_CHARS</code> is at most 29791.</li>
 <li>SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until <code>ROLLBACK</code> (succeeds) or <code>COMMIT</code> (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.</li>
@@ -1836,7 +1837,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Tue Dec 29 2026 06:19:48 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Tue Dec 29 2026 09:29:50 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
