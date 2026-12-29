@@ -126,6 +126,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Removed NWNX_Lua and NWNX_SpellChecker due to presumably being unused and bitrotten.
 
 ### Fixed
+- Administration: `NWNX_Administration_ReloadRules()` now gives placeables.2da rows added or given another model by the reload their walkmesh.
 - Tweaks: `NWNX_TWEAKS_FIX_INVENTORY_PANEL_OWNER_CRASH` closes the panel before the player's object update instead of while it is written, which threw away the update: a creature that left the game while a player had its inventory open stayed on that player's screen.
 - Tweaks: `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE` no longer mixes up the order past 32 characters or lists files with the same character name twice. `NWNX_TWEAKS_CHARLIST_SORT_BY_LAST_PLAYED_DATE_NUM_CHARS` is at most 29791.
 - SQL: a reconnect with a transaction open no longer lets the rest of that transaction commit statement by statement: statements are refused until `ROLLBACK` (succeeds) or `COMMIT` (fails), for MySQL, PostgreSQL and SQLite. A SQLite reconnect also closes the old handle.
