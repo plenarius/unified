@@ -36,6 +36,7 @@ add_plugin(Tweaks
     "FixTriggerEnterDetection.cpp"
     "FixTriggerPointTest.cpp"
     "LimitDriveStartCorrection.cpp"
+    "FixVisualTransformLerpProgress.cpp"
     "FixUnlimitedPotionsBug.cpp"
     "FixTakeGoldNoCallerCrash.cpp"
     "FixGridSearchOutOfBounds.cpp"

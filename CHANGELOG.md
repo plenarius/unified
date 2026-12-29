@@ -63,6 +63,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Core: added `NWNX_CORE_LOG_CONTEXT` to add the running script's `script`, `oid`, `tag` and `area` to records with fields.
 - Core: added `NWNX_CORE_LOG_FILE_ROTATE_SIZE|TIME`, `NWNX_CORE_LOG_FILE_KEEP` and `NWNX_CORE_LOG_FILE_KEEP_PREVIOUS` to rotate NWNX's own log file like the engine's, `logrotate nwnx|all`, and `logreopen` and `NWNX_CORE_LOG_REOPEN_SIGNAL` to reopen log files moved by an external logrotate.
 - Core: added the C functions `NWNX_Log_Emit` and `NWNX_Log_IsEnabled` (`Core/NWNXLog.h`) so DotNET, SWIG and Ruby can write records, with fields, into NWNX's log.
+- Tweaks: added `NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS` (default on) so a client joins a linear visual transform lerp where it is instead of at its start.
 
 ##### New Plugins
 - WalkLayers: stacked walkable layers on one tile (a bridge you walk over while others walk under it): each creature paths, walks, collides, fights and is placed on the layer its z is on, using one tile variant per layer, set up per area by a `<resref>.jui` file in the hak. Routes over any number of layers come from a map of the area's walkable surfaces made when it loads; planning has a time budget, and all creatures share an allowance.
