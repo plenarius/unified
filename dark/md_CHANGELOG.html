@@ -164,6 +164,7 @@ Added</h2>
 <li>Core: added <code>NWNX_CORE_LOG_CONTEXT</code> to add the running script's <code>script</code>, <code>oid</code>, <code>tag</code> and <code>area</code> to records with fields.</li>
 <li>Core: added <code>NWNX_CORE_LOG_FILE_ROTATE_SIZE|TIME</code>, <code>NWNX_CORE_LOG_FILE_KEEP</code> and <code>NWNX_CORE_LOG_FILE_KEEP_PREVIOUS</code> to rotate NWNX's own log file like the engine's, <code>logrotate nwnx|all</code>, and <code>logreopen</code> and <code>NWNX_CORE_LOG_REOPEN_SIGNAL</code> to reopen log files moved by an external logrotate.</li>
 <li>Core: added the C functions <code>NWNX_Log_Emit</code> and <code>NWNX_Log_IsEnabled</code> (<code>Core/NWNXLog.h</code>) so DotNET, SWIG and Ruby can write records, with fields, into NWNX's log.</li>
+<li>Tweaks: added <code>NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS</code> (default on) so a client joins a linear visual transform lerp where it is instead of at its start.</li>
 </ul>
 <h4><a class="anchor" id="autotoc_md12"></a>
 New Plugins</h4>
@@ -1838,7 +1839,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Tue Dec 29 2026 21:23:32 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Tue Dec 29 2026 21:24:02 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
