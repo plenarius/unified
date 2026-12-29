@@ -209,6 +209,7 @@ New NWScript Functions</h4>
 <h2><a class="anchor" id="autotoc_md14"></a>
 Changed</h2>
 <ul>
+<li>API: regenerated the engine API headers (nwnxee/unified#1953 by Daztek): several struct sizes and the <code>CTlkTable</code> vtable now match nwserver 8193.37-17. Out-of-tree plugins: <code>Database.hpp</code> is now <code>NWSQLite_Database.hpp</code>, <code>SHA1.hpp</code> is <code>Hash_SHA1.hpp</code>, <code>CNWCSync.hpp</code> is <code>NWSync_CNWCSync.hpp</code>, and <code>Vector::MagnitudeSquared()</code> is <code>magnitudeSquared()</code>.</li>
 <li>Creature: added a <code>bypass</code> parameter to <code>LevelUp()</code> to skip class prerequisites, alignment restrictions or all class requirements.</li>
 <li>Damage: Added bRangedAttack to the <a class="el" href="structNWNX__Damage__AttackEventData.html" title="Attack Event Data.">NWNX_Damage_AttackEventData</a> struct.</li>
 <li>Events: Added ID to the NWNX_ON_ITEMPROPERTY_EFFECT_* events data.</li>
@@ -1835,7 +1836,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Mon Dec 28 2026 19:27:25 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Tue Dec 29 2026 06:19:49 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
