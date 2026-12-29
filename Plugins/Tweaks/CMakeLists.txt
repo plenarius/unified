@@ -49,6 +49,7 @@ add_plugin(Tweaks
     "PreserveActionsOnDMPossess.cpp"
     "PreserveDepletedItems.cpp"
     "RetainLocalVariablesOnItemSplit.cpp"
+    "KeepCameraHeight.cpp"
     "SendTlkOverrideBeforeChargen.cpp"
     "SneakAttackCritImmunity.cpp"
     "StringToIntBaseToAuto.cpp"
