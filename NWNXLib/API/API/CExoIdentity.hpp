@@ -1,11 +1,6 @@
 #pragma once
 #include "nwn_api.hpp"
 
-#include <cstdint>
-
-#include "BOOL.hpp"
-#include "STRREF.hpp"
-
 #ifdef NWN_API_PROLOGUE
 NWN_API_PROLOGUE(CExoIdentity)
 #endif
@@ -23,7 +18,6 @@ struct CExoIdentity
         MICROSOFT = 5,
         APPLE_GAME_CENTER = 6
     };
-
 
 #ifdef NWN_CLASS_EXTENSION_CExoIdentity
     NWN_CLASS_EXTENSION_CExoIdentity

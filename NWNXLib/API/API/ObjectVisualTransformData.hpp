@@ -6,7 +6,6 @@
 
 #include "CAurObjectVisualTransformData.hpp"
 
-struct CNWCMessage;
 struct CNWMessage;
 struct CNWSPlayer;
 

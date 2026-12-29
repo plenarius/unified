@@ -16,7 +16,6 @@
 #include "OBJECT_ID.hpp"
 #include "RESTYPE.hpp"
 #include "STRREF.hpp"
-#include "Support.hpp"
 
 struct C2DA;
 struct CCampaignDB;

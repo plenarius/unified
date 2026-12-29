@@ -4,7 +4,6 @@
 #include <cstdint>
 
 #include "BOOL.hpp"
-#include "CExoLocString.hpp"
 #include "CExoString.hpp"
 
 struct CClientExoApp;

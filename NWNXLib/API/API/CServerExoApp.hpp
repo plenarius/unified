@@ -15,7 +15,6 @@
 #include "List.hpp"
 #include "NWSync_Advertisement.hpp"
 #include "OBJECT_ID.hpp"
-#include "Support.hpp"
 
 struct CCampaignDB;
 struct CConnectionLib;
