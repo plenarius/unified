@@ -24,10 +24,6 @@ struct CExoIdentity
         APPLE_GAME_CENTER = 6
     };
 
-    void StartIdentityFetch();
-    BOOL IsIdentityFetchComplete();
-    BOOL GetIdentity(uint8_t * pIdentity, uint32_t * nIdentityLength, uint8_t * pToken, uint32_t * nTokenLength, STRREF * errorMessage);
-    IdentityType GetIdentityType();
 
 #ifdef NWN_CLASS_EXTENSION_CExoIdentity
     NWN_CLASS_EXTENSION_CExoIdentity
