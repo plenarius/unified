@@ -1,5 +1,9 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__redis__short_8nss.html#afb3937256478125b9a0a5afcbacedd73":[4,0,3,34,1,3,60],
+"nwnx__redis__short_8nss.html#affe5b552f1dd6710fe6eeec022c71955":[4,0,3,34,1,3,144],
+"nwnx__redis__short_8nss_source.html":[4,0,3,34,1,3],
+"nwnx__rename_8nss.html":[4,0,3,35,0,0],
 "nwnx__rename_8nss_source.html":[4,0,3,35,0,0],
 "nwnx__respush_8nss.html":[4,0,3,37,0,0],
 "nwnx__respush_8nss_source.html":[4,0,3,37,0,0],
@@ -245,9 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__IPUnpacked.html#ab280d7238552e633946cfc1cc1bf2571":[0,25,2,3],
 "structNWNX__IPUnpacked.html#ad0a17e958cb47f9e3c5e182784bfe5a0":[0,25,2,5],
 "structNWNX__IPUnpacked.html#ad8edb88bbe3a1b0195ff9fab79242c3a":[0,25,2,11],
-"structNWNX__IPUnpacked.html#ad95e63782ed593741a81e19741a978dc":[0,25,2,4],
-"structNWNX__IPUnpacked.html#adec6dfc16333f7643f4b2b3a948a461d":[0,25,2,8],
-"structNWNX__IPUnpacked.html#ae35c18ac2c0b8af028ee28e2f424b486":[0,25,2,7],
-"structNWNX__ItemAppearance__Weapon.html":[0,24,2],
-"structNWNX__ItemAppearance__Weapon.html#a374d865f9122cd776486b75b32afe6a6":[0,24,2,0]
+"structNWNX__IPUnpacked.html#ad95e63782ed593741a81e19741a978dc":[0,25,2,4]
 };
