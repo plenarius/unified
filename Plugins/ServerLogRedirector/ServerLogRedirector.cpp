@@ -3,13 +3,19 @@
 #include "API/CExoDebugInternal.hpp"
 #include "API/CNWSVirtualMachineCommands.hpp"
 #include "API/CVirtualMachineCmdImplementer.hpp"
-#include "API/Database.hpp"
+#include "API/NWSQLite_Database.hpp"
 #include "API/ExoLog.hpp"
 
 #include <cstdarg>
 #include <cstring>
 #include <strings.h>
 #include <utility>
+
+namespace NWSQLite
+{
+// Writes a SQLite error to the engine log; query may be null.
+void LogError(const char* message, int code, const char* query);
+}
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;

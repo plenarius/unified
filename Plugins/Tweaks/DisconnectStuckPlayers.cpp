@@ -91,8 +91,8 @@ void DisconnectStuckPlayers()
             const auto now = std::chrono::steady_clock::now();
             auto &progress = s_progress[pWindow];
             if (pWindow->m_nNumBuffered == 0 || progress.m_ackExpected != pWindow->m_nAckExpected ||
-                progress.m_connectionId != pWindow->m_nConnectionId || progress.m_since.time_since_epoch().count() == 0)
-                progress = {pWindow->m_nConnectionId, pWindow->m_nAckExpected, now, false, 0, now, 0, 0, 0};
+                progress.m_connectionId != *pWindow->m_nConnectionId || progress.m_since.time_since_epoch().count() == 0)
+                progress = {*pWindow->m_nConnectionId, pWindow->m_nAckExpected, now, false, 0, now, 0, 0, 0};
 
             const int32_t frames = pWindow->m_lQueueOutgoingHiFrames.num + pWindow->m_lQueueOutgoingLoFrames.num +
                                    pWindow->m_lQueueIncomingHiFrames.num + pWindow->m_lQueueIncomingLoFrames.num;

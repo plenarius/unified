@@ -8,6 +8,7 @@
 #include "API/CNWSMessage.hpp"
 #include "API/CNWSModule.hpp"
 #include "API/CExoResMan.hpp"
+#include "API/DataBlock.hpp"
 #include "API/CNWSPlayer.hpp"
 #include "API/CNWSTile.hpp"
 #include "API/CNWTileData.hpp"
