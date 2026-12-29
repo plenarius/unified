@@ -13,7 +13,7 @@
 #include "API/CNWSPlayer.hpp"
 #include "API/CResRef.hpp"
 #include "API/C2DA.hpp"
-#include "API/SHA1.hpp"
+#include "API/Hash_SHA1.hpp"
 
 #include "External/json/json.hpp"
 

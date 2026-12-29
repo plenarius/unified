@@ -78,7 +78,7 @@ static void AddCharacter(std::vector<CharacterInfoWithFiletime>* pChars, Charact
 {
     for (auto& other : *pChars)
     {
-        if (other == charInfo)
+        if (other.sLocFirstName == charInfo.sLocFirstName && other.sLocLastName == charInfo.sLocLastName)
             return;
     }
     pChars->push_back(charInfo);
