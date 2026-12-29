@@ -48,6 +48,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Core: added `NWNX_CORE_ENCODING_BEST_FIT` to replace characters the codepage lacks with close equivalents instead of `?` when converting from UTF-8.
 - Events: Added event `NWNX_ON_ENCUMBRANCE_CHANGE_AFTER` which fires when a creature's encumbrance state changes.
 - Core: added `NWNX_CORE_LOG_ENGINE_KEEP_PREVIOUS` to keep the previous run's `nwengineLog.txt` and `nwserverLog1.txt` instead of overwriting them, the `logrotate engine|server` console command and `NWNX_CORE_LOG_ENGINE_ROTATE_SIZE|TIME` to rotate them while the server runs, and `NWNX_CORE_LOG_ENGINE_KEEP` for the number of archives kept.
+- Events: added events `NWNX_ON_INPUT_DRIVE_{BEFORE|AFTER}` which fire when the movement keys a player holds change; skipping stops the sideways movement.
 - Profiler: added `NWNX_PROFILER_ENABLE_PATHING_OUTCOMES` to count how path requests end per area (`PathingOutcome`), with optional logging of slow and failed path requests.
 - SQL: Added `NWNX_SQL_QUERY_METRICS_ID_AS_FIELD` to send the query ID of `NWNX_SQL_QUERY_METRICS` as a field instead of a tag, so a long running server doesn't hit InfluxDB's `max-values-per-tag` limit.
 - Core: the crash report now lists the NWScript call stack at the crash, each script with its OBJECT_SELF.
