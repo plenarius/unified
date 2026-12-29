@@ -103,6 +103,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - SQL: GetTransactionLost()
 
 ### Changed
+- API: regenerated the engine API headers (nwnxee/unified#1953 by Daztek): several struct sizes and the `CTlkTable` vtable now match nwserver 8193.37-17. Out-of-tree plugins: `Database.hpp` is now `NWSQLite_Database.hpp`, `SHA1.hpp` is `Hash_SHA1.hpp`, `CNWCSync.hpp` is `NWSync_CNWCSync.hpp`, and `Vector::MagnitudeSquared()` is `magnitudeSquared()`.
 - Creature: added a `bypass` parameter to `LevelUp()` to skip class prerequisites, alignment restrictions or all class requirements.
 - Damage: Added bRangedAttack to the NWNX_Damage_AttackEventData struct.
 - Events: Added ID to the NWNX_ON_ITEMPROPERTY_EFFECT_* events data.
