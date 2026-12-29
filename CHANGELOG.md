@@ -15,6 +15,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_WHIRLWIND_FULL_ROUND` so Whirlwind Attack gives every enemy in reach the attacker's full round of attacks instead of one, none of them sneak or death attacks.
 - Tweaks: added `NWNX_TWEAKS_TAUNT_NOT_FLAT_FOOTED` so a creature playing its taunt animation is not flat-footed for it.
 - Tweaks: added `NWNX_TWEAKS_SEND_HELD_ITEM_TEXTURES` (default on) so an item with `ReplaceObjectTexture()` shows its new texture in the hand too, not only on the ground.
+- Tweaks: added `NWNX_TWEAKS_KEEP_CAMERA_HEIGHT` (default on) so the height set with `SetCameraHeight()` is kept when a player's own body is sent to them anew.
 - Tweaks: added `NWNX_TWEAKS_SEND_SMALL_PLACEABLE_MOVES` so a placeable moved less than 0.1 m shows at its new position instead of waiting for further moves.
 - Tweaks: added `NWNX_TWEAKS_DROP_GIVEN_ITEM_WHEN_INVENTORY_FULL` (default on) so an item a script gives to a creature with a full inventory lands at its feet, and a new one for a full bag or placeable lands beside whoever holds it.
 - Tweaks: added `NWNX_TWEAKS_OPEN_BAGS_WHILE_SITTING` so a player sitting on a seat can open and close their bags without standing up.
