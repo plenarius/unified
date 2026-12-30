@@ -79,6 +79,7 @@ Tweaks stuff. See below.
 | `NWNX_TWEAKS_WHIRLWIND_FULL_ROUND` | true or false | Whirlwind Attack and Improved Whirlwind Attack give every enemy in reach the attacker's full round of attacks (main hand with its attack bonus progression, extra and haste attacks, off-hand), in turn, instead of one attack each. As in the engine's whirlwind, none of these attacks sneak attacks or death attacks. Targets, reach and the 3.1 s pause are the engine's. |
 | `NWNX_TWEAKS_FIX_CP1252_FROM_UTF8` | true or false | UTF-8 is converted to the whole cp1252 codepage, so ’ “ ” € … and the rest of 0x80-0x9F survive JsonString() -> JsonGetString(), JsonToObject() and NUI text instead of becoming `?`. See [here](https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_fix_cp1252_from_utf8). |
 | `NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS` | true or false (default: true) | A client that learns of a linear `SetObjectVisualTransform()` lerp after it began (e.g. the object comes into sight) joins it where it is instead of playing it from the start. Repeating lerps are unchanged. |
+| `NWNX_TWEAKS_HALF_SIZE_ITEM_VFX_MAX_SCALE` | number (default: 0.7), 0 to turn it off | A creature whose visual scale (`SetObjectVisualTransform()`) is this or less holds its weapons with the visual effect of the `iprp_visualfx.2da` row in the `HalfSize` column of theirs. Clients draw an effect's particles at full size on a weapon of any size, so that row names models with smaller ones. Nothing changes for a row without a `HalfSize`. |
 
 ## Environment variable values
 
