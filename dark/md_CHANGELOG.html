@@ -228,6 +228,7 @@ Changed</h2>
 <li>Core: a filtered <code>LOG_*</code> call is one atomic load and evaluates none of its arguments, and changing a level with <code>loglevel</code> no longer races plugins logging from other threads.</li>
 <li>Core: log lines are formatted in a reused thread-local buffer instead of allocating two string streams each.</li>
 <li>Core: <code>NWNX_CORE_LOG_MESSAGE</code> is only broadcast when something subscribes to it.</li>
+<li>Build: CMake 3.25 or newer is required. <code>CMakePresets.json</code> adds <code>release</code> and <code>sanitize</code> presets that build with Ninja: <code>cmake --workflow --preset release</code>. Personal presets go in <code>CMakeUserPresets.json</code>.</li>
 </ul>
 <h2><a class="anchor" id="autotoc_md15"></a>
 Deprecated</h2>
@@ -1841,7 +1842,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Wed Dec 30 2026 10:18:22 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Wed Dec 30 2026 19:34:19 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
