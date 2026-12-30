@@ -248,7 +248,9 @@ Environment Variables</h2>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><code>NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</code>   </td><td class="markdownTableBodyNone">true or false   </td><td class="markdownTableBodyNone">UTF-8 is converted to the whole cp1252 codepage, so ’ “ ” € … and the rest of 0x80-0x9F survive JsonString() -&gt; JsonGetString(), JsonToObject() and NUI text instead of becoming <code>?</code>. See <a href="https://github.com/nwnxee/unified/tree/master/Plugins/Tweaks#nwnx_tweaks_fix_cp1252_from_utf8">here</a>.    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS</code>   </td><td class="markdownTableBodyNone">true or false (default: true)   </td><td class="markdownTableBodyNone">A client that learns of a linear <code>SetObjectVisualTransform()</code> lerp after it began (e.g. the object comes into sight) joins it where it is instead of playing it from the start. Repeating lerps are unchanged.   </td></tr>
+<td class="markdownTableBodyNone"><code>NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS</code>   </td><td class="markdownTableBodyNone">true or false (default: true)   </td><td class="markdownTableBodyNone">A client that learns of a linear <code>SetObjectVisualTransform()</code> lerp after it began (e.g. the object comes into sight) joins it where it is instead of playing it from the start. Repeating lerps are unchanged.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>NWNX_TWEAKS_HALF_SIZE_ITEM_VFX_MAX_SCALE</code>   </td><td class="markdownTableBodyNone">number (default: 0.7), 0 to turn it off   </td><td class="markdownTableBodyNone">A creature whose visual scale (<code>SetObjectVisualTransform()</code>) is this or less holds its weapons with the visual effect of the <code>iprp_visualfx.2da</code> row in the <code>HalfSize</code> column of theirs. Clients draw an effect's particles at full size on a weapon of any size, so that row names models with smaller ones. Nothing changes for a row without a <code>HalfSize</code>.   </td></tr>
 </table>
 <h2><a class="anchor" id="autotoc_md741"></a>
 Environment variable values</h2>
@@ -387,7 +389,7 @@ NWNX_TWEAKS_FIX_CP1252_FROM_UTF8</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Tue Dec 29 2026 21:52:42 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Wed Dec 30 2026 10:18:21 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
