@@ -191,6 +191,7 @@ void NWNX_Player_MusicBattleStop(object player);
 void NWNX_Player_PlaySound(object player, string sound, object target = OBJECT_INVALID);
 
 /// @brief Toggle a placeable's usable flag for the given player only
+/// @remark The server honours it too: the player can use and left-click the placeable as set, whatever its own flag.
 /// @param player The player object.
 /// @param placeable The placeable object.
 /// @param usable TRUE for usable.
