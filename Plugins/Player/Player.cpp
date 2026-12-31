@@ -41,6 +41,8 @@
 #include "API/Globals.hpp"
 #include "API/Functions.hpp"
 #include "API/CNWSFaction.hpp"
+#include "API/CScriptEvent.hpp"
+#include "API/CNWSObjectActionNode.hpp"
 #include "API/CExoBase.hpp"
 #include "API/CExoAliasList.hpp"
 #include "API/CResGFF.hpp"
@@ -386,12 +388,64 @@ NWNX_EXPORT ArgumentStack PlaySound(ArgumentStack&& args)
     return {};
 }
 
+// The usable state a player was given for a placeable, keyed by their character (unique per login).
+static std::optional<int> GetPlayerUsable(CNWSPlaceable *pPlaceable, ObjectID oidActor)
+{
+    auto *pPlayer = Globals::AppManager()->m_pServerExoApp->GetClientObjectByObjectId(oidActor);
+    if (!pPlayer)
+        return std::nullopt;
+    return pPlaceable->nwnxGet<int>("USABLE!" + Utils::ObjectIDToString(pPlayer->m_oidPCObject));
+}
+
 NWNX_EXPORT ArgumentStack SetPlaceableUsable(ArgumentStack&& args)
 {
+    // The server checks the placeable's own flag before a use and a left click, so the player's state is
+    // swapped in for just those checks; everyone else still gets the placeable's.
+    static Hooks::Hook s_AIActionUseObjectHook = Hooks::HookFunction(&CNWSObject::AIActionUseObject,
+        +[](CNWSObject *pThis, CNWSObjectActionNode *pNode) -> uint32_t
+        {
+            if (auto *pPlaceable = Utils::AsNWSPlaceable(Utils::GetGameObject(static_cast<ObjectID>(pNode->m_pParameter[0]))))
+            {
+                if (const auto usable = GetPlayerUsable(pPlaceable, pThis->m_idSelf))
+                {
+                    const auto bUseable = pPlaceable->m_bUseable;
+                    pPlaceable->m_bUseable = *usable;
+                    const auto ret = s_AIActionUseObjectHook->CallOriginal<uint32_t>(pThis, pNode);
+                    pPlaceable->m_bUseable = bUseable;
+                    return ret;
+                }
+            }
+            return s_AIActionUseObjectHook->CallOriginal<uint32_t>(pThis, pNode);
+        }, Hooks::Order::Early);
+
+    static Hooks::Hook s_PlaceableEventHandlerHook = Hooks::HookFunction(Functions::_ZN13CNWSPlaceable12EventHandlerEjjPvjj,
+        +[](CNWSPlaceable *pThis, uint32_t nEventId, ObjectID oidCaller, void *pEventData, uint32_t nCalendarDay, uint32_t nTimeOfDay) -> void
+        {
+            if (nEventId == Constants::AIMasterEvent::SignalEvent)
+            {
+                const auto nType = static_cast<CScriptEvent*>(pEventData)->m_nType;
+                if (nType == Constants::ScriptEvent::OnUsed || nType == Constants::ScriptEvent::OnLeftClick)
+                {
+                    if (const auto usable = GetPlayerUsable(pThis, oidCaller))
+                    {
+                        const auto bUseable = pThis->m_bUseable;
+                        pThis->m_bUseable = *usable;
+                        s_PlaceableEventHandlerHook->CallOriginal<void>(pThis, nEventId, oidCaller, pEventData, nCalendarDay, nTimeOfDay);
+                        pThis->m_bUseable = bUseable;
+                        return;
+                    }
+                }
+            }
+            s_PlaceableEventHandlerHook->CallOriginal<void>(pThis, nEventId, oidCaller, pEventData, nCalendarDay, nTimeOfDay);
+        }, Hooks::Order::Early);
+
     if (auto *pPlayer = Utils::PopPlayer(args))
     {
         const auto oidPlaceable = args.extract<ObjectID>();
         const auto bUsable = args.extract<int32_t>();
+
+        if (auto *pPlaceable = Utils::AsNWSPlaceable(Utils::GetGameObject(oidPlaceable)))
+            pPlaceable->nwnxSet("USABLE!" + Utils::ObjectIDToString(pPlayer->m_oidPCObject), bUsable ? 1 : 0);
 
         if (auto *pMessage = Globals::AppManager()->m_pServerExoApp->GetNWSMessage())
         {
