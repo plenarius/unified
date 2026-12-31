@@ -1,5 +1,13 @@
 var NAVTREEINDEX21 =
 {
+"structNWNX__IPUnpacked.html#a6ce26f6d7aad00efb729b282a901a413":[0,25,2,0],
+"structNWNX__IPUnpacked.html#a812ab3e4d434a6e636613446bc23d005":[0,25,2,12],
+"structNWNX__IPUnpacked.html#a9bc37d8e686ed58efc4481fc6ced2619":[0,25,2,10],
+"structNWNX__IPUnpacked.html#aaa2c8bc13b51d3f6ceaf64e3b7fd5326":[0,25,2,9],
+"structNWNX__IPUnpacked.html#ab280d7238552e633946cfc1cc1bf2571":[0,25,2,3],
+"structNWNX__IPUnpacked.html#ad0a17e958cb47f9e3c5e182784bfe5a0":[0,25,2,5],
+"structNWNX__IPUnpacked.html#ad8edb88bbe3a1b0195ff9fab79242c3a":[0,25,2,11],
+"structNWNX__IPUnpacked.html#ad95e63782ed593741a81e19741a978dc":[0,25,2,4],
 "structNWNX__IPUnpacked.html#adec6dfc16333f7643f4b2b3a948a461d":[0,25,2,8],
 "structNWNX__IPUnpacked.html#ae35c18ac2c0b8af028ee28e2f424b486":[0,25,2,7],
 "structNWNX__ItemAppearance__Weapon.html":[0,24,2],
