@@ -8,6 +8,7 @@ using namespace NWNXLib::API;
 
 static Hooks::Hook s_SpawnIfAppropriateHook;
 static Hooks::Hook s_SpawnEncounterCreaturesHook;
+static bool s_bSpawnSkipped;
 
 static void SpawnIfAppropriateHook(CNWSEncounter*, ObjectID, float);
 static void SpawnEncounterCreaturesHook(CNWSEncounter*);
@@ -17,13 +18,17 @@ void EncounterEvents()
 {
     // The engine is about to decide whether to spawn: an object entered the encounter area, or the
     // encounter was (re)activated or DM-spawned, in which case there is no entering object.
-    InitOnFirstSubscribe("NWNX_ON_ENCOUNTER_TRIGGER_.*", []() {
-        s_SpawnIfAppropriateHook = Hooks::HookFunction(&CNWSEncounter::SpawnIfAppropriate,
-                                                       &SpawnIfAppropriateHook, Hooks::Order::Early);
-    });
+    auto HookSpawnIfAppropriate = []() {
+        if (!s_SpawnIfAppropriateHook)
+            s_SpawnIfAppropriateHook = Hooks::HookFunction(&CNWSEncounter::SpawnIfAppropriate,
+                                                           &SpawnIfAppropriateHook, Hooks::Order::Early);
+    };
+    InitOnFirstSubscribe("NWNX_ON_ENCOUNTER_TRIGGER_.*", HookSpawnIfAppropriate);
 
-    // The engine has decided to spawn: fires for the first spawn and for every respawn.
-    InitOnFirstSubscribe("NWNX_ON_ENCOUNTER_SPAWN_.*", []() {
+    // The engine has decided to spawn: fires for the first spawn and for every respawn. SpawnIfAppropriate
+    // is hooked too, to undo the started flag it sets after a skipped spawn.
+    InitOnFirstSubscribe("NWNX_ON_ENCOUNTER_SPAWN_.*", [HookSpawnIfAppropriate]() {
+        HookSpawnIfAppropriate();
         s_SpawnEncounterCreaturesHook = Hooks::HookFunction(&CNWSEncounter::SpawnEncounterCreatures,
                                                             &SpawnEncounterCreaturesHook, Hooks::Order::Early);
     });
@@ -41,7 +46,16 @@ void SpawnIfAppropriateHook(CNWSEncounter *pThis, ObjectID oidEntered, float fFa
     };
 
     if (PushAndSignal("NWNX_ON_ENCOUNTER_TRIGGER_BEFORE"))
+    {
         s_SpawnIfAppropriateHook->CallOriginal<void>(pThis, oidEntered, fFakeEnemyRadiusLevels);
+        // It marks the encounter started after SpawnEncounterCreatures, spawned or not, and only the last
+        // spawned creature's death clears that: a skipped spawn would otherwise never be tried again.
+        if (s_bSpawnSkipped)
+        {
+            s_bSpawnSkipped = false;
+            pThis->m_bEncounterStarted = false;
+        }
+    }
 
     PushAndSignal("NWNX_ON_ENCOUNTER_TRIGGER_AFTER");
 }
@@ -59,10 +73,7 @@ void SpawnEncounterCreaturesHook(CNWSEncounter *pThis)
     if (PushAndSignal("NWNX_ON_ENCOUNTER_SPAWN_BEFORE"))
         s_SpawnEncounterCreaturesHook->CallOriginal<void>(pThis);
     else
-    {
-        // Nothing spawned, so nothing will die to clear the flag: clear it so the next entry gets another try.
-        pThis->m_bEncounterStarted = false;
-    }
+        s_bSpawnSkipped = true;
 
     PushAndSignal("NWNX_ON_ENCOUNTER_SPAWN_AFTER");
 }
