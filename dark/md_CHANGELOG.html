@@ -293,6 +293,7 @@ Fixed</h2>
 <li>Core: Fixed the crash handler hanging without a backtrace after a fault inside malloc or free (heap corruption): it no longer allocates.</li>
 <li>Core: the README gave the default <code>NWNX_CORE_LOG_LEVEL</code> as 0; it is 5.</li>
 <li>Chat: Fixed some tells being logged with their text: the check compared the speaker's object ID with the target's player ID. Tells are now logged without their text unless named in <code>NWNX_CHAT_LOG_CONTENT_CHANNELS</code>.</li>
+<li>Player: <code>SetPlaceableUsable()</code> now lets the player use and left-click the placeable on the server too, instead of only showing it as usable; other players still get its own flag.</li>
 </ul>
 <h1><a class="anchor" id="autotoc_md18"></a>
 8193.37.13</h1>
@@ -1845,7 +1846,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 31 2026 05:02:13 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Thu Dec 31 2026 05:02:59 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>
