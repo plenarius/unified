@@ -2,6 +2,8 @@ var nwnx__appearance_8nss =
 [
     [ "NWNX_Appearance_SetOverride", "group__appearance.html#ga4db3e3265de8c297a3ac75cf9c17af29", null ],
     [ "NWNX_Appearance_GetOverride", "group__appearance.html#gacbfeb0e65785612fe0c50d5e6a1b9cee", null ],
+    [ "NWNX_Appearance_SetHeadForEveryone", "group__appearance.html#ga35991564e936e5bd6f14cc3bfda5055c", null ],
+    [ "NWNX_Appearance_ClearHeadForEveryone", "group__appearance.html#gac8deeb136ceec35a0477135c66277e0e", null ],
     [ "NWNX_Appearance", "group__appearance.html#ga8510e32794eaa2f6319b0455c6d21a1f", null ],
     [ "NWNX_APPEARANCE_TYPE_APPEARANCE", "group__appearance.html#ga65cf82443790a3e6abd3ff328fdfefbe", null ],
     [ "NWNX_APPEARANCE_TYPE_GENDER", "group__appearance.html#gaf39cd9dc8b45b45b9869c17b0ad74ecc", null ],

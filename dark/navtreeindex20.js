@@ -1,5 +1,9 @@
 var NAVTREEINDEX20 =
 {
+"nwnx__redis__short_8nss.html#aef07439e2c17f2d52ecc30fb3f78ef8a":[4,0,3,34,1,3,165],
+"nwnx__redis__short_8nss.html#aefb1fe0e85b177ae6c1400f8d964d18e":[4,0,3,34,1,3,35],
+"nwnx__redis__short_8nss.html#af115823d095e003d6c42e931106698f4":[4,0,3,34,1,3,166],
+"nwnx__redis__short_8nss.html#af12666ce4befe1fa83fc09de1e84f1f3":[4,0,3,34,1,3,185],
 "nwnx__redis__short_8nss.html#af15545f2b874e9ee02b6d3cc37434fa8":[4,0,3,34,1,3,30],
 "nwnx__redis__short_8nss.html#af2f46bcd914140eeb49598d63951c3d4":[4,0,3,34,1,3,49],
 "nwnx__redis__short_8nss.html#af450c0c8bdbfdd4b3b1e75b1d1240eb7":[4,0,3,34,1,3,174],
@@ -245,9 +249,5 @@ var NAVTREEINDEX20 =
 "structNWNX__HTTPClient__Request.html#ad0f541924d188dcf930d85298fb758b0":[0,22,2,6],
 "structNWNX__HTTPClient__Request.html#ad279f7e1271cbb76d755e2b1a7f8178f":[0,22,2,12],
 "structNWNX__HTTPClient__Request.html#ad6df66a939bfb3f734a0de33858545df":[0,22,2,2],
-"structNWNX__HTTPClient__Request.html#af705494b4d6606db496e0ef6cc55aa9e":[0,22,2,10],
-"structNWNX__IPUnpacked.html":[0,25,2],
-"structNWNX__IPUnpacked.html#a240e9078eb102d6be03ec5e517b083f9":[0,25,2,1],
-"structNWNX__IPUnpacked.html#a28d5dd1ff936a69a03304c96ee3f1f5a":[0,25,2,2],
-"structNWNX__IPUnpacked.html#a40f155e0ea3624566d16be67a0647062":[0,25,2,6]
+"structNWNX__HTTPClient__Request.html#af705494b4d6606db496e0ef6cc55aa9e":[0,22,2,10]
 };

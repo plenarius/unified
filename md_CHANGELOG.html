@@ -169,6 +169,7 @@ Added</h2>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_VISUAL_TRANSFORM_LERP_PROGRESS</code> (default on) so a client joins a linear visual transform lerp where it is instead of at its start.</li>
 <li>Events: Added events <code>NWNX_ON_ENCOUNTER_TRIGGER_{BEFORE|AFTER}</code> which fire when an encounter triggers.</li>
 <li>Events: Added events <code>NWNX_ON_ENCOUNTER_SPAWN_{BEFORE|AFTER}</code> which fire when an encounter spawns.</li>
+<li>Appearance: added <code>NWNX_Appearance_{Set|Clear}HeadForEveryone()</code> to show every player another head on a creature for as long as its real head and body stay the same.</li>
 </ul>
 <h4><a class="anchor" id="autotoc_md12"></a>
 New Plugins</h4>
@@ -211,6 +212,7 @@ New NWScript Functions</h4>
 <li>Creature: SetExtraClassSkill(), GetExtraClassSkill()</li>
 <li>TestPlayer: LevelUp()</li>
 <li>SQL: GetTransactionLost()</li>
+<li>Appearance: SetHeadForEveryone(), ClearHeadForEveryone()</li>
 </ul>
 <h2><a class="anchor" id="autotoc_md14"></a>
 Changed</h2>
@@ -1846,7 +1848,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 31 2026 05:02:58 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Fri Jan 1 2027 05:38:27 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>

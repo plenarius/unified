@@ -105,7 +105,7 @@ $(document).ready(function(){initNavTree('group__appearance.html',''); initResiz
 <div class="contents">
 
 
-<h3><a id="appearance"></a>Readme</h3><div class="textblock">Allows the appearance and some other things of creatures to be overridden per player. </div><table class="memberdecls">
+<h3><a id="appearance"></a>Readme</h3><div class="textblock">Allows the appearance and some other things of creatures to be overridden per player, and their head for everyone. </div><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a name="files"></a>
 Files</h2></td></tr>
 <tr class="memitem:nwnx__appearance_8nss"><td class="memItemLeft" align="right" valign="top">file &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="nwnx__appearance_8nss.html">nwnx_appearance.nss</a></td></tr>
@@ -119,6 +119,12 @@ Functions</h2></td></tr>
 <tr class="memitem:gacbfeb0e65785612fe0c50d5e6a1b9cee"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__appearance.html#gacbfeb0e65785612fe0c50d5e6a1b9cee">NWNX_Appearance_GetOverride</a> (object oPlayer, object oCreature, int nType)</td></tr>
 <tr class="memdesc:gacbfeb0e65785612fe0c50d5e6a1b9cee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get a creature's appearance type for a player.  <a href="group__appearance.html#gacbfeb0e65785612fe0c50d5e6a1b9cee">More...</a><br /></td></tr>
 <tr class="separator:gacbfeb0e65785612fe0c50d5e6a1b9cee"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga35991564e936e5bd6f14cc3bfda5055c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__appearance.html#ga35991564e936e5bd6f14cc3bfda5055c">NWNX_Appearance_SetHeadForEveryone</a> (object oCreature, int nRealHead, int nShownHead)</td></tr>
+<tr class="memdesc:ga35991564e936e5bd6f14cc3bfda5055c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show every player another head on a creature, without changing its real one.  <a href="group__appearance.html#ga35991564e936e5bd6f14cc3bfda5055c">More...</a><br /></td></tr>
+<tr class="separator:ga35991564e936e5bd6f14cc3bfda5055c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gac8deeb136ceec35a0477135c66277e0e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__appearance.html#gac8deeb136ceec35a0477135c66277e0e">NWNX_Appearance_ClearHeadForEveryone</a> (object oCreature)</td></tr>
+<tr class="memdesc:gac8deeb136ceec35a0477135c66277e0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show every player the creature's real head again.  <a href="group__appearance.html#gac8deeb136ceec35a0477135c66277e0e">More...</a><br /></td></tr>
+<tr class="separator:gac8deeb136ceec35a0477135c66277e0e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ga4db3e3265de8c297a3ac75cf9c17af29"></a>
@@ -170,7 +176,7 @@ Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00049">49</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00065">65</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
 
 </div>
 </div>
@@ -217,7 +223,87 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The value for the appearance type or -1 when not set. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00058">58</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
+<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00074">74</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
+
+</div>
+</div>
+<a id="ga35991564e936e5bd6f14cc3bfda5055c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga35991564e936e5bd6f14cc3bfda5055c">&#9670;&nbsp;</a></span>NWNX_Appearance_SetHeadForEveryone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void NWNX_Appearance_SetHeadForEveryone </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oCreature</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nRealHead</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int&#160;</td>
+          <td class="paramname"><em>nShownHead</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Show every player another head on a creature, without changing its real one. </p>
+<dl class="section note"><dt>Note</dt><dd>Only applies while the creature has the head nRealHead and the gender and race model (the RACE column of appearance.2da) it had when this was called, so a new head or a polymorph into another race is shown as it is. The phenotype is not checked. </dd>
+<dd>
+A player's own NWNX_APPEARANCE_TYPE_HEAD_TYPE override for the creature wins. </dd>
+<dd>
+Kept when a player logs out and back in, but not saved with the character: set it again after a server restart. </dd></dl>
+<dl class="section warning"><dt>Warning</dt><dd>Players see no head at all if the creature's body has no model for nShownHead. </dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The creature. Can be a PC. </td></tr>
+    <tr><td class="paramname">nRealHead</td><td>The creature's real head, see GetCreatureBodyPart(). </td></tr>
+    <tr><td class="paramname">nShownHead</td><td>The head to show instead, 0-65535. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00083">83</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
+
+</div>
+</div>
+<a id="gac8deeb136ceec35a0477135c66277e0e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gac8deeb136ceec35a0477135c66277e0e">&#9670;&nbsp;</a></span>NWNX_Appearance_ClearHeadForEveryone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void NWNX_Appearance_ClearHeadForEveryone </td>
+          <td>(</td>
+          <td class="paramtype">object&#160;</td>
+          <td class="paramname"><em>oCreature</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Show every player the creature's real head again. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">oCreature</td><td>The creature. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="nwnx__appearance_8nss_source.html#l00091">91</a> of file <a class="el" href="nwnx__appearance_8nss_source.html">nwnx_appearance.nss</a>.</p>
 
 </div>
 </div>
@@ -446,7 +532,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Thu Dec 31 2026 05:02:58 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Fri Jan 1 2027 05:38:27 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
