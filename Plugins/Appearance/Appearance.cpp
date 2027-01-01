@@ -5,9 +5,13 @@
 #include "API/Functions.hpp"
 #include "API/CNWSPlayer.hpp"
 #include "API/CNWSCreature.hpp"
+#include "API/CNWRules.hpp"
+#include "API/CTwoDimArrays.hpp"
+#include "API/C2DA.hpp"
 
 #include <map>
 #include <bitset>
+#include <unordered_map>
 
 using namespace NWNXLib;
 using namespace NWNXLib::API;
@@ -46,6 +50,56 @@ struct AppearanceOverrideData
     uint16_t portraitId         = 0;
 };
 
+struct HeadForEveryone
+{
+    uint16_t realHead;
+    uint16_t shownHead;
+    uint16_t appearanceType;
+    uint8_t gender;
+};
+
+static const std::string s_headForEveryoneKey = "HEAD_FOR_EVERYONE";
+
+// Each is owned by its creature's storage, which also survives a relog. By object id, as every creature in every
+// update asks and a storage lookup builds a string.
+static std::unordered_map<ObjectID, const HeadForEveryone *> s_headsForEveryone;
+
+static bool IsSameRaceModel(uint16_t appearanceTypeA, uint16_t appearanceTypeB)
+{
+    if (appearanceTypeA == appearanceTypeB)
+        return true;
+
+    auto *pAppearanceTable = Globals::Rules()->m_p2DArrays->GetAppearanceTable();
+    CExoString raceA, raceB;
+    return pAppearanceTable->GetCExoStringEntry(appearanceTypeA, "RACE", &raceA) &&
+           pAppearanceTable->GetCExoStringEntry(appearanceTypeB, "RACE", &raceB) &&
+           raceA == raceB;
+}
+
+static const HeadForEveryone* GetActiveHeadForEveryone(CNWSCreature *pCreature)
+{
+    auto it = s_headsForEveryone.find(pCreature->m_idSelf);
+    if (it == s_headsForEveryone.end())
+        return nullptr;
+
+    // Another body may have no model with the shown number, and clients then draw no head.
+    const auto *pHead = it->second;
+    const auto &appearance = pCreature->m_cAppearance;
+    return appearance.m_nHeadVariation == pHead->realHead &&
+           appearance.m_nGender == pHead->gender &&
+           IsSameRaceModel(appearance.m_nAppearanceType, pHead->appearanceType) ? pHead : nullptr;
+}
+
+static void RemoveHeadForEveryone(CNWSCreature *pCreature)
+{
+    if (auto head = pCreature->nwnxGet<void *>(s_headForEveryoneKey))
+    {
+        pCreature->nwnxRemove(s_headForEveryoneKey);
+        s_headsForEveryone.erase(pCreature->m_idSelf);
+        delete static_cast<HeadForEveryone *>(*head);
+    }
+}
+
 template <typename T>
 static void SwapIntValue(bool isSet, T &overrideValueVar, T &creatureValueVar)
 {
@@ -74,8 +128,27 @@ static Hooks::Hook s_ComputeGameObjectUpdateForObjectHook =
         +[](CNWSMessage *pMessage, CNWSPlayer *pPlayer, CNWSObject *pPlayerGameObject,
                    CGameObjectArray *pGameObjectArray, ObjectID oidObjectToUpdate)
         {
+            auto CallOriginal = [&]() -> void
+            {
+                s_ComputeGameObjectUpdateForObjectHook->CallOriginal<void>(pMessage, pPlayer, pPlayerGameObject, pGameObjectArray, oidObjectToUpdate);
+            };
+
             if (auto *pCreature = Utils::AsNWSCreature(Utils::GetGameObject(oidObjectToUpdate)))
             {
+                auto CallWithHeadForEveryone = [&]() -> void
+                {
+                    if (const auto *pHead = GetActiveHeadForEveryone(pCreature))
+                    {
+                        pCreature->m_cAppearance.m_nHeadVariation = pHead->shownHead;
+                        CallOriginal();
+                        pCreature->m_cAppearance.m_nHeadVariation = pHead->realHead;
+                    }
+                    else
+                    {
+                        CallOriginal();
+                    }
+                };
+
                 if (auto appearanceOverrideData = pCreature->nwnxGet<void *>(Utils::ObjectIDToString(pPlayer->m_oidNWSObject)))
                 {
                     auto *pAOD = static_cast<AppearanceOverrideData *>(*appearanceOverrideData);
@@ -97,12 +170,19 @@ static Hooks::Hook s_ComputeGameObjectUpdateForObjectHook =
                     };
 
                     SwapValues();
-                    s_ComputeGameObjectUpdateForObjectHook->CallOriginal<void>(pMessage, pPlayer, pPlayerGameObject, pGameObjectArray, oidObjectToUpdate);
+                    if (pAOD->bitSet[HeadType])
+                        CallOriginal();
+                    else
+                        CallWithHeadForEveryone();
                     SwapValues();
                     return;
                 }
+
+                CallWithHeadForEveryone();
+                return;
             }
-            s_ComputeGameObjectUpdateForObjectHook->CallOriginal<void>(pMessage, pPlayer, pPlayerGameObject, pGameObjectArray, oidObjectToUpdate);
+
+            CallOriginal();
         }, Hooks::Order::Early);
 
 
@@ -279,4 +359,44 @@ NWNX_EXPORT ArgumentStack GetOverride(ArgumentStack&& args)
     }
 
     return retVal;
+}
+
+NWNX_EXPORT ArgumentStack SetHeadForEveryone(ArgumentStack&& args)
+{
+    if (auto *pCreature = Utils::PopCreature(args))
+    {
+        const auto realHead = args.extract<int32_t>();
+          ASSERT_OR_THROW(realHead >= 0);
+          ASSERT_OR_THROW(realHead <= UINT16_MAX);
+        const auto shownHead = args.extract<int32_t>();
+          ASSERT_OR_THROW(shownHead >= 0);
+          ASSERT_OR_THROW(shownHead <= UINT16_MAX);
+
+        RemoveHeadForEveryone(pCreature);
+
+        const auto oidCreature = pCreature->m_idSelf;
+        auto *pHead = new HeadForEveryone{static_cast<uint16_t>(realHead), static_cast<uint16_t>(shownHead),
+                                          pCreature->m_cAppearance.m_nAppearanceType, pCreature->m_cAppearance.m_nGender};
+        s_headsForEveryone[oidCreature] = pHead;
+        pCreature->nwnxSet(s_headForEveryoneKey, pHead,
+                           [oidCreature](void *p)
+                           {
+                               auto it = s_headsForEveryone.find(oidCreature);
+                               if (it != s_headsForEveryone.end() && it->second == p)
+                                   s_headsForEveryone.erase(it);
+                               delete static_cast<HeadForEveryone *>(p);
+                           });
+    }
+
+    return {};
+}
+
+NWNX_EXPORT ArgumentStack ClearHeadForEveryone(ArgumentStack&& args)
+{
+    if (auto *pCreature = Utils::PopCreature(args))
+    {
+        RemoveHeadForEveryone(pCreature);
+    }
+
+    return {};
 }
