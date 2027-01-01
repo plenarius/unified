@@ -1,5 +1,5 @@
 /// @addtogroup appearance Appearance
-/// @brief Allows the appearance and some other things of creatures to be overridden per player.
+/// @brief Allows the appearance and some other things of creatures to be overridden per player, and their head for everyone.
 /// @{
 /// @file nwnx_appearance.nss
 
@@ -44,6 +44,22 @@ void NWNX_Appearance_SetOverride(object oPlayer, object oCreature, int nType, in
 /// @return The value for the appearance type or -1 when not set.
 int NWNX_Appearance_GetOverride(object oPlayer, object oCreature, int nType);
 
+/// @brief Show every player another head on a creature, without changing its real one.
+/// @note Only applies while the creature has the head nRealHead and the gender and race model (the RACE column of
+/// appearance.2da) it had when this was called, so a new head or a polymorph into another race is shown as it is.
+/// The phenotype is not checked.
+/// @note A player's own NWNX_APPEARANCE_TYPE_HEAD_TYPE override for the creature wins.
+/// @note Kept when a player logs out and back in, but not saved with the character: set it again after a server restart.
+/// @warning Players see no head at all if the creature's body has no model for nShownHead.
+/// @param oCreature The creature. Can be a PC.
+/// @param nRealHead The creature's real head, see GetCreatureBodyPart().
+/// @param nShownHead The head to show instead, 0-65535.
+void NWNX_Appearance_SetHeadForEveryone(object oCreature, int nRealHead, int nShownHead);
+
+/// @brief Show every player the creature's real head again.
+/// @param oCreature The creature.
+void NWNX_Appearance_ClearHeadForEveryone(object oCreature);
+
 /// @}
 
 void NWNX_Appearance_SetOverride(object oPlayer, object oCreature, int nType, int nValue)
@@ -62,4 +78,18 @@ int NWNX_Appearance_GetOverride(object oPlayer, object oCreature, int nType)
     NWNXPushObject(oPlayer);
     NWNXCall(NWNX_Appearance, "GetOverride");
     return NWNXPopInt();
+}
+
+void NWNX_Appearance_SetHeadForEveryone(object oCreature, int nRealHead, int nShownHead)
+{
+    NWNXPushInt(nShownHead);
+    NWNXPushInt(nRealHead);
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_Appearance, "SetHeadForEveryone");
+}
+
+void NWNX_Appearance_ClearHeadForEveryone(object oCreature)
+{
+    NWNXPushObject(oCreature);
+    NWNXCall(NWNX_Appearance, "ClearHeadForEveryone");
 }
