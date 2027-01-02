@@ -1,5 +1,7 @@
 var NAVTREEINDEX3 =
 {
+"group__creature.html#ga6620ba952b09a01e86892f6dc1b2015a":[0,10,182],
+"group__creature.html#ga6620ba952b09a01e86892f6dc1b2015a":[4,0,3,6,0,0,180],
 "group__creature.html#ga66a243ea31ee826876bcefb15a71023b":[4,0,3,6,0,0,133],
 "group__creature.html#ga66a243ea31ee826876bcefb15a71023b":[0,10,136],
 "group__creature.html#ga689876f596b41790ef10f295f5a909d9":[4,0,3,6,0,0,158],
@@ -26,8 +28,8 @@ var NAVTREEINDEX3 =
 "group__creature.html#ga6f6d31fc7c93583af61cc9c8f884d844":[0,10,131],
 "group__creature.html#ga7298a8793120c4bd6adb362ee7ad6412":[0,10,195],
 "group__creature.html#ga7298a8793120c4bd6adb362ee7ad6412":[4,0,3,6,0,0,193],
-"group__creature.html#ga73a0718b8d21a8f04201b94c6ac35aef":[4,0,3,6,0,0,55],
 "group__creature.html#ga73a0718b8d21a8f04201b94c6ac35aef":[0,10,58],
+"group__creature.html#ga73a0718b8d21a8f04201b94c6ac35aef":[4,0,3,6,0,0,55],
 "group__creature.html#ga73d8c142f521b4fd3797b0c927c2ec5f":[4,0,3,6,0,0,137],
 "group__creature.html#ga73d8c142f521b4fd3797b0c927c2ec5f":[0,10,140],
 "group__creature.html#ga75ba02a6664ac24fc1673ae28e8c9810":[4,0,3,6,0,0,165],
@@ -198,8 +200,8 @@ var NAVTREEINDEX3 =
 "group__creature.html#gaed84f6ef274ccc147e687d16ee9c0756":[0,10,135],
 "group__creature.html#gaef302436809eebedcba2b0a682b8e71a":[0,10,188],
 "group__creature.html#gaef302436809eebedcba2b0a682b8e71a":[4,0,3,6,0,0,186],
-"group__creature.html#gaef3946aa6d3561be04d8b37f554b35b5":[0,10,10],
 "group__creature.html#gaef3946aa6d3561be04d8b37f554b35b5":[4,0,3,6,0,0,7],
+"group__creature.html#gaef3946aa6d3561be04d8b37f554b35b5":[0,10,10],
 "group__creature.html#gaf0464ca588c7ed2019b1c60b9d483efb":[0,10,34],
 "group__creature.html#gaf0464ca588c7ed2019b1c60b9d483efb":[4,0,3,6,0,0,31],
 "group__creature.html#gaf1b625ef87972302d67db93bee1ea4e5":[4,0,3,6,0,0,71],
@@ -247,7 +249,5 @@ var NAVTREEINDEX3 =
 "group__damage.html#gac2fbf4ab0070f31b5fde15a4afc29a99":[4,0,3,7,0,0,6],
 "group__damage.html#gac9d174eaf11af9aa77da1e8b94db2224":[0,11,10],
 "group__damage.html#gac9d174eaf11af9aa77da1e8b94db2224":[4,0,3,7,0,0,5],
-"group__damage.html#gacc6c89fef62eceff37e865d7833a335c":[0,11,5],
-"group__damage.html#gacc6c89fef62eceff37e865d7833a335c":[4,0,3,7,0,0,0],
-"group__damage.html#gacccc7b28ff4fb40b556c26b28c46882b":[4,0,3,7,0,0,7]
+"group__damage.html#gacc6c89fef62eceff37e865d7833a335c":[0,11,5]
 };

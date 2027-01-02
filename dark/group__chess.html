@@ -105,7 +105,9 @@ $(document).ready(function(){initNavTree('group__chess.html',''); initResizable(
 <div class="contents">
 
 
-<h3><a id="chess"></a>Readme</h3><div class="textblock">Chess games in plugin memory (move generation, check, mate, stalemate, the draw rules, FEN and PGN) and engine moves from <a href="https://stockfishchess.org/">Stockfish</a> for games against an NPC.The rules come from the header-only <a href="https://github.com/Disservin/chess-library">chess-library</a> (MIT, vendored in <code>External/chess-library</code> with its licence), so castling, en passant, promotion and the draw rules are not hand-written.<h2><a class="anchor" id="autotoc_md290"></a>
+<h3><a id="chess"></a>Readme</h3><div class="textblock">Chess games in plugin memory (move generation, check, mate, stalemate, the draw rules, FEN and PGN) and engine moves from <a href="https://stockfishchess.org/">Stockfish</a> for games against an NPC.The rules come from the header-only <a href="https://github.com/Disservin/chess-library">chess-library</a> (MIT, vendored in <code>External/chess-library</code> with its licence), so castling, en passant, promotion and the draw rules are not hand-written.Stockfish is not part of NWNX or its Docker image; only engine moves need it, the rules work without it. Install it on the server (<code>apt-get install stockfish</code> on Debian and Ubuntu, or a binary from the Stockfish site), or in your own image built on <code>nwnxee/unified</code>:<div class="fragment"><div class="line">FROM nwnxee/unified:latest</div>
+<div class="line">RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends stockfish &amp;&amp; rm -rf /var/lib/apt/lists<span class="comment">/*</span></div>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md290"></a>
 Environment Variables</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -879,7 +881,7 @@ Functions</h2></td></tr>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Fri Jan 1 2027 05:38:27 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sat Jan 2 2027 04:19:56 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="../">Light version</a>
 				</li>

@@ -126,6 +126,7 @@ Added</h2>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_GRID_SEARCH_OUT_OF_BOUNDS</code> to keep the grid pathfinder (CNWSArea::PlotGridPath) from writing a searched mark outside its array, a heap overflow that crashes the server later, elsewhere.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_NUI_EVENT_CRASH</code> which fixes a server crash when a NUI event holds invalid UTF-8.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_MESSAGE_STRING_LENGTH</code> which fixes a server crash when a string in a client message is longer than the message.</li>
+<li>Tweaks: added <code>NWNX_TWEAKS_FIX_ITEM_PROPERTY_REMOVED_STALE_EFFECTS</code> which fixes a server crash when removing an item property frees one of its effects twice.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_SPLIT_ITEM_IN_FOREIGN_CONTAINER</code> which refuses to split a stack inside a container owned by another object, as the engine puts the new stack in the wrong inventory, and refuses splits of items with no owner.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_FIX_STALE_ITEMS_IN_ITEM_REPOSITORY</code> which fixes a server crash when an inventory holds an item ID that no longer resolves to an item.</li>
 <li>Tweaks: added <code>NWNX_TWEAKS_DISCONNECT_STUCK_PLAYERS</code> to disconnect a client that stays connected but acknowledges nothing, before the messages queued for it use up the network frames all players share.</li>
@@ -177,9 +178,11 @@ New Plugins</h4>
 <li>WalkLayers: stacked walkable layers on one tile (a bridge you walk over while others walk under it): each creature paths, walks, collides, fights and is placed on the layer its z is on, using one tile variant per layer, set up per area by a <code>&lt;resref&gt;.jui</code> file in the hak. Routes over any number of layers come from a map of the area's walkable surfaces made when it loads; planning has a time budget, and all creatures share an allowance.</li>
 <li>ResPush: send files to one player's client while they play (the client's Resman 0x34/5 message), as bytes or by NWSync SHA1, one push in flight per player.</li>
 <li>ItemAppearance: Lists the appearances an item can take, with blacklist and sync rules, and gets the next, previous or a random one for simple items and weapons.</li>
-<li>Chess: Chess games in plugin memory (rules from the vendored header-only chess-library: legal moves, check, mate, stalemate, repetition, fifty-move and insufficient-material draws, FEN, PGN) and engine moves from Stockfish over UCI on a worker thread, delivered by polling or the <code>NWNX_ON_CHESS_BESTMOVE</code> event.</li>
+<li>Chess: Chess games in plugin memory (legal moves, check, mate, the draw rules, FEN and PGN, using the vendored header-only chess-library) and engine moves from a user-installed Stockfish, computed on a worker thread and delivered by polling or the <code>NWNX_ON_CHESS_BESTMOVE</code> event.</li>
 <li>Watchcat: Improved hang detection. When the main loop stalls, Watchcat repeatedly samples the main thread’s callstack, aggregates the most frequent stacks, and logs them to pinpoint the cause. Stalls that never recover force a fatal shutdown. Do not run alongside the Watchdog: They really don't get along.</li>
 <li>Log: structured logging from NWScript into the NWNX log, with fields, per-script-run bindings, loggers and their own levels (<code>NWNX_LOG_LOGGER_LEVELS</code>).</li>
+<li>FastRegExp: Faster versions of RegExpMatch(), RegExpIterate() and RegExpReplace() on Boost.Regex, with a cache of compiled expressions.</li>
+<li>TestPlayer: Fake players for headless test servers. Turns a creature into a player character with no client behind it, so PC-only scripts can be tested without anyone logging in. Does nothing unless <code>NWNX_TESTPLAYER_ENABLE</code> is set.</li>
 </ul>
 <h4><a class="anchor" id="autotoc_md13"></a>
 New NWScript Functions</h4>
@@ -213,6 +216,7 @@ New NWScript Functions</h4>
 <li>TestPlayer: LevelUp()</li>
 <li>SQL: GetTransactionLost()</li>
 <li>Appearance: SetHeadForEveryone(), ClearHeadForEveryone()</li>
+<li>FastRegExp: Match(), Iterate(), Replace(), ClearCache(), SetCacheSize(), GetCacheSize()</li>
 </ul>
 <h2><a class="anchor" id="autotoc_md14"></a>
 Changed</h2>
@@ -232,6 +236,7 @@ Changed</h2>
 <li>Core: a filtered <code>LOG_*</code> call is one atomic load and evaluates none of its arguments, and changing a level with <code>loglevel</code> no longer races plugins logging from other threads.</li>
 <li>Core: log lines are formatted in a reused thread-local buffer instead of allocating two string streams each.</li>
 <li>Core: <code>NWNX_CORE_LOG_MESSAGE</code> is only broadcast when something subscribes to it.</li>
+<li>ItemAppearance: <code>GetRandomWeaponAppearance()</code> caches each item class's choice lists, and returns -1 at once for an item class whose rules allow no weapon instead of searching for one on every call.</li>
 <li>Build: CMake 3.25 or newer is required. <code>CMakePresets.json</code> adds <code>release</code> and <code>sanitize</code> presets that build with Ninja: <code>cmake --workflow --preset release</code>. Personal presets go in <code>CMakeUserPresets.json</code>.</li>
 <li>Build: changelog entries are files in <code>changelog.d/</code>, folded into <code><a class="el" href="CHANGELOG_8md.html">CHANGELOG.md</a></code> by <code>Scripts/changelog.py</code>, so pull requests no longer conflict over the changelog.</li>
 </ul>
@@ -296,6 +301,7 @@ Fixed</h2>
 <li>Core: the README gave the default <code>NWNX_CORE_LOG_LEVEL</code> as 0; it is 5.</li>
 <li>Chat: Fixed some tells being logged with their text: the check compared the speaker's object ID with the target's player ID. Tells are now logged without their text unless named in <code>NWNX_CHAT_LOG_CONTENT_CHANNELS</code>.</li>
 <li>Player: <code>SetPlaceableUsable()</code> now lets the player use and left-click the placeable on the server too, instead of only showing it as usable; other players still get its own flag.</li>
+<li>Race: <code><a class="el" href="group__admin.html#ga630c8b53f98ea80533a26108784aa31e" title="Reload all rules (2da stuff etc).">NWNX_Administration_ReloadRules()</a></code> no longer clears the parent races set with <code>NWNX_Race</code>.</li>
 </ul>
 <h1><a class="anchor" id="autotoc_md18"></a>
 8193.37.13</h1>
@@ -1848,7 +1854,7 @@ Fixed</h2>
 		<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
 			<ul>
 				<li class="footer">
-					Generated on Fri Jan 1 2027 05:38:27 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
+					Generated on Sat Jan 2 2027 04:19:55 for NWNX:EE by <a href="http://www.doxygen.org/index.html">
 					<img class="footer" src="doxygen.png" alt="doxygen"/></a> 1.9.1.
 					<a href="dark/">Dark version</a>
 				</li>
