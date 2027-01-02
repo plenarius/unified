@@ -26,6 +26,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Tweaks: added `NWNX_TWEAKS_FIX_GRID_SEARCH_OUT_OF_BOUNDS` to keep the grid pathfinder (CNWSArea::PlotGridPath) from writing a searched mark outside its array, a heap overflow that crashes the server later, elsewhere.
 - Tweaks: added `NWNX_TWEAKS_FIX_NUI_EVENT_CRASH` which fixes a server crash when a NUI event holds invalid UTF-8.
 - Tweaks: added `NWNX_TWEAKS_FIX_MESSAGE_STRING_LENGTH` which fixes a server crash when a string in a client message is longer than the message.
+- Tweaks: added `NWNX_TWEAKS_FIX_ITEM_PROPERTY_REMOVED_STALE_EFFECTS` which fixes a server crash when removing an item property frees one of its effects twice.
 - Tweaks: added `NWNX_TWEAKS_FIX_SPLIT_ITEM_IN_FOREIGN_CONTAINER` which refuses to split a stack inside a container owned by another object, as the engine puts the new stack in the wrong inventory, and refuses splits of items with no owner.
 - Tweaks: added `NWNX_TWEAKS_FIX_STALE_ITEMS_IN_ITEM_REPOSITORY` which fixes a server crash when an inventory holds an item ID that no longer resolves to an item.
 - Tweaks: added `NWNX_TWEAKS_DISCONNECT_STUCK_PLAYERS` to disconnect a client that stays connected but acknowledges nothing, before the messages queued for it use up the network frames all players share.
@@ -72,7 +73,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - WalkLayers: stacked walkable layers on one tile (a bridge you walk over while others walk under it): each creature paths, walks, collides, fights and is placed on the layer its z is on, using one tile variant per layer, set up per area by a `<resref>.jui` file in the hak. Routes over any number of layers come from a map of the area's walkable surfaces made when it loads; planning has a time budget, and all creatures share an allowance.
 - ResPush: send files to one player's client while they play (the client's Resman 0x34/5 message), as bytes or by NWSync SHA1, one push in flight per player.
 - ItemAppearance: Lists the appearances an item can take, with blacklist and sync rules, and gets the next, previous or a random one for simple items and weapons.
-- Chess: Chess games in plugin memory (rules from the vendored header-only chess-library: legal moves, check, mate, stalemate, repetition, fifty-move and insufficient-material draws, FEN, PGN) and engine moves from Stockfish over UCI on a worker thread, delivered by polling or the `NWNX_ON_CHESS_BESTMOVE` event.
+- Chess: Chess games in plugin memory (legal moves, check, mate, the draw rules, FEN and PGN, using the vendored header-only chess-library) and engine moves from a user-installed Stockfish, computed on a worker thread and delivered by polling or the `NWNX_ON_CHESS_BESTMOVE` event.
 - Watchcat: Improved hang detection. When the main loop stalls, Watchcat repeatedly samples the main thread’s callstack, aggregates the most frequent stacks, and logs them to pinpoint the cause. Stalls that never recover force a fatal shutdown. Do not run alongside the Watchdog: They really don't get along.
 - Log: structured logging from NWScript into the NWNX log, with fields, per-script-run bindings, loggers and their own levels (`NWNX_LOG_LOGGER_LEVELS`).
 
@@ -122,6 +123,7 @@ https://github.com/nwnxee/unified/compare/build8193.37.13...HEAD
 - Core: a filtered `LOG_*` call is one atomic load and evaluates none of its arguments, and changing a level with `loglevel` no longer races plugins logging from other threads.
 - Core: log lines are formatted in a reused thread-local buffer instead of allocating two string streams each.
 - Core: `NWNX_CORE_LOG_MESSAGE` is only broadcast when something subscribes to it.
+- ItemAppearance: `GetRandomWeaponAppearance()` caches each item class's choice lists, and returns -1 at once for an item class whose rules allow no weapon instead of searching for one on every call.
 - Build: CMake 3.25 or newer is required. `CMakePresets.json` adds `release` and `sanitize` presets that build with Ninja: `cmake --workflow --preset release`. Personal presets go in `CMakeUserPresets.json`.
 
 ### Deprecated

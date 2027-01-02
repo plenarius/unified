@@ -8,6 +8,15 @@ The rules come from the header-only [chess-library](https://github.com/Disservin
 (MIT, vendored in `External/chess-library` with its licence), so castling, en passant, promotion and
 the draw rules are not hand-written.
 
+Stockfish is not part of NWNX or its Docker image; only engine moves need it, the rules work without it.
+Install it on the server (`apt-get install stockfish` on Debian and Ubuntu, or a binary from the
+Stockfish site), or in your own image built on `nwnxee/unified`:
+
+```Dockerfile
+FROM nwnxee/unified:latest
+RUN apt-get update && apt-get install -y --no-install-recommends stockfish && rm -rf /var/lib/apt/lists/*
+```
+
 ## Environment Variables
 
 | Variable Name                     | Value  | Default     | Notes |
