@@ -8,6 +8,7 @@
 #include <cstring>
 #include <sstream>
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <pthread.h>
@@ -29,6 +30,26 @@ static bool IsExecutableFile(const std::string& path)
 {
     struct stat st;
     return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode) && access(path.c_str(), X_OK) == 0;
+}
+
+static void Renice(pid_t pid, int32_t nice)
+{
+    if (nice <= 0)
+        return;
+    errno = 0;
+    const int base = getpriority(PRIO_PROCESS, 0);
+    const int value = std::min((errno ? 0 : base) + nice, 19);
+    if (DIR* dir = opendir(("/proc/" + std::to_string(pid) + "/task").c_str()))
+    {
+        while (auto* entry = readdir(dir))
+        {
+            if (entry->d_name[0] != '.')
+                setpriority(PRIO_PROCESS, static_cast<id_t>(std::atoi(entry->d_name)), value);
+        }
+        closedir(dir);
+    }
+    else
+        setpriority(PRIO_PROCESS, pid, value);
 }
 
 std::string Engine::FindBinary(const std::string& configured)
@@ -137,8 +158,7 @@ void Engine::Stop()
 
 void Engine::Run()
 {
-    // A write to an engine that has died raises SIGPIPE, which would kill the server. Block it in
-    // this thread: the write then fails with EPIPE, and the pending signal is cleared in Send().
+    // Block SIGPIPE here so a write to a dead engine fails with EPIPE instead of killing the server.
     sigset_t pipeSet;
     sigemptyset(&pipeSet);
     sigaddset(&pipeSet, SIGPIPE);
@@ -174,7 +194,8 @@ void Engine::Run()
         // Give it a moment to exit by itself before it is killed.
         for (int i = 0; i < 20; i++)
         {
-            if (waitpid(m_pid, nullptr, WNOHANG) != 0)
+            const auto rc = waitpid(m_pid, nullptr, WNOHANG);
+            if (rc > 0 || (rc < 0 && errno == ECHILD && kill(m_pid, 0) != 0))
             {
                 m_pid = -1;
                 break;
@@ -351,13 +372,15 @@ bool Engine::StartProcess(std::string& error)
     m_currentSkill = -1;
     m_lastGameId = 0;
 
-    if (m_config.nice > 0)
-        setpriority(PRIO_PROCESS, pid, std::min(getpriority(PRIO_PROCESS, 0) + m_config.nice, 19));
+    Renice(pid, m_config.nice);
 
     const bool ok = Send("uci") && WaitFor("uciok", UCI_INIT_TIMEOUT_MS) &&
                     Send("setoption name Threads value " + std::to_string(std::max(m_config.threads, 1))) &&
                     Send("setoption name Hash value " + std::to_string(std::max(m_config.hashMb, 1))) &&
                     Send("isready") && WaitFor("readyok", UCI_INIT_TIMEOUT_MS);
+    // Again now that its search threads exist: nice is per thread on Linux.
+    if (ok)
+        Renice(pid, m_config.nice);
     if (!ok)
     {
         error = "'" + binary + "' did not start as a UCI chess engine";

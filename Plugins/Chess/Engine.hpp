@@ -1,10 +1,6 @@
 #pragma once
 
-// A UCI chess engine (Stockfish) run as one long-lived child process, driven by one worker thread
-// that takes requests from a queue. Nothing here blocks the caller: Submit() queues and returns,
-// and each result is handed to the result callback on the worker thread (the plugin moves it to
-// the server's main thread). If the engine dies or hangs it is killed and started again for the
-// next request. No NWNX dependencies, so the standalone tests in Tests/ can build it.
+// A UCI engine child process driven by a worker thread; never blocks the caller. No NWNX dependencies (Tests/).
 
 #include <atomic>
 #include <condition_variable>
@@ -61,12 +57,10 @@ public:
     // Resolves the configured path or name to an executable file, "" if there is none.
     static std::string FindBinary(const std::string& configured);
 
-    // Queues a request; a request still queued for the same game is dropped (superseded).
-    // Returns false with error set if the engine binary is missing or the queue is full.
+    // Supersedes a queued request for the same game; false with error if no engine binary or the queue is full.
     bool Submit(EngineRequest request, std::string& error);
 
-    // Drops queued requests for a game, and stops the search if the engine is busy with it
-    // (that request then fails with "cancelled"; the caller ignores its result by request id anyway).
+    // Drops a game's queued requests and stops its running search (which then fails with "cancelled").
     void Cancel(int32_t gameId);
 
     // Stops the worker thread and the engine process. Called by the destructor.

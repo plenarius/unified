@@ -276,6 +276,9 @@ NWNX_EXPORT ArgumentStack RequestBestMove(ArgumentStack&& args)
     request.skill = std::clamp(skill, 0, 20);
     request.moveTimeMs = std::clamp(moveTimeMs, 1, s_maxMoveTimeMs);
 
+    if (Core::g_CoreShuttingDown)
+        return 0;
+
     std::string error;
     if (!GetEngine()->Submit(request, error))
     {

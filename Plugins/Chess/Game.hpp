@@ -1,8 +1,6 @@
 #pragma once
 
-// The rules side of the Chess plugin: one game of standard chess.
-// Move generation and the draw rules come from the vendored chess-library (External/chess-library, MIT).
-// This file has no NWNX dependencies so the standalone tests in Tests/ can build it on its own.
+// One game of standard chess, rules from the vendored chess-library. No NWNX dependencies (Tests/).
 
 #include <cstdint>
 #include <memory>
@@ -40,13 +38,10 @@ public:
     Game(const Game&) = delete;
     Game& operator=(const Game&) = delete;
 
-    // Sets up the position from a FEN, or the standard start position if fen is empty.
-    // Returns false (and leaves the game unchanged) if the FEN is invalid.
+    // From a FEN, or the start position if empty; false and unchanged if the FEN is invalid.
     bool Load(const std::string& fen);
 
-    // Plays a move in UCI notation (e2e4, e1g1 for castling, e7e8q for promotion).
-    // Returns false if the move is malformed or illegal; the game is unchanged then.
-    // Moves are refused once the game is over (any status other than Playing or Check).
+    // UCI notation (e2e4, e1g1, e7e8q); false and unchanged if illegal or the game is over.
     bool MakeMove(const std::string& uci);
 
     // Legal moves in UCI notation, only those starting on square if it isn't empty.

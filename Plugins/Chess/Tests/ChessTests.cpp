@@ -20,6 +20,10 @@
 #include <string>
 #include <vector>
 
+#include <cerrno>
+
+#include <dirent.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -570,6 +574,41 @@ static void TestEngineStockfish(const std::string& path)
     CHECK(r.success);
     CHECK(Has(g.GetLegalMoves(), r.move));
     std::printf("  start position: %s (%s)\n", r.move.c_str(), r.error.c_str());
+
+    // Every thread of the engine runs at the configured nice (it is per thread on Linux).
+    int engineTasks = 0, lowNice = 0;
+    if (DIR* proc = opendir("/proc"))
+    {
+        while (auto* p = readdir(proc))
+        {
+            const std::string dir = std::string("/proc/") + p->d_name;
+            std::ifstream status(dir + "/status");
+            std::string field;
+            int ppid = -1;
+            while (status >> field)
+                if (field == "PPid:") { status >> ppid; break; }
+            if (ppid != getpid())
+                continue;
+            if (DIR* tasks = opendir((dir + "/task").c_str()))
+            {
+                while (auto* t = readdir(tasks))
+                {
+                    if (t->d_name[0] == '.')
+                        continue;
+                    engineTasks++;
+                    errno = 0;
+                    const int ni = getpriority(PRIO_PROCESS, static_cast<id_t>(std::atoi(t->d_name)));
+                    if (errno == 0 && ni < getpriority(PRIO_PROCESS, 0) + 10)
+                        lowNice++;
+                }
+                closedir(tasks);
+            }
+        }
+        closedir(proc);
+    }
+    std::printf("  engine threads: %d, below the configured nice: %d\n", engineTasks, lowNice);
+    CHECK(engineTasks > 1);
+    CHECK_EQ(lowNice, 0);
 
     // Mate in one at full strength.
     Game m;

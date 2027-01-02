@@ -41,9 +41,7 @@ static bool IsSquare(const std::string& s)
     return s.size() == 2 && s[0] >= 'a' && s[0] <= 'h' && s[1] >= '1' && s[1] <= '8';
 }
 
-// chess-library is lenient with FENs (it skips bad castling rights, takes missing fields as defaults),
-// so check the fields ourselves before handing them over. Positions a game can't reach from a legal
-// game (no king, the side not to move in check, pawns on the back ranks) are refused as well.
+// chess-library is lenient with FENs, so validate them here, including positions no legal game reaches.
 static bool ValidateFen(const std::string& fen, std::string& normalized)
 {
     auto fields = SplitFields(fen);
@@ -247,8 +245,7 @@ Status Game::GetStatus() const
         return Status::DrawInsufficient;
     if (m_board->isHalfMoveDraw())
         return Status::DrawFiftyMove;
-    // Position seen twice before = the third occurrence. Only counts positions since the game was
-    // loaded: a game restored from a FEN has no history.
+    // Seen twice before means threefold; only counts positions since the game was loaded.
     if (m_board->isRepetition(2))
         return Status::DrawRepetition;
     return inCheck ? Status::Check : Status::Playing;
